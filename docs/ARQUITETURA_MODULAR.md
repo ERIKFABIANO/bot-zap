@@ -27,6 +27,27 @@ comparado com a implementação atual e só então o próximo domínio é movido
 | Mídia/downloads | `start/dados/src/funcs/downloads/` e `funcs/utils/` | Próxima extração. |
 | Menus | `start/dados/src/menus/` | Já separado; será chamado por adaptadores de domínio. |
 
+## Entrada da aplicação
+
+`start/dados/src/index.js` agora é somente a API pública de compatibilidade.
+Ele reexporta o dispatcher para que `connect.js`, sub-bots e scripts existentes
+não precisem mudar. O antigo conteúdo foi isolado em
+`start/dados/src/legacyDispatcher.js`.
+
+As primeiras fronteiras explícitas de domínio ficam em:
+
+- `domains/pokemon/`
+- `domains/mlbb/`
+- `domains/quiz/`
+- `domains/social/`
+- `domains/ai/`
+- `domains/media/`
+
+Esses módulos agregam as implementações existentes; a próxima etapa é mover os
+blocos correspondentes do dispatcher para handlers que recebam um contexto
+explícito, um domínio de cada vez. Isso mantém a compatibilidade enquanto
+elimina a dependência direta do arquivo público `index.js`.
+
 ## Persistência e PostgreSQL
 
 O legado usa duas formas de armazenamento:

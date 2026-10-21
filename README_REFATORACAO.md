@@ -36,8 +36,9 @@ Nao execute esses comandos enquanto o Pokeplex estiver conectado.
 
 ## Refatoracao modular em andamento
 
-A separacao foi iniciada sem alterar as respostas do bot. O roteamento de
-comandos Pokemon foi extraido para
+A separacao foi iniciada sem alterar as respostas do bot. `index.js` agora e
+somente uma fachada de compatibilidade; o dispatcher legado foi isolado em
+`start/dados/src/legacyDispatcher.js`. O roteamento de comandos Pokemon foi extraido para
 `start/dados/src/domains/pokemon/router.js` e as escritas JSON do indice usam
 `start/dados/src/persistence/atomicJsonFile.js`.
 
