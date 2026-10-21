@@ -559,7 +559,31 @@ const getBNLocalMedia = (command) => {
   }
 };
 
+const temporaryJsonPath = (filePath) =>
+  `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
+
+const replaceJsonFileSync = (tempPath, filePath) => {
+  try {
+    fs.renameSync(tempPath, filePath);
+  } catch (error) {
+    if (!['EPERM', 'EEXIST', 'EBUSY'].includes(error.code)) throw error;
+    fs.rmSync(filePath, { force: true });
+    fs.renameSync(tempPath, filePath);
+  }
+};
+
+const replaceJsonFileAsync = async (tempPath, filePath) => {
+  try {
+    await fsPromises.rename(tempPath, filePath);
+  } catch (error) {
+    if (!['EPERM', 'EEXIST', 'EBUSY'].includes(error.code)) throw error;
+    await fsPromises.rm(filePath, { force: true });
+    await fsPromises.rename(tempPath, filePath);
+  }
+};
+
 const writeJsonFile = (filePath, data) => {
+  let tempPath;
   try {
     // Validação de entrada
     if (data === undefined || data === null) {
@@ -587,7 +611,7 @@ const writeJsonFile = (filePath, data) => {
     ensureDirectoryExists(pathz.dirname(filePath));
     
     // Escreve em arquivo temporário primeiro (operação atômica)
-    const tempPath = filePath + '.tmp';
+    tempPath = temporaryJsonPath(filePath);
     fs.writeFileSync(tempPath, jsonString, 'utf-8');
     
     // Verifica integridade do arquivo temporário
@@ -601,14 +625,13 @@ const writeJsonFile = (filePath, data) => {
     }
     
     // Move arquivo temporário para destino (atômico)
-    fs.renameSync(tempPath, filePath);
+    replaceJsonFileSync(tempPath, filePath);
     return true;
   } catch (error) {
     console.error(`❌ Erro ao escrever JSON em ${filePath}:`, error.message);
     // Tenta limpar arquivo temporário
     try {
-      const tempPath = filePath + '.tmp';
-      if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
+      if (tempPath && fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
     } catch (e) {}
     return false;
   }
@@ -621,6 +644,7 @@ const writeJsonFile = (filePath, data) => {
  * @returns {Promise<boolean>}
  */
 const writeJsonFileAsync = async (filePath, data) => {
+  let tempPath;
   try {
     if (data === undefined || data === null) {
       console.error(`❌ writeJsonFileAsync: Tentativa de salvar dados nulos em ${filePath}`);
@@ -646,7 +670,7 @@ const writeJsonFileAsync = async (filePath, data) => {
     await fsPromises.mkdir(pathz.dirname(filePath), { recursive: true });
     
     // Escreve em arquivo temporário primeiro (operação atômica)
-    const tempPath = filePath + '.tmp';
+    tempPath = temporaryJsonPath(filePath);
     await fsPromises.writeFile(tempPath, jsonString, 'utf-8');
     
     // Verifica integridade
@@ -660,13 +684,12 @@ const writeJsonFileAsync = async (filePath, data) => {
     }
     
     // Move arquivo temporário para destino (atômico)
-    await fsPromises.rename(tempPath, filePath);
+    await replaceJsonFileAsync(tempPath, filePath);
     return true;
   } catch (error) {
     console.error(`❌ Erro ao escrever JSON async em ${filePath}:`, error.message);
     try {
-      const tempPath = filePath + '.tmp';
-      await fsPromises.unlink(tempPath).catch(() => {});
+      if (tempPath) await fsPromises.unlink(tempPath).catch(() => {});
     } catch (e) {}
     return false;
   }
