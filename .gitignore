@@ -10,7 +10,7 @@ start/dados/logs/
 !.env.example
 start/.env
 start/dados/database/qr-code/
-start/dados/src/config.json
+start/dados/src/config.local.json
 start/dados/src/client_secret*.json
 start/dados/src/token*.json
 start/dados/src/credentials*.json
