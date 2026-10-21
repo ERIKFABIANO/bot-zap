@@ -1676,7 +1676,10 @@ async function cmdCatch(sock, msg, userId, groupId, args, prefix = '!') {
       updateQuestProgress(userId, groupId, 'catch_rare', 1);
     }
 
-    let finalMsg = result.message;
+    // A captura é um evento público do grupo. Inclui uma menção real (não só o
+    // número em texto) para que fique claro quem ganhou o Pokémon no histórico.
+    const capturerMention = `@${userId.split('@')[0]}`;
+    let finalMsg = `🏆 *CAPTURA REGISTRADA!*\n👤 Capturado por: ${capturerMention}\n\n${result.message}`;
     if (newAchievements.length > 0) {
       finalMsg += `\n\n🏆 *CONQUISTA DESBLOQUEADA!*\n`;
       for (const ach of newAchievements) {
@@ -1692,10 +1695,10 @@ async function cmdCatch(sock, msg, userId, groupId, args, prefix = '!') {
 
     try {
       const card = await generatePokemonCard(result.pokemon, trainer.name || userId.split('@')[0], trainer);
-      await sendImage(sock, msg, card, finalMsg);
+      await sendImage(sock, msg, card, finalMsg, [userId]);
     } catch (cardError) {
       console.error('[Pokémon] Erro ao gerar card de captura:', cardError);
-      await reply(sock, msg, finalMsg);
+      await reply(sock, msg, finalMsg, [userId]);
     }
   } else {
     await reply(sock, msg, result.message);
