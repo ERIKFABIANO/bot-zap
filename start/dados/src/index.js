@@ -30,6 +30,7 @@ if (ffmpegStatic && typeof ffmpegStatic === 'string') {
 
 import { getBotMessagesInLastMinutes, removeBotMessageRecord, removeBotMessageRecordsBatch } from './utils/botMessageTracker.js';
 import referralManager from './utils/referralManager.js';
+import { writeJsonFile as atomicWriteJsonFile, writeJsonFileAsync as atomicWriteJsonFileAsync } from './persistence/atomicJsonFile.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // Otimizações de envio do menu preservando o design com botões
@@ -141,6 +142,7 @@ import spotifyModule from './funcs/downloads/spotify.js';
 import captchaIndex, { initCaptchaIndex, addCaptcha, removeCaptcha, getCaptcha, hasPendingCaptcha } from './utils/captchaIndex.js';
 import { handlePokemonCommand, initPokemon, startAutoSpawn, initAllGroupSpawns, setPokemonSocket } from './funcs/pokemon/index.js';
 import { getDB, getSystemSetting, setSystemSetting } from './funcs/pokemon/core/database.js';
+import { resolvePokemonCommand as resolvePokemonCommandFromDomain, ensurePokemonAutoSpawn as ensurePokemonAutoSpawnFromDomain } from './domains/pokemon/router.js';
 import * as superflix from './funcs/superflix.js';
 import menuEntretenimento from './menus/menuEntretenimento.js';
 
@@ -582,7 +584,7 @@ const replaceJsonFileAsync = async (tempPath, filePath) => {
   }
 };
 
-const writeJsonFile = (filePath, data) => {
+const legacyWriteJsonFile = (filePath, data) => {
   let tempPath;
   try {
     // Validação de entrada
@@ -643,7 +645,7 @@ const writeJsonFile = (filePath, data) => {
  * @param {object} data - Dados a serem salvos
  * @returns {Promise<boolean>}
  */
-const writeJsonFileAsync = async (filePath, data) => {
+const legacyWriteJsonFileAsync = async (filePath, data) => {
   let tempPath;
   try {
     if (data === undefined || data === null) {
@@ -712,6 +714,11 @@ const readJsonFileAsync = async (filePath, defaultValue = {}) => {
     return defaultValue;
   }
 };
+
+// Compatibilidade: os chamadores legados continuam com a mesma assinatura,
+// mas toda escrita passa pelo adaptador de persistência extraído.
+const writeJsonFile = atomicWriteJsonFile;
+const writeJsonFileAsync = atomicWriteJsonFileAsync;
 
 /**
  * Verifica se arquivo existe (assíncrono)
@@ -5724,9 +5731,9 @@ Entre em contato com o dono do bot:
     }
 
     if (isCmd && command) {
-      const pokemonCommand = resolvePokemonCommand(command, from);
+      const pokemonCommand = resolvePokemonCommandFromDomain(command, from);
       if (pokemonCommand) {
-        ensurePokemonAutoSpawn(nazu, from);
+        ensurePokemonAutoSpawnFromDomain(nazu, from);
         const pokemonResult = await handlePokemonCommand(nazu, info, pokemonCommand, [...args], sender, from, groupPrefix, isOwner, isGroupAdmin);
         if (pokemonResult !== null) return;
       }

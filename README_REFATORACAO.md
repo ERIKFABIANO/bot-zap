@@ -34,7 +34,14 @@ npm start
 O primeiro inicio criara os arquivos vazios de banco exigidos pelo legado.
 Nao execute esses comandos enquanto o Pokeplex estiver conectado.
 
-## Separacao futura
+## Refatoracao modular em andamento
 
-A proxima etapa sera dividir `start/dados/src/index.js` em modulos, mantendo
-esta copia como base e sem alterar o bot legado original.
+A separacao foi iniciada sem alterar as respostas do bot. O roteamento de
+comandos Pokemon foi extraido para
+`start/dados/src/domains/pokemon/router.js` e as escritas JSON do indice usam
+`start/dados/src/persistence/atomicJsonFile.js`.
+
+O plano, os limites de compatibilidade e a ordem segura de migracao estao em
+[`docs/ARQUITETURA_MODULAR.md`](docs/ARQUITETURA_MODULAR.md). PostgreSQL sera
+introduzido somente depois que os dominios forem desacoplados do dispatcher e
+dos arquivos JSON/SQLite atuais.
