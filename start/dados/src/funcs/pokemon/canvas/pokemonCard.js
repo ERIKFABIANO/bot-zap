@@ -117,7 +117,9 @@ async function generatePokemonCard(pokemon, trainerName = 'Treinador', trainer =
   const cachePath = join(CACHE_DIR, cacheKey);
 
   const width = 480;
-  const height = 320;
+  // Espaço extra evita que stats, IVs e moves se sobreponham e deixa o card
+  // individual com o mesmo nível de detalhe do card do Pokeplex.
+  const height = 390;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
 
@@ -231,12 +233,17 @@ async function generatePokemonCard(pokemon, trainerName = 'Treinador', trainer =
     statY += 18;
   }
 
-  // IVs totais
+  // IVs totais e por atributo (informação do Pokémon individual, não da espécie)
   const totalIV = pokemon.iv_hp + pokemon.iv_atk + pokemon.iv_def + pokemon.iv_spa + pokemon.iv_spd + pokemon.iv_spe;
   ctx.fillStyle = '#FFD700';
   ctx.font = 'bold 12px Arial';
   ctx.textAlign = 'left';
   ctx.fillText(`IVs: ${totalIV}/186`, 220, statY + 5);
+
+  ctx.fillStyle = '#D1D5DB';
+  ctx.font = '10px Arial';
+  ctx.fillText(`HP ${pokemon.iv_hp}/31 • ATK ${pokemon.iv_atk}/31 • DEF ${pokemon.iv_def}/31`, 20, 322);
+  ctx.fillText(`SPA ${pokemon.iv_spa}/31 • SPD ${pokemon.iv_spd}/31 • SPE ${pokemon.iv_spe}/31`, 20, 337);
 
   // Movimentos
   const moves = pokemon.moves || [];
@@ -244,25 +251,25 @@ async function generatePokemonCard(pokemon, trainerName = 'Treinador', trainer =
   ctx.font = '11px Arial';
   ctx.textAlign = 'left';
   const moveText = moves.slice(0, 4).map(m => formatPokemonName(m.name)).join(' | ');
-  ctx.fillText(`Moves: ${moveText || 'Nenhum'}`, 20, 250);
+  ctx.fillText(`Moves: ${moveText || 'Nenhum'}`, 20, 354);
 
   // Treinador
   ctx.fillStyle = '#888888';
   ctx.font = '11px Arial';
-  ctx.fillText(`Treinador: ${trainerName}`, 20, 270);
+  ctx.fillText(`Treinador: ${trainerName}`, 20, 374);
 
   // ID
   ctx.fillStyle = '#666666';
   ctx.font = '10px Arial';
   ctx.textAlign = 'right';
-  ctx.fillText(`#${String(pokemon.species_id).padStart(4, '0')} | ID: ${pokemon.id}`, width - 20, 270);
+  ctx.fillText(`#${String(pokemon.species_id).padStart(4, '0')} | ID: ${pokemon.id}`, width - 20, 374);
 
   // Linha decorativa
   ctx.strokeStyle = typeColor + '88';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(20, 240);
-  ctx.lineTo(width - 20, 240);
+  ctx.moveTo(20, 305);
+  ctx.lineTo(width - 20, 305);
   ctx.stroke();
 
   await drawTrainerBorder(ctx, width, height, trainerId);
@@ -1374,7 +1381,7 @@ async function generateTeamCard(trainer, party = []) {
 /**
  * Gera card visual do Box do treinador (grid de Pokémon armazenados)
  */
-async function generateBoxCard(trainer, boxList = [], page = 1, totalPages = 1) {
+async function generateBoxCard(trainer, boxList = [], page = 1, totalPages = 1, search = '') {
   const width = 700;
   const height = 460;
   const canvas = createCanvas(width, height);
@@ -1409,6 +1416,7 @@ async function generateBoxCard(trainer, boxList = [], page = 1, totalPages = 1) 
   ctx.shadowColor = '#00BCD4';
   ctx.shadowBlur = 10;
   const rawTrainerName = trainer.name || trainer.id?.split('@')[0] || 'Treinador';
+  const searchText = String(search || '').trim();
   ctx.fillText(`📦 POKÉMON BOX • PÁGINA ${page}/${totalPages} (${rawTrainerName.toUpperCase()}) 📦`, width / 2, 43);
   ctx.shadowBlur = 0;
 
@@ -1419,11 +1427,18 @@ async function generateBoxCard(trainer, boxList = [], page = 1, totalPages = 1) 
   ctx.lineTo(width - 30, 64);
   ctx.stroke();
 
+  if (searchText) {
+    ctx.fillStyle = '#A5F3FC';
+    ctx.font = '11px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Busca: ${searchText}`, width / 2, 76);
+  }
+
   // Grid 3 linhas x 5 colunas = 15 slots
   const cardW = 124;
   const cardH = 110;
   const startX = 22;
-  const startY = 78;
+  const startY = searchText ? 88 : 78;
   const gapX = 10;
   const gapY = 10;
 
@@ -1463,7 +1478,7 @@ async function generateBoxCard(trainer, boxList = [], page = 1, totalPages = 1) 
       ctx.font = 'bold 11px Arial';
       ctx.textAlign = 'center';
       const shortName = pName.length > 10 ? pName.substring(0, 9) + '.' : pName;
-      ctx.fillText(`${shortName}${p.is_shiny ? '✨' : ''}`, x + (cardW / 2), y + 74);
+      ctx.fillText(`${shortName}${p.is_shiny ? '✨' : ''}${p.is_favorite ? ' ⭐' : ''}`, x + (cardW / 2), y + 74);
 
       // Level
       ctx.fillStyle = '#00BCD4';

@@ -179,6 +179,16 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
       case 'box':
         return await cmdBox(sock, msg, userId, groupId, args, prefix);
 
+      case 'favoritar':
+      case 'pkfavoritar':
+      case 'fav':
+        return await cmdFavoritePokemon(sock, msg, userId, groupId, args, prefix, true);
+
+      case 'desfavoritar':
+      case 'pkdesfavoritar':
+      case 'unfav':
+        return await cmdFavoritePokemon(sock, msg, userId, groupId, args, prefix, false);
+
       case 'equipar':
       case 'colocar':
       case 'addtime':
@@ -1030,25 +1040,31 @@ async function cmdCurar(sock, msg, userId, groupId, prefix = '!') {
 }
 
 async function cmdBox(sock, msg, userId, groupId, args, prefix = '!') {
-  const page = parseInt(args[0]) || 1;
+  const firstArg = String(args[0] || '').toLowerCase();
+  const requestedSearch = ['buscar', 'pesquisar', 'search'].includes(firstArg)
+    ? args.slice(1).join(' ').trim()
+    : (Number.isFinite(Number(args[0])) ? args.slice(1).join(' ').trim() : args.join(' ').trim());
+  const page = Number.isFinite(Number(args[0])) ? Math.max(1, parseInt(args[0], 10)) : 1;
   const perPage = 15;
-  const box = getBox(userId, groupId, page, perPage);
-  const totalCount = countBoxPokemon(userId);
+  const box = getBox(userId, groupId, page, perPage, requestedSearch);
+  const totalCount = countBoxPokemon(userId, groupId, requestedSearch);
 
   if (totalCount === 0) {
     const party = getParty(userId, groupId);
     if (party.length > 0) {
       return await reply(sock, msg, `📦 Seu Box está vazio! (Todos os seus ${party.length} Pokémon estão no seu time. Use *${prefix}pk time* para ver sua equipe).`);
     }
-    return await reply(sock, msg, `📦 Seu Box está vazio! Capture Pokémon para começar.`);
+    const searchHint = requestedSearch ? ` para a busca *${requestedSearch}*` : '';
+    return await reply(sock, msg, `📦 Seu Box está vazio${searchHint}! Capture Pokémon para começar.`);
   }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / perPage));
 
-  let text = `📦 *_\`POKÉMON BOX\`_* 📦 (${totalCount} no box) - Página ${page}/${totalPages}\n\n`;
+  const searchLabel = requestedSearch ? ` • Busca: *${requestedSearch}*` : '';
+  let text = `📦 *_\`POKÉMON BOX\`_* 📦 (${totalCount} no box) - Página ${page}/${totalPages}${searchLabel}\n\n`;
   for (const p of box) {
     const xpInfo = getPokemonXpInfo(p.level, p.exp);
-    text += `#${p.id} ${RARITY_EMOJI[p.rarity] || '⚪'} *${formatPokemonName(p.species_name)}* ${p.is_shiny ? '✨' : ''}${p.is_alpha ? '🔴' : ''} Nv.${p.level} | ⭐ XP: ${xpInfo.formattedText}\n`;
+    text += `#${p.id} ${RARITY_EMOJI[p.rarity] || '⚪'} *${formatPokemonName(p.species_name)}* ${p.is_shiny ? '✨' : ''}${p.is_alpha ? '🔴' : ''}${p.is_favorite ? ' ⭐' : ''} Nv.${p.level} | ⭐ XP: ${xpInfo.formattedText}\n`;
   }
 
   const boxRows = box.map(p => {
@@ -1073,16 +1089,16 @@ async function cmdBox(sock, msg, userId, groupId, args, prefix = '!') {
   }
 
   if (page > 1) {
-    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `⬅️ PÁG ${page - 1}`, id: `${prefix}pk box ${page - 1}` }) });
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `⬅️ PÁG ${page - 1}`, id: `${prefix}pk box ${page - 1}${requestedSearch ? ` ${requestedSearch}` : ''}` }) });
   }
   if (page < totalPages) {
-    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `➡️ PÁG ${page + 1}`, id: `${prefix}pk box ${page + 1}` }) });
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `➡️ PÁG ${page + 1}`, id: `${prefix}pk box ${page + 1}${requestedSearch ? ` ${requestedSearch}` : ''}` }) });
   }
   const trainer = getOrCreateTrainer(userId, groupId);
 
   let imgBuffer = null;
   try {
-    imgBuffer = await generateBoxCard(trainer, box, page, totalPages);
+    imgBuffer = await generateBoxCard(trainer, box, page, totalPages, requestedSearch);
   } catch (err) {
     console.error('[Pokémon] Erro ao gerar card de box:', err);
   }
@@ -1097,6 +1113,24 @@ async function cmdBox(sock, msg, userId, groupId, args, prefix = '!') {
     msg,
     imgBuffer
   );
+}
+
+async function cmdFavoritePokemon(sock, msg, userId, groupId, args, prefix = '!', shouldFavorite) {
+  const pokemonId = Number.parseInt(args[0], 10);
+  if (!Number.isInteger(pokemonId) || pokemonId <= 0) {
+    return await reply(sock, msg, `❌ Use: *${prefix}pk ${shouldFavorite ? 'favoritar' : 'desfavoritar'} <ID do Pokémon>*`);
+  }
+  const pokemon = getPokemonById(pokemonId);
+  if (!pokemon || pokemon.owner_id !== userId) return await reply(sock, msg, '❌ Pokémon não encontrado!');
+  if (Boolean(pokemon.is_favorite) === shouldFavorite) {
+    return await reply(sock, msg, shouldFavorite
+      ? `⭐ *${formatPokemonName(pokemon.species_name)}* já está favoritado e protegido.`
+      : `ℹ️ *${formatPokemonName(pokemon.species_name)}* não está marcado como favorito.`);
+  }
+  updatePokemon(pokemonId, { is_favorite: shouldFavorite ? 1 : 0 });
+  return await reply(sock, msg, shouldFavorite
+    ? `⭐ *${formatPokemonName(pokemon.species_name)}* foi favoritado! Ele fica protegido de síntese e venda até você usar *${prefix}pk desfavoritar ${pokemonId}*.`
+    : `✅ Favorito removido de *${formatPokemonName(pokemon.species_name)}*.`);
 }
 
 async function cmdFundo(sock, msg, userId, groupId, args = [], prefix = '!') {
@@ -1656,7 +1690,13 @@ async function cmdCatch(sock, msg, userId, groupId, args, prefix = '!') {
       finalMsg += `\n\n✨ *${formatPokemonName(result.pokemon.species_name)}* pode evoluir! Use *${prefix}evoluir ${result.pokemon.id}*`;
     }
 
-    await reply(sock, msg, finalMsg);
+    try {
+      const card = await generatePokemonCard(result.pokemon, trainer.name || userId.split('@')[0], trainer);
+      await sendImage(sock, msg, card, finalMsg);
+    } catch (cardError) {
+      console.error('[Pokémon] Erro ao gerar card de captura:', cardError);
+      await reply(sock, msg, finalMsg);
+    }
   } else {
     await reply(sock, msg, result.message);
   }

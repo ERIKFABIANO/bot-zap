@@ -301,14 +301,22 @@ function getParty(ownerId, groupId = null) {
 /**
  * Obtém os Pokémon armazenados no box do treinador
  */
-function getBox(ownerId, groupId = null, page = 1, limit = 20) {
+function getBox(ownerId, groupId = null, page = 1, limit = 20, search = '') {
   try {
     const db = getDB();
     const safePage = Math.max(1, Number(page) || 1);
     const safeLimit = Math.max(1, Math.min(50, Number(limit) || 20));
     const offset = (safePage - 1) * safeLimit;
-    return db.prepare('SELECT * FROM pokemon WHERE owner_id = ? AND in_box = 1 ORDER BY caught_at DESC LIMIT ? OFFSET ?')
-      .all(ownerId, safeLimit, offset).map(parsePokemon);
+    const normalizedSearch = String(search || '').trim().toLowerCase();
+    const hasSearch = normalizedSearch.length > 0;
+    const where = hasSearch
+      ? `owner_id = ? AND in_box = 1 AND (LOWER(species_name) LIKE ? OR CAST(id AS TEXT) = ?)`
+      : 'owner_id = ? AND in_box = 1';
+    const params = hasSearch
+      ? [ownerId, `%${normalizedSearch}%`, normalizedSearch, safeLimit, offset]
+      : [ownerId, safeLimit, offset];
+    return db.prepare(`SELECT * FROM pokemon WHERE ${where} ORDER BY caught_at DESC LIMIT ? OFFSET ?`)
+      .all(...params).map(parsePokemon);
   } catch (e) {
     console.error('Erro em getBox:', e.message);
     return [];
@@ -584,9 +592,15 @@ function countPokemon(ownerId, groupId = null) {
 /**
  * Conta o total de Pokémon no box de um treinador
  */
-function countBoxPokemon(ownerId, groupId = null) {
+function countBoxPokemon(ownerId, groupId = null, search = '') {
   const db = getDB();
-  return db.prepare('SELECT COUNT(*) as c FROM pokemon WHERE owner_id = ? AND in_box = 1').get(ownerId).c;
+  const normalizedSearch = String(search || '').trim().toLowerCase();
+  if (!normalizedSearch) {
+    return db.prepare('SELECT COUNT(*) as c FROM pokemon WHERE owner_id = ? AND in_box = 1').get(ownerId).c;
+  }
+  return db.prepare(`SELECT COUNT(*) as c FROM pokemon
+    WHERE owner_id = ? AND in_box = 1 AND (LOWER(species_name) LIKE ? OR CAST(id AS TEXT) = ?)`)
+    .get(ownerId, `%${normalizedSearch}%`, normalizedSearch).c;
 }
 
 /**
