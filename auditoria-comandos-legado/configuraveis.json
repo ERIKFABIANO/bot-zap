@@ -1,0 +1,84 @@
+[
+  {
+    "kind": "personalizado",
+    "file": "dono/customCommands.json",
+    "trigger": "!zipbot",
+    "settings": {
+      "ownerOnly": true,
+      "adminOnly": false,
+      "context": "both",
+      "params": [],
+      "placeholders": {}
+    },
+    "response": "⚠️Restrito⚠️",
+    "mediaBytes": 0
+  },
+  {
+    "kind": "personalizado",
+    "file": "dono/customCommands.json",
+    "trigger": "!anime1",
+    "settings": {
+      "ownerOnly": false,
+      "adminOnly": false,
+      "context": "both",
+      "params": [],
+      "placeholders": {}
+    },
+    "response": {
+      "type": "image",
+      "caption": "https://sukebei.nyaa.si/download/3309693.torrent"
+    },
+    "mediaBytes": 54286
+  },
+  {
+    "kind": "personalizado",
+    "file": "dono/customCommands.json",
+    "trigger": "anime1",
+    "settings": {
+      "ownerOnly": false,
+      "adminOnly": false,
+      "context": "both",
+      "params": [],
+      "placeholders": {}
+    },
+    "response": {
+      "type": "image",
+      "caption": "https://sukebei.nyaa.si/download/3309693.torrent"
+    },
+    "mediaBytes": 54286
+  },
+  {
+    "kind": "personalizado",
+    "file": "dono/customCommands.json",
+    "trigger": "!menu",
+    "settings": {
+      "ownerOnly": false,
+      "adminOnly": false,
+      "context": "both",
+      "params": [],
+      "placeholders": {}
+    },
+    "response": {
+      "type": "audio",
+      "ptt": false
+    },
+    "mediaBytes": 3760022
+  },
+  {
+    "kind": "personalizado",
+    "file": "dono/customCommands.json",
+    "trigger": "audio",
+    "settings": {
+      "ownerOnly": false,
+      "adminOnly": false,
+      "context": "both",
+      "params": [],
+      "placeholders": {}
+    },
+    "response": {
+      "type": "audio",
+      "ptt": false
+    },
+    "mediaBytes": 3760022
+  }
+]

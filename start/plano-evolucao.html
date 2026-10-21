@@ -1,0 +1,813 @@
+<title>Operação Evolução</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#F6F7F9;
+  --surface:#FFFFFF;
+  --surface-2:#EEF1F5;
+  --border:#D9DFE6;
+  --text:#1A2233;
+  --text-muted:#5B6472;
+  --accent:#0E7C86;
+  --accent-soft:#DCF0F1;
+  --warn:#B23B2E;
+  --warn-soft:#F7E4E1;
+  --good:#2F7D4F;
+  --good-soft:#E3F3E9;
+  --mono-font:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --body-font:'IBM Plex Sans',system-ui,sans-serif;
+  --display-font:'Archivo',var(--body-font);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0B0E14;
+    --surface:#131822;
+    --surface-2:#1B2230;
+    --border:#2A3344;
+    --text:#E4E8F0;
+    --text-muted:#8B96A8;
+    --accent:#3FCAD3;
+    --accent-soft:#153338;
+    --warn:#FF7A64;
+    --warn-soft:#3A1D18;
+    --good:#4ADE80;
+    --good-soft:#153420;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0B0E14;
+  --surface:#131822;
+  --surface-2:#1B2230;
+  --border:#2A3344;
+  --text:#E4E8F0;
+  --text-muted:#8B96A8;
+  --accent:#3FCAD3;
+  --accent-soft:#153338;
+  --warn:#FF7A64;
+  --warn-soft:#3A1D18;
+  --good:#4ADE80;
+  --good-soft:#153420;
+}
+
+body{ background:var(--bg); }
+
+.page{
+  max-width:880px;
+  margin:0 auto;
+  padding:48px 20px 96px;
+  font-family:var(--body-font);
+  color:var(--text);
+  line-height:1.6;
+}
+
+.eyebrow{
+  font-family:var(--mono-font);
+  font-size:12px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--accent);
+  font-weight:600;
+}
+
+h1{
+  font-family:var(--display-font);
+  font-weight:800;
+  font-size:clamp(30px,5vw,44px);
+  line-height:1.08;
+  letter-spacing:-.01em;
+  margin:10px 0 12px;
+  text-wrap:balance;
+}
+
+.lede{
+  font-size:17px;
+  color:var(--text-muted);
+  max-width:64ch;
+  margin:0 0 32px;
+}
+
+.stat-row{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;
+  margin:28px 0 40px;
+}
+.stat{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px 18px;
+}
+.stat .n{
+  font-family:var(--mono-font);
+  font-size:26px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  color:var(--accent);
+  display:block;
+}
+.stat .l{
+  font-size:12.5px;
+  color:var(--text-muted);
+}
+
+nav.toc{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px 24px;
+  margin:0 0 48px;
+}
+nav.toc .eyebrow{ margin-bottom:10px; display:block; }
+nav.toc ol{
+  columns:2;
+  column-gap:28px;
+  margin:0;
+  padding-left:18px;
+  font-size:14px;
+}
+nav.toc li{ break-inside:avoid; margin-bottom:7px; }
+nav.toc a{ color:var(--text); text-decoration:none; }
+nav.toc a:hover{ color:var(--accent); }
+
+section{ margin:56px 0; scroll-margin-top:20px; }
+
+h2{
+  font-family:var(--display-font);
+  font-weight:700;
+  font-size:23px;
+  letter-spacing:-.005em;
+  margin:0 0 18px;
+  padding-left:14px;
+  border-left:4px solid var(--accent);
+}
+
+h3{
+  font-family:var(--body-font);
+  font-weight:600;
+  font-size:16px;
+  margin:26px 0 10px;
+}
+
+p{ margin:0 0 14px; }
+ul,ol{ padding-left:22px; margin:0 0 14px; }
+li{ margin-bottom:7px; }
+
+.callout{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px 22px;
+  margin:18px 0;
+}
+.callout.warn{ background:var(--warn-soft); border-color:transparent; }
+.callout.good{ background:var(--good-soft); border-color:transparent; }
+.callout .tag{
+  font-family:var(--mono-font);
+  font-size:11px;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  font-weight:600;
+  color:var(--warn);
+  display:block;
+  margin-bottom:8px;
+}
+.callout.good .tag{ color:var(--good); }
+.callout p:last-child{ margin-bottom:0; }
+
+figure{ margin:24px 0 8px; }
+figure svg{
+  width:100%;
+  height:auto;
+  display:block;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+}
+figcaption{
+  font-size:13px;
+  color:var(--text-muted);
+  margin-top:10px;
+  line-height:1.55;
+}
+figcaption .legend{
+  display:block;
+  margin-top:6px;
+  font-family:var(--mono-font);
+  font-size:11.5px;
+}
+
+.table-wrap{ overflow-x:auto; margin:16px 0; border:1px solid var(--border); border-radius:12px; }
+table{ width:100%; border-collapse:collapse; font-size:13.5px; min-width:560px; }
+thead th{
+  text-align:left;
+  font-family:var(--mono-font);
+  font-size:11px;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  color:var(--text-muted);
+  background:var(--surface-2);
+  padding:10px 14px;
+  border-bottom:1px solid var(--border);
+}
+tbody td{
+  padding:11px 14px;
+  border-bottom:1px solid var(--border);
+  vertical-align:top;
+}
+tbody tr:last-child td{ border-bottom:none; }
+td.num{ font-family:var(--mono-font); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+.badge{
+  display:inline-block;
+  font-family:var(--mono-font);
+  font-size:11px;
+  font-weight:600;
+  padding:2px 8px;
+  border-radius:999px;
+  letter-spacing:.02em;
+}
+.badge.crit{ background:var(--warn); color:#fff; }
+.badge.high{ background:var(--warn-soft); color:var(--warn); }
+.badge.med{ background:var(--accent-soft); color:var(--accent); }
+.badge.low{ background:var(--good-soft); color:var(--good); }
+
+.audit-status{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:16px 0 24px;
+  font-family:var(--mono-font);
+  font-size:12px;
+}
+.audit-status span{
+  padding:5px 12px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--surface);
+}
+.audit-status span.done{ color:var(--good); border-color:var(--good-soft); }
+.audit-status span.pending{ color:var(--text-muted); }
+
+.phases{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin:20px 0;
+}
+.phase{
+  display:grid;
+  grid-template-columns:64px 1fr;
+  gap:16px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px 18px;
+}
+.phase .num{
+  font-family:var(--mono-font);
+  font-size:22px;
+  font-weight:600;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.phase h4{ margin:0 0 4px; font-size:15px; font-weight:600; }
+.phase .dur{
+  font-family:var(--mono-font);
+  font-size:11.5px;
+  color:var(--text-muted);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.phase p{ margin:6px 0 0; font-size:14px; color:var(--text-muted); }
+
+.qa{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px 20px;
+  margin:12px 0;
+}
+.qa .q{ font-weight:600; margin-bottom:6px; }
+.qa .rec{
+  display:inline-block;
+  font-family:var(--mono-font);
+  font-size:11px;
+  color:var(--good);
+  background:var(--good-soft);
+  padding:2px 8px;
+  border-radius:6px;
+  margin-top:8px;
+}
+
+footer.closing{
+  border-top:1px solid var(--border);
+  margin-top:64px;
+  padding-top:28px;
+  font-size:13px;
+  color:var(--text-muted);
+}
+
+@media (max-width:560px){
+  nav.toc ol{ columns:1; }
+  .phase{ grid-template-columns:44px 1fr; }
+}
+</style>
+
+<div class="page">
+
+  <span class="eyebrow">Plano técnico · Gameverse Bot → Pokémon independente</span>
+  <h1>Operação Evolução</h1>
+  <p class="lede">Como tirar o sistema Pokémon de dentro do monólito Gameverse e transformá-lo num serviço multiagente 100% Python — gateway WhatsApp incluso, via <code>neonize</code> — independente, observável, containerizado para rodar numa VPS antiga, e testado contra pico antes de acontecer em produção.</p>
+
+  <div class="stat-row">
+    <div class="stat"><span class="n">34.367</span><span class="l">linhas em index.js, todos os domínios juntos</span></div>
+    <div class="stat"><span class="n">19.467</span><span class="l">linhas já isoladas em funcs/pokemon (28 arquivos)</span></div>
+    <div class="stat"><span class="n">1</span><span class="l">processo Node rodando tudo — Pokémon, MLBB, Quiz, aluguel, sub-bots</span></div>
+    <div class="stat"><span class="n">0</span><span class="l">migrations, testes automatizados ou CI hoje</span></div>
+  </div>
+
+  <nav class="toc">
+    <span class="eyebrow">Neste plano</span>
+    <ol>
+      <li><a href="#diagnostico">Diagnóstico do estado atual</a></li>
+      <li><a href="#auditoria">Auditoria de segurança — achados reais</a></li>
+      <li><a href="#multiagente">O que "multiagente" quer dizer aqui</a></li>
+      <li><a href="#arquitetura">Arquitetura alvo</a></li>
+      <li><a href="#gateway">Gateway 100% Python: neonize vs. pyaileys</a></li>
+      <li><a href="#dados">Dados: Postgres, Alembic, Redis</a></li>
+      <li><a href="#observabilidade">Observabilidade e teste de carga</a></li>
+      <li><a href="#deploy">Docker e Kubernetes</a></li>
+      <li><a href="#seguranca">Segurança</a></li>
+      <li><a href="#whatsapp">Riscos específicos do WhatsApp</a></li>
+      <li><a href="#roadmap">Roadmap faseado</a></li>
+      <li><a href="#riscos">Matriz de risco</a></li>
+      <li><a href="#decisoes">Decisões em aberto</a></li>
+      <li><a href="#proximos">Próximos passos imediatos</a></li>
+    </ol>
+  </nav>
+
+  <section id="diagnostico">
+    <h2>Diagnóstico do estado atual</h2>
+    <p>O Gameverse Bot hoje é um monólito: um processo Node.js (<code>index.js</code>, 34.367 linhas) concentra roteamento de comando, Pokémon, MLBB, Quiz, sistema de aluguel, sub-bots e transmissões. O módulo Pokémon já vive parcialmente separado em <code>funcs/pokemon</code> (28 arquivos, 19.467 linhas — core, battle, economy, canvas, social), o que é uma vantagem real: a extração é mais viável do que parece à primeira vista.</p>
+
+    <div class="callout warn">
+      <span class="tag">Crítico — ação imediata, independe do resto do plano</span>
+      <p><code>dados/src/config.json</code> guarda em texto puro o token de acesso do Mercado Pago, client secret, e a apikey do bot. Isso precisa ser rotacionado e movido para variável de ambiente ou secret manager antes de qualquer outra coisa — vale mesmo sem trocar uma linha de arquitetura.</p>
+    </div>
+
+    <ul>
+      <li><strong>Persistência inconsistente:</strong> SQLite (<code>better-sqlite3</code>, síncrono) para Pokémon, mais cerca de 15 arquivos <code>.json</code> soltos para economia, quiz, aluguel, relacionamentos etc. — sem transação entre arquivos, sem schema versionado. Os backups manuais (<code>.bak</code> com timestamp) que já existem na pasta são sintoma de correção de corrupção após o fato, não prevenção.</li>
+      <li><strong>Ponto único de falha:</strong> um bug no Quiz ou num comando de aluguel pode derrubar o processo inteiro — inclusive Pokémon, batalhas e raids em andamento em todos os grupos.</li>
+      <li><strong>Sem rede de segurança de deploy:</strong> não há testes automatizados nem CI; mudança vai para produção matando e subindo o mesmo processo manualmente (como aconteceu nesta própria sessão).</li>
+      <li><strong>Autorização frágil:</strong> checagem de dono/subdono é uma sequência de comparações de string espalhada por <code>index.js</code>, sem papel (role) formal no banco — funciona, mas qualquer refator futuro pode quebrar silenciosamente.</li>
+      <li><strong>Camada WhatsApp é engenharia reversa:</strong> <code>whaileys</code>/Baileys implementa o protocolo multi-dispositivo do WhatsApp sem ser oficial. Funciona bem, mas está sujeito a quebrar sem aviso a cada atualização do WhatsApp — isso não muda com a reescrita, é um risco estrutural do ecossistema (ver <a href="#whatsapp">seção dedicada</a>).</li>
+    </ul>
+  </section>
+
+  <section id="auditoria">
+    <h2>Auditoria de segurança — achados reais</h2>
+    <p>Leitura completa (não amostragem) do código, dividida em 5 frentes paralelas. Cada achado abaixo foi confirmado lendo o trecho exato — arquivo e linha citados são reais.</p>
+
+    <div class="audit-status">
+      <span class="done">✓ index.js</span>
+      <span class="done">✓ downloads / scraper / mlbb</span>
+      <span class="done">✓ módulo Pokémon</span>
+      <span class="done">✓ funcs/utils</span>
+      <span class="done">✓ conexão + utils principal</span>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><span class="n">12</span><span class="l">achados críticos</span></div>
+      <div class="stat"><span class="n">10</span><span class="l">achados altos</span></div>
+      <div class="stat"><span class="n">11</span><span class="l">achados médios/baixos</span></div>
+      <div class="stat"><span class="n">~92k</span><span class="l">linhas lidas por completo nas 5 frentes</span></div>
+    </div>
+
+    <div class="callout warn">
+      <span class="tag">Se só corrigir 8 coisas esta semana, são estas</span>
+      <ol style="margin-bottom:0">
+        <li>Rotacionar todo segredo hardcoded: Mercado Pago, Google API key, token do GitHub, ElevenLabs, 3x Groq, OpenCode, TMDB — achados em 7+ arquivos diferentes.</li>
+        <li>Remover os comandos <code>$</code> (exec) e <code>&gt;&gt;</code> (eval) do index.js — execução remota de comando, sem justificativa pra manter.</li>
+        <li>Tirar os números de telefone hardcoded do meio do <code>isOwner</code> — mover pra lista assinada em config.</li>
+        <li>Corrigir <code>rentalExpirationManager.js:364</code> — hoje a cobrança de aluguel não expulsa ninguém de verdade.</li>
+        <li>Corrigir a race condition do <code>gifts.js</code> (dupe de caixa) e do código de ativação de aluguel (uso duplo).</li>
+        <li>Corrigir SSRF em <code>resumirurl</code> e <code>mediafire.js</code> — validar host de verdade, não prefixo/substring.</li>
+        <li>Corrigir isolamento de sub-bot — hoje um sub-bot lê/escreve o banco de dados do bot principal.</li>
+        <li>Apagar as duas pastas de utils duplicadas com lógica divergente (<code>funcs/utils/</code> órfã) antes que alguém copie a versão errada.</li>
+      </ol>
+    </div>
+
+    <div class="callout warn">
+      <span class="tag">Sobre o achado abaixo que envolve minha própria edição nesta sessão</span>
+      <p>A auditoria (corretamente) sinalizou como "porta dos fundos" os dois números de telefone que adicionei direto no código por pedido seu, pra te dar acesso de dono. Tecnicamente ela está certa: hardcoded no meio do <code>isOwner</code>, esses números herdam <em>todos</em> os comandos sensíveis do bot — incluindo dois de execução remota que já existiam no código antes de eu mexer (achados 2 e 3 abaixo). Não é "backdoor deixado por terceiro" no seu caso — é minha edição — mas o risco descrito é real e a correção (mover pra config, e sobretudo remover os comandos de execução remota) vale independente de quem colocou o quê.</p>
+    </div>
+
+    <h3>index.js — roteador central de comandos (34.367 linhas)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Severidade</th><th>Local</th><th>Achado</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">index.js:1664</td><td>Números de telefone fixos no meio do <code>isOwner</code> (inclui os que adicionei nesta sessão) — qualquer mensagem desses números vira dono automático em qualquer instalação do bot.</td></tr>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">index.js:4224</td><td>Comando <code>$</code> roda <code>exec(q)</code> direto no shell do servidor, só protegido por <code>isOwner</code> — execução remota de comando se essa checagem for comprometida.</td></tr>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">index.js:4239</td><td>Comando <code>&gt;&gt;</code> roda <code>eval()</code> de JS arbitrário no processo principal — mesmo risco do achado anterior, acesso total a filesystem e tokens em memória.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">index.js:14701</td><td>Comando <code>!resumirurl</code> só valida prefixo <code>http(s)://</code> — sem bloqueio de IP privado/loopback/metadata de nuvem. SSRF: <code>!resumirurl http://169.254.169.254/...</code> vaza dado de rede interna.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">index.js:19461</td><td>Comando <code>setmediabn</code> não remove <code>/</code>, <code>\</code> nem <code>..</code> do nome de arquivo — path traversal grava arquivo fora da pasta de mídias esperada.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">index.js:4007</td><td>Comando <code>ffmpeg</code> montado por interpolação de string e passado pro shell (achado incidental durante outra auditoria) — mesmo padrão de risco de command injection dos achados 2/3, precisa checar se nome de arquivo de entrada pode conter caractere de shell.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">index.js:7690, 12443</td><td>Comandos de economia (<code>depositar</code>, <code>transferir</code> etc.) leem <code>economy.json</code> inteiro, alteram em memória e regravam sem lock — dois comandos simultâneos perdem a alteração um do outro (saldo sumindo de verdade).</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">index.js:2801</td><td><code>.test()</code> usa <code>toUpperCase()</code> mas o <code>.match()</code> seguinte não — mensagem de grupo comum com código hex minúsculo lança <code>TypeError</code> não tratado, travando XP/antilink/contador pra aquela mensagem silenciosamente.</td></tr>
+          <tr><td><span class="badge low">Baixo</span></td><td class="num">index.js:4700, 4782, 25151</td><td>Comparação solta (<code>==</code>) em pontos que lidam com ID de usuário/bot — funciona hoje, frágil pra refator futuro.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Downloads, scraper e mini-jogos externos (~9.300 linhas)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Severidade</th><th>Local</th><th>Achado</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">private/astra.js, ia.js, mlbb_draft.js</td><td>Chave de API real da OpenCode e 3 chaves da Groq hardcoded no código-fonte, duplicadas idênticas em 3 arquivos — qualquer acesso ao código expõe cota paga de IA do dono.</td></tr>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">utils/httpClient.js + 7 módulos de download</td><td><code>maxContentLength: Infinity</code> em todo download de mídia — usuário manda link de vídeo de vários GB, processo único carrega tudo em RAM. DoS trivial sem autenticação, derruba o bot pra todo mundo.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">private/banner.js:1</td><td><code>require('axios')</code> num projeto ESM — quebra com <code>ReferenceError</code> assim que essa feature (Ping/Play/Perfil/StatusGrupo) for conectada. Código morto esperando pra quebrar.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">private/antitoxic.js:242</td><td>Variável <code>odIUserId</code> nunca declarada (typo — deveria ser <code>userId</code>). Sistema antitoxic inteiro lança exceção antes de analisar qualquer mensagem — moderação aparece "ativada" mas não faz nada.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">downloads/reddit.js e 5 módulos irmãos</td><td>URL de download final vem da resposta de uma API terceira (<code>cog.api.br</code>) sem validar domínio — SSRF de segunda ordem se essa API terceira tiver bug de reflexão.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">superflix.js:9</td><td>Chaves TMDB hardcoded com rotação automática em 401/429 — expõe cota do dono a abuso.</td></tr>
+          <tr><td><span class="badge low">Baixo</span></td><td class="num">downloads/youtube.js:44</td><td>Chave AES hardcoded — é chave pública de terceiro usada por libs abertas, impacto real baixo.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted)">Pontos verificados e descartados nesta frente: sem uso de <code>child_process</code> nos módulos de download; todos têm timeout configurado; <code>gdrive.js</code> não tem SSRF (a URL do usuário só extrai um ID, a requisição real sempre vai pra <code>drive.google.com</code> fixo).</p>
+
+    <h3>Módulo Pokémon (19.467 linhas)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Severidade</th><th>Local</th><th>Achado</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">economy/shop.js:79, trainer.js:70</td><td>Quantidade de compra aceita valor negativo (<code>parseInt(args[1]) || 1</code>) e <code>removeCoins</code> não bloqueia. <code>!pkcomprar item -1000</code> credita milhões de PokéCoins em vez de cobrar — duplicação de moeda ilimitada, qualquer jogador.</td></tr>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">core/synthesis.js:227</td><td>Pokémon consumidos na fusão são apagados numa transação, mas o resultado só é criado depois (com chamada de rede pra PokeAPI fora da transação). Falha da API no meio = jogador perde os Pokémon consumidos sem receber nada, sem rollback.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">commands/pokedono.js:328 (darxp)</td><td>Sem validação de sinal — valor negativo maior que o XP atual gera <code>NaN</code> no nível do jogador, permanente no banco.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">economy/market.js:79-160</td><td>Compra/lance no mercado não usa transação — falha no meio do caminho deixa comprador com moeda debitada e sem o Pokémon, sem reembolso automático (só existe reembolso pro caso "não encontrado").</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">commands/pokedono.js:299 (darcoins)</td><td>Aceita negativo, sem piso em zero — saldo do jogador pode ficar negativo permanentemente.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">commands/pokedono.js:578 (pegarpokemon)</td><td>Nível sem limite superior (outros comandos irmãos limitam a 100/1000) — nível absurdo quebra fórmulas de status pensadas pra nível máximo 100.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">commands/pokedono.js:635 (banir/desbanir)</td><td>Grava a flag de banido, mas nenhum lugar do módulo lê esse campo — comando não tem efeito nenhum, jogador banido continua jogando normal.</td></tr>
+          <tr><td><span class="badge low">Baixo</span></td><td class="num">core/trainer.js, farm.js, spawn.js</td><td>Nome de coluna SQL montado de <code>Object.keys(data)</code> sem whitelist — não explorável hoje (todo call-site atual usa objeto fixo), mas sem barreira contra um futuro comando que repasse nome de campo vindo de input.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted)">Pontos positivos confirmados nesta frente: captura simultânea trata condição de corrida corretamente (reembolsa bola/berry se outro jogador captura primeiro); spawn usa transação com retry em <code>SQLITE_BUSY</code>; cálculo de dano protege contra divisão por zero; nenhuma query SQL concatena valor de usuário direto na string (tudo via <code>?</code>).</p>
+
+    <h3>funcs/utils — mini-jogos, TTS, recompensas (11.000 linhas)</h3>
+    <div class="callout warn">
+      <span class="tag">Bug confirmado, não hipotético: expulsão de grupo inadimplente não funciona</span>
+      <p>Existem dois arquivos <code>rentalExpirationManager.js</code> idênticos de nome só que com lógica diferente: um em <code>dados/src/utils/</code> (é o que realmente roda — importado por <code>connect.js</code>) e uma cópia órfã em <code>dados/src/funcs/utils/</code> que ninguém importa. Alguém corrigiu um bug na cópia errada. Resultado: quando um grupo passa 24h sem pagar, o bot manda a mensagem de despedida mas <strong>trava com erro antes de sair do grupo</strong> — a cobrança de aluguel não tem dentes hoje. Correção: aplicar o fix da cópia órfã (<code>funcs/utils/rentalExpirationManager.js:377</code>) no arquivo que de fato roda, depois apagar a duplicata morta.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Severidade</th><th>Local</th><th>Achado</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">utils/rentalExpirationManager.js:364</td><td><code>groupInfo</code> não existe no escopo de <code>performAutoCleanup</code> — <code>ReferenceError</code> impede o bot de sair do grupo inadimplente (detalhe acima).</td></tr>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">funcs/utils/upload.js:4</td><td>Token do GitHub com escopo de escrita/exclusão hardcoded, ofuscado por split de string (tentativa deliberada de escapar de scanner de segredo). Usado pra gravar/apagar arquivo num repo público — qualquer um com o código pode hospedar conteúdo malicioso sob domínio do projeto.</td></tr>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">funcs/utils/elevenlabs.js:10</td><td>API key da ElevenLabs hardcoded, mandada em header a cada chamada — cota paga exposta a qualquer um com acesso ao código.</td></tr>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">funcs/utils/gifts.js:178 + index.js:30532</td><td>Dedução de gold acontece <em>depois</em> de sortear a recompensa, em arquivo separado — disparar <code>!caixa rara</code> duas vezes em rajada rola duas caixas raras pagando uma só. Race condition real, não teórica.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">funcs/utils/mediafire.js:55</td><td>Validação por <code>.includes('mediafire.com')</code> (substring, não host) e URL do usuário vai direto pro <code>axios.get</code> — SSRF explorável de verdade: <code>http://169.254.169.254/...?x=mediafire.com</code> passa na checagem e bate no IP interno.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">gifts.js, achievements.js, reputation.js</td><td>Gravação em disco sem checar sucesso — se a escrita falhar (disco cheio, permissão), usuário recebe "você ganhou X" mas o arquivo não foi atualizado. Recompensa perdida silenciosamente, e conquista pode ser "re-desbloqueada" (recompensa reprocessada) por nunca ter persistido como desbloqueada.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">utils/rentalExpirationManager.js (arquivo todo)</td><td>Versão que roda não filtra grupos de Comunidade WhatsApp antes de cobrar/notificar — a cópia órfã (não usada) já tinha esse filtro.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">funcs/utils/upload.js</td><td>Checa tamanho e tipo por magic bytes, mas sem denylist de extensão perigosa (.exe, .sh) — aceita e publica no GitHub público sem bloqueio.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">funcs/utils/twitter.js:9</td><td>Token de autorização é buscado de um link público do Pastebin em runtime — não é cofre de segredo, qualquer um vê ou pode ficar indisponível a qualquer momento.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">funcs/utils/elevenlabs.js:66</td><td>Chamada à API sem timeout — serviço externo travando pode travar a fila de TTS do bot.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted)">Causa raiz comum a vários achados desta seção: escrita direta com <code>fs.writeFileSync</code> sem padrão atômico (tmp+rename) nem checagem de retorno — o próprio <code>helpers.js</code> já tem a versão seguem disso implementada, só não é usada em <code>gifts.js</code>/<code>achievements.js</code>/<code>reputation.js</code>.</p>
+
+    <h3>Conexão WhatsApp, pagamento e banco de dados principal (~20.400 linhas)</h3>
+    <div class="callout warn">
+      <span class="tag">Sub-bot alugado lê e escreve o banco do bot principal</span>
+      <p><code>utils/paths.js</code> calcula os caminhos de banco de dados/config uma única vez, no carregamento do módulo — e como <code>connect.js</code> importa <code>index.js</code> de forma estática no boot, esse caminho fica travado no valor do bot principal pra sempre. O truque de <code>subBotManager.js</code> (setar variável de ambiente antes de importar) não funciona porque o Node já cacheou o import. Resultado: cada sub-bot alugado mistura dado com o bot principal e com os outros sub-bots — economia, grupos, blacklist, tudo compartilhado sem querer, e a condição de corrida do achado seguinte passa a valer entre processos diferentes, não só dentro de um.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Severidade</th><th>Local</th><th>Achado</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge crit">Crítico</span></td><td class="num">utils/paths.js:12, subBotManager.js:316</td><td>Isolamento entre sub-bots é ilusório — todos leem/escrevem os mesmos arquivos do bot principal (detalhe acima).</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">utils/database.js:1253 (useActivationCode)</td><td>Checa "código já usado" e só marca como usado depois, recarregando o arquivo — mesmo código de ativação de aluguel enviado em dois grupos quase ao mesmo tempo passa nos dois, concedendo aluguel pago uma vez só de graça duas vezes.</td></tr>
+          <tr><td><span class="badge high">Alto</span></td><td class="num">utils/database.js (loadEconomy/saveEconomy) + index.js:7751</td><td>Confirmado com evidência concreta: a fila de mensagens do bot processa comandos em paralelo (<code>MessageQueue(16,20,4)</code> em connect.js) — dois comandos de economia concorrentes carregam o mesmo estado e o segundo <code>saveEconomy</code> apaga a alteração do primeiro. Mesmo achado do index.js, agora com a causa raiz confirmada (processamento paralelo real, não só teórico).</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">utils/pixManager.js:157 (checkAndUpdatePayment)</td><td>Sem lock entre checar e gravar status do pagamento — poller (a cada 30s) e comando manual <code>.pixchecar</code> podem processar o mesmo pagamento duas vezes. Hoje mitigado só pro aluguel (guard específico); qualquer novo handler de pagamento registrado sem essa trava própria sofre crédito duplicado.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">utils/optimizedCache.js:134</td><td>Memory leak confirmado: quando o cache expira uma chave sozinho (TTL normal), duas estruturas de controle internas nunca são limpas — crescem sem limite durante a vida do processo.</td></tr>
+          <tr><td><span class="badge med">Médio</span></td><td class="num">connect.js:1290 (creds.json)</td><td>Credencial de sessão do WhatsApp em texto puro no disco (padrão do Baileys) — combinado aos outros segredos já vazados no repositório, é mais um arquivo de alto risco se o projeto for compactado/versionado sem cuidado.</td></tr>
+          <tr><td><span class="badge low">Baixo</span></td><td class="num">funcs/utils/aluguelManager.js:247</td><td>Mesma causa raiz da duplicata órfã: essa cópia morta tem correção (filtro de comunidade) que falta na versão real.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted)">Ponto positivo confirmado: o pagamento não depende de webhook (evita o clássico "aceitar qualquer POST como pago") — confirma status via polling autenticado direto na API do Mercado Pago, e o preço cobrado vem do servidor, nunca do cliente. <code>helpers.js</code> já tem escrita atômica implementada (arquivo temporário + rename); o problema nos achados acima é a falta de lock entre ler e salvar, não a escrita em si.</p>
+  </section>
+
+  <section id="multiagente">
+    <h2>O que "multiagente" quer dizer aqui</h2>
+    <p>Não é agente de IA/LLM — é arquitetura orientada a eventos: cada domínio do jogo (treinador, spawn, batalha, economia, cosméticos) vira um serviço Python independente, dono do seu próprio pedaço de estado, que consome comandos de uma fila e publica respostas de volta. Nenhum agente importa código de outro diretamente; toda comunicação passa pelo bus de eventos.</p>
+    <p>Isso resolve o problema real do monólito — acoplamento — sem prometer inteligência artificial onde não existe. E deixa a porta aberta para, no futuro, plugar um agente de verdade (ex.: moderação ou suporte via LLM) na mesma malha de eventos, sem redesenhar nada.</p>
+  </section>
+
+  <section id="arquitetura">
+    <h2>Arquitetura alvo</h2>
+
+    <figure>
+      <svg viewBox="0 0 640 660" role="img" aria-label="Uma mensagem do WhatsApp chega no gateway Python baseado em neonize, é publicada como comando no bus de eventos Redis Streams, roteada para o agente Python responsável, que lê e grava em PostgreSQL ou Redis e devolve a resposta pelo mesmo bus até o gateway responder no WhatsApp; todos os serviços alimentam uma camada de observabilidade.">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+          <marker id="arrowAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+          </marker>
+        </defs>
+
+        <!-- WhatsApp -->
+        <rect x="200" y="20" width="240" height="50" rx="10" fill="none" stroke="currentColor"/>
+        <text x="320" y="50" text-anchor="middle" font-size="13" fill="currentColor" font-family="IBM Plex Sans, sans-serif">WhatsApp</text>
+
+        <!-- double arrow WhatsApp <-> Gateway -->
+        <line x1="290" y1="71" x2="290" y2="109" stroke="currentColor" marker-end="url(#arrow)"/>
+        <text x="278" y="94" text-anchor="end" font-size="10.5" fill="currentColor" font-family="IBM Plex Mono, monospace">mensagem</text>
+        <line x1="350" y1="109" x2="350" y2="71" stroke="currentColor" marker-end="url(#arrow)"/>
+        <text x="362" y="94" text-anchor="start" font-size="10.5" fill="currentColor" font-family="IBM Plex Mono, monospace">resposta</text>
+
+        <!-- Gateway -->
+        <rect x="140" y="110" width="360" height="56" rx="10" fill="none" stroke="currentColor"/>
+        <text x="320" y="133" text-anchor="middle" font-size="13" fill="currentColor" font-family="IBM Plex Sans, sans-serif">Gateway Python (neonize / whatsmeow)</text>
+        <text x="320" y="151" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.7" font-family="IBM Plex Sans, sans-serif">só protocolo WhatsApp — sem regra de jogo</text>
+
+        <!-- Gateway -> Bus -->
+        <line x1="320" y1="167" x2="320" y2="199" stroke="currentColor" marker-end="url(#arrow)"/>
+        <text x="332" y="187" font-size="10.5" fill="currentColor" font-family="IBM Plex Mono, monospace">publica comando</text>
+
+        <!-- Bus -->
+        <rect x="210" y="200" width="220" height="46" rx="10" fill="none" stroke="currentColor"/>
+        <text x="320" y="228" text-anchor="middle" font-size="12.5" fill="currentColor" font-family="IBM Plex Sans, sans-serif">Bus de eventos (Redis Streams)</text>
+
+        <!-- accent curve: Bus -> Gateway (resposta do agente) -->
+        <path d="M430,223 C 570,190 570,150 500,138" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrowAccent)"/>
+        <text x="575" y="178" font-size="10.5" fill="var(--accent)" font-family="IBM Plex Mono, monospace" text-anchor="middle" transform="rotate(-90 575 178)">resposta do agente</text>
+
+        <!-- fan out -->
+        <line x1="320" y1="247" x2="175" y2="303" stroke="currentColor" marker-end="url(#arrow)"/>
+        <line x1="320" y1="247" x2="320" y2="303" stroke="currentColor" marker-end="url(#arrow)"/>
+        <line x1="320" y1="247" x2="465" y2="303" stroke="currentColor" marker-end="url(#arrow)"/>
+        <text x="330" y="266" font-size="10.5" fill="currentColor" font-family="IBM Plex Mono, monospace">roteia por domínio</text>
+
+        <!-- agents container -->
+        <rect x="100" y="280" width="440" height="185" rx="12" fill="none" stroke="currentColor" opacity="0.8"/>
+        <text x="320" y="298" text-anchor="middle" font-size="10.5" letter-spacing="0.04em" fill="currentColor" font-family="IBM Plex Mono, monospace">AGENTES PYTHON · FASTAPI + ASYNCIO</text>
+
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor">
+          <rect x="115" y="305" width="120" height="55" rx="8" fill="var(--surface-2)" stroke="currentColor" stroke-opacity="0.5"/>
+          <text x="175" y="327" text-anchor="middle">Trainer /</text>
+          <text x="175" y="343" text-anchor="middle">Perfil</text>
+
+          <rect x="260" y="305" width="120" height="55" rx="8" fill="var(--surface-2)" stroke="currentColor" stroke-opacity="0.5"/>
+          <text x="320" y="327" text-anchor="middle">Spawn /</text>
+          <text x="320" y="343" text-anchor="middle">Captura</text>
+
+          <rect x="405" y="305" width="120" height="55" rx="8" fill="var(--surface-2)" stroke="currentColor" stroke-opacity="0.5"/>
+          <text x="465" y="327" text-anchor="middle">Battle /</text>
+          <text x="465" y="343" text-anchor="middle">Raid</text>
+
+          <rect x="170" y="375" width="140" height="55" rx="8" fill="var(--surface-2)" stroke="currentColor" stroke-opacity="0.5"/>
+          <text x="240" y="407" text-anchor="middle">Economia</text>
+
+          <rect x="330" y="375" width="140" height="55" rx="8" fill="var(--surface-2)" stroke="currentColor" stroke-opacity="0.5"/>
+          <text x="400" y="397" text-anchor="middle">Render</text>
+          <text x="400" y="413" text-anchor="middle">(cards)</text>
+        </g>
+
+        <!-- agents -> storage -->
+        <line x1="320" y1="465" x2="230" y2="499" stroke="currentColor" marker-end="url(#arrow)"/>
+        <line x1="320" y1="465" x2="430" y2="499" stroke="currentColor" marker-end="url(#arrow)"/>
+        <text x="320" y="486" text-anchor="middle" font-size="10.5" fill="currentColor" font-family="IBM Plex Mono, monospace">lê / escreve</text>
+
+        <!-- storage -->
+        <rect x="140" y="500" width="180" height="50" rx="10" fill="none" stroke="currentColor"/>
+        <text x="230" y="521" text-anchor="middle" font-size="12" fill="currentColor" font-family="IBM Plex Sans, sans-serif">PostgreSQL</text>
+        <text x="230" y="536" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.7" font-family="IBM Plex Sans, sans-serif">+ Alembic</text>
+
+        <rect x="340" y="500" width="180" height="50" rx="10" fill="none" stroke="currentColor"/>
+        <text x="430" y="521" text-anchor="middle" font-size="12" fill="currentColor" font-family="IBM Plex Sans, sans-serif">Redis</text>
+        <text x="430" y="536" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.7" font-family="IBM Plex Sans, sans-serif">cache / estado</text>
+
+        <!-- storage -> observability -->
+        <line x1="320" y1="551" x2="320" y2="584" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+
+        <!-- observability -->
+        <rect x="120" y="585" width="400" height="55" rx="10" fill="none" stroke="currentColor" stroke-dasharray="4 4"/>
+        <text x="320" y="608" text-anchor="middle" font-size="12" fill="currentColor" font-family="IBM Plex Sans, sans-serif">Observabilidade</text>
+        <text x="320" y="624" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.7" font-family="IBM Plex Sans, sans-serif">Prometheus · Grafana · Loki · Tracing</text>
+      </svg>
+      <figcaption>
+        Uma mensagem entra pelo gateway Python (neonize, sobre a engine Go whatsmeow — o único componente que fala o protocolo do WhatsApp), vira um comando publicado no bus, é roteada para o agente Python dono daquele domínio, que lê/grava em Postgres ou Redis e responde pelo mesmo bus — o gateway só entrega a resposta de volta. Toda a stack, do socket ao banco, roda na mesma linguagem. Cada agente escala, quebra e é implantado sem derrubar os outros.
+        <span class="legend">tracejado = telemetria · cor de destaque = resposta assíncrona via bus</span>
+      </figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Agente</th><th>Responsabilidade</th><th>Vem de (código atual)</th><th>Linhas hoje</th></tr></thead>
+        <tbody>
+          <tr><td>Trainer / Perfil</td><td>Perfil, XP, nível, pet, elo, títulos</td><td>core/trainer.js, core/pet.js, core/elo.js, core/titles.js</td><td class="num">1.297</td></tr>
+          <tr><td>Spawn / Captura</td><td>Spawn automático, biomas, captura, cache da PokéAPI</td><td>core/spawn.js, core/capture.js, core/pokeapi.js</td><td class="num">2.340</td></tr>
+          <tr><td>Battle / Raid</td><td>Máquina de estados de batalha, NPCs, ginásios, raids</td><td>battle/battle.js, battle/npc.js, battle/gym.js, battle/raid.js</td><td class="num">2.782</td></tr>
+          <tr><td>Economia</td><td>Loja, mercado, conquistas, síntese</td><td>economy/shop.js, economy/market.js, economy/achievements.js, core/synthesis.js</td><td class="num">1.327</td></tr>
+          <tr><td>Social</td><td>Clãs</td><td>social/clan.js</td><td class="num">179</td></tr>
+          <tr><td>Render (cards)</td><td>Geração de imagem de carta/pokémon (hoje via <code>canvas</code>/Node — migra para Pillow em Python) — isolado por ser pesado de CPU</td><td>canvas/pokemonCard.js, canvas/synthesisCard.js</td><td class="num">2.483</td></tr>
+          <tr><td>Admin / Dono</td><td>Comandos exclusivos de dono, broadcast, painel</td><td>commands/pokedono.js</td><td class="num">1.373</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted)">A camada de apresentação atual (<code>commands/handler.js</code>, 5.189 linhas) mistura roteamento com lógica de jogo — no redesenho ela vira só um roteador fino que traduz comando → evento, sem regra de negócio nenhuma.</p>
+  </section>
+
+  <section id="gateway">
+    <h2>Gateway 100% Python: neonize vs. pyaileys</h2>
+    <p>Revisão do ponto anterior deste plano: existe sim um caminho viável para 100% Python, incluindo o próprio socket do WhatsApp. Duas opções foram avaliadas:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>pyaileys</th><th>neonize</th></tr></thead>
+        <tbody>
+          <tr><td>Como funciona</td><td>Reimplementação pura em Python do protocolo WhatsApp Web (inspirada no Baileys), direto sobre WebSocket</td><td>Binding Python (FFI/ctypes) sobre um núcleo Go compilado — <a href="https://github.com/tulir/whatsmeow" target="_blank" rel="noopener">whatsmeow</a>, a mesma engine usada por pontes como o mautrix-whatsapp em produção</td></tr>
+          <tr><td>Maturidade</td><td>3 estrelas, 18 commits, o próprio README diz "pré-1.0, sem garantia de estabilidade de API"</td><td>750+ estrelas, 570+ commits, 66 issues abertas — ativo</td></tr>
+          <tr><td>Onde mora o risco de protocolo</td><td>No próprio pacote Python — criptografia/handshake reimplementados do zero</td><td>No whatsmeow (Go), já hardened por anos de uso em outras pontes; neonize só expõe a API</td></tr>
+          <tr><td>Recursos</td><td>Mensagens, mídia, grupos via Sender Keys — básico cobre, mas best-effort em vários pontos</td><td>Botões/listas interativas, reações, enquetes, grupos, newsletters, múltiplas sessões concorrentes (<code>ClientFactory</code>)</td></tr>
+          <tr><td>Instalação</td><td><code>pip</code>, pura Python, sem dependência externa</td><td><code>pip install neonize</code> + FFmpeg; compilar do zero exige Go com CGO (só necessário se for contribuir, não para uso normal)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout good">
+      <span class="tag">Recomendação</span>
+      <p><strong>neonize</strong>, não pyaileys. O motivo não é o wrapper em si — é o que está por trás dele: o whatsmeow já é testado em produção por outros projetos há anos, então o risco fica concentrado numa engine madura, não numa reimplementação de criptografia do zero e pré-1.0. pyaileys pode amadurecer, mas hoje é cedo demais para carregar dinheiro (Mercado Pago) e a conta principal do bot.</p>
+    </div>
+
+    <p>Isso muda a recomendação anterior: o gateway <strong>também vira Python</strong>. A arquitetura fica de ponta a ponta na mesma linguagem — gateway (neonize), bus, agentes, tudo.</p>
+
+    <h3>O que validar num PoC antes de comprometer o roadmap</h3>
+    <ul>
+      <li><strong>Botões/listas interativas:</strong> o <code>pokedono.js</code> atual usa muito <code>quick_reply</code> e <code>single_select</code> no formato específico do Baileys — a API do neonize para isso é diferente e precisa ser reimplementada, não copiada. Testar visualmente antes de migrar comandos reais.</li>
+      <li><strong>Administração de grupo:</strong> abrir/fechar grupo (<code>announcement</code>/<code>not_announcement</code>) é usado hoje pelo agendamento automático de grupos — confirmar que o neonize expõe esse controle específico, não só nome/descrição do grupo.</li>
+      <li><strong>Sub-bots:</strong> o neonize suporta múltiplas sessões concorrentes no mesmo processo via <code>ClientFactory</code> — decidir se cada sub-bot vira uma sessão no mesmo processo ou um processo próprio (mais isolamento, mais overhead).</li>
+    </ul>
+  </section>
+
+  <section id="dados">
+    <h2>Dados: PostgreSQL, Alembic, Redis</h2>
+    <ul>
+      <li><strong>PostgreSQL</strong> substitui o SQLite (<code>better-sqlite3</code>, síncrono) e as ~15 planilhas de JSON usadas hoje como banco de dados improvisado.</li>
+      <li><strong>SQLAlchemy 2.0 assíncrono</strong> (driver <code>asyncpg</code>) para acesso a dados sem bloquear o event loop — condição para o "async" pedido funcionar de ponta a ponta, não só na camada HTTP.</li>
+      <li><strong>Alembic</strong> versiona todo schema: cada mudança de estrutura vira um arquivo de migration revisável e reversível, no lugar de editar JSON na mão e confiar em backup <code>.bak</code> manual.</li>
+      <li><strong>Redis</strong> cobre três papéis: cache da PokéAPI (hoje refeito a cada chamada), estado efêmero de batalha (turnos, timers) e limitação de taxa (rate limiting) por usuário/grupo.</li>
+      <li><strong>Migração de dados:</strong> um script ETL único lê o SQLite atual e os JSONs pertinentes, popula o Postgres, roda em modo <em>dry-run</em> validando contagens antes de qualquer corte definitivo do banco antigo.</li>
+    </ul>
+  </section>
+
+  <section id="observabilidade">
+    <h2>Observabilidade e teste de carga</h2>
+    <p>Isto responde diretamente à pergunta "vai cair ou não, qual o pico" — hoje não há como saber isso, porque nada é medido. Pilha recomendada: <strong>Prometheus</strong> (métricas) + <strong>Grafana</strong> (dashboards) + <strong>Loki</strong> (logs centralizados, com o mesmo modelo de labels do Prometheus) + <strong>tracing distribuído</strong> (Tempo ou Jaeger) para seguir uma mensagem do gateway até o agente e o banco.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Métrica</th><th>O que revela</th></tr></thead>
+        <tbody>
+          <tr><td>Latência de comando (p50 / p95 / p99) por agente</td><td>Onde a resposta está lenta antes do usuário reclamar</td></tr>
+          <tr><td>Profundidade da fila no bus</td><td>Gargalo se formando — alerta antes da fila explodir e o bot "sumir"</td></tr>
+          <tr><td>Taxa de erro por agente</td><td>Regressão isolada por domínio, sem afetar leitura dos outros</td></tr>
+          <tr><td>Reconexões do gateway WhatsApp</td><td>Instabilidade de sessão / risco de ban em andamento</td></tr>
+          <tr><td>Spawns e batalhas simultâneas</td><td>Pico real de uso, para dimensionar réplicas com dado, não achismo</td></tr>
+          <tr><td>CPU / memória por pod</td><td>Quando escalar horizontalmente vs. quando é vazamento de memória</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Teste de carga antes do pico acontecer sozinho</h3>
+    <p>Com <strong>k6</strong> ou <strong>Locust</strong>, simular em ambiente de staging: spawn simultâneo em N grupos, dezenas de batalhas concorrentes, e um broadcast em massa — os três padrões que mais aparecem no código atual e mais pesam. O objetivo é achar o ponto de queda em laboratório, com dashboard aberto, não descobrir no grupo do usuário às 21h de sexta.</p>
+  </section>
+
+  <section id="deploy">
+    <h2>Docker e Kubernetes</h2>
+
+    <h3>Virtualização resolve exatamente o problema da VPS antiga</h3>
+    <p>Uma VPS antiga com configuração diferente do ambiente de desenvolvimento é o cenário clássico onde Docker compensa o esforço: a imagem é montada uma vez, em build multi-stage, e roda igual em qualquer host com Docker — não importa a distribuição Linux nem as libs de sistema instaladas na VPS. Isso é ainda mais relevante agora que o gateway depende do neonize, que embute uma lib nativa compilada em Go:</p>
+    <ul>
+      <li><strong>Stage 1 (build):</strong> imagem com Go + CGO habilitado compila a lib nativa do neonize para a arquitetura de destino (normalmente <code>linux/amd64</code> — confirmar qual é a da VPS).</li>
+      <li><strong>Stage 2 (runtime):</strong> imagem Python enxuta (<code>python:3.12-slim</code>) recebe só o artefato compilado + FFmpeg + o código dos agentes. A VPS nunca precisa ter Go instalado.</li>
+    </ul>
+    <p>Local e staging: <strong>Docker Compose</strong> sobe gateway, cada agente, Postgres, Redis e a camada de observabilidade com um comando — paridade real entre a máquina de desenvolvimento e a VPS de produção desde o primeiro dia.</p>
+
+    <div class="callout warn">
+      <span class="tag">Antes de falar em Kubernetes: quantos núcleos e RAM tem essa VPS?</span>
+      <p>Kubernetes — mesmo <code>k3s</code> — tem um custo fixo de CPU/RAM só para o control plane, antes de rodar uma linha do bot. Numa única VPS antiga, isso pode ser desperdício puro. Regra prática: se é <em>uma</em> VPS, fica em Docker Compose (com <code>restart: unless-stopped</code> e limites de memória por serviço); Kubernetes só entra em cena se o projeto crescer para múltiplos nós de verdade. Nesse cenário, a pilha completa de observabilidade (Prometheus + Grafana + Loki + Tracing) também pode ser pesada demais para o hardware disponível — começar só com Prometheus + Grafana, adicionar Loki depois se a VPS aguentar.</p>
+    </div>
+  </section>
+
+  <section id="seguranca">
+    <h2>Segurança</h2>
+    <ul>
+      <li><strong>Segredos fora do código:</strong> nunca mais um <code>config.json</code> com token do Mercado Pago em texto puro — variáveis de ambiente no mínimo, Vault ou External Secrets Operator no ideal.</li>
+      <li><strong>RBAC explícito:</strong> tabela de papéis (dono, subdono, admin de grupo, jogador) no Postgres, checada por um único decorator de autorização por agente — no lugar do emaranhado de comparação de string espalhado pelo monólito hoje.</li>
+      <li><strong>Rate limiting por usuário/grupo</strong> no gateway — reduz abuso e é também mitigação direta de risco de ban (ver próxima seção).</li>
+      <li><strong>Scan automatizado:</strong> <code>pip-audit</code>/Dependabot para dependências, Trivy para imagem de container, no pipeline de CI.</li>
+      <li><strong>Containers non-root</strong>, filesystem somente-leitura onde possível.</li>
+      <li><strong>Log de auditoria de ações de dono:</strong> quem deu quantos PokéCoins pra quem e quando — hoje não existe rastro além do estado final no banco.</li>
+    </ul>
+  </section>
+
+  <section id="whatsapp">
+    <h2>Riscos específicos do WhatsApp</h2>
+    <div class="callout warn">
+      <span class="tag">Estrutural, não desaparece com a reescrita</span>
+      <p>Tanto o whaileys/Baileys atual quanto o whatsmeow por trás do neonize falam um protocolo não documentado oficialmente pelo WhatsApp. Trocar de biblioteca não elimina esse risco — só troca de motor. Qualquer atualização do WhatsApp pode quebrar a conexão sem aviso prévio; a mitigação é manter o gateway isolado, versão fixada, e fácil de atualizar sem tocar na lógica de jogo.</p>
+    </div>
+    <ul>
+      <li><strong>Risco de ban por padrão de uso:</strong> o código atual já marca todos os membros em broadcasts sequenciais por vários grupos com um <code>sleep</code> fixo de 1200ms como único freio. Isso é um rate limit manual, sem backoff nem circuit breaker. No gateway novo: fila com backoff exponencial de verdade, não um sleep fixo — isso independe de qual biblioteca fala com o WhatsApp.</li>
+      <li><strong>Comunidade menor:</strong> o ecossistema Baileys/JS tem muito mais bots, exemplos e respostas prontas na internet do que neonize/Python. O motor por baixo (whatsmeow) é maduro, mas se algo quebrar de forma obscura, o suporte da comunidade é mais escasso — orçar tempo extra de debug nas primeiras semanas.</li>
+      <li><strong>Sharding por sub-bot:</strong> o sistema já tem o começo disso (<code>subBotManager.js</code>) — no neonize isso vira sessões via <code>ClientFactory</code>; formalizar como estratégia de redução de risco, distribuindo carga entre números em vez de concentrar tudo numa conta.</li>
+      <li><strong>WhatsApp Cloud API oficial</strong> (Meta) seria o caminho "dentro das regras", mas não cobre o que o bot faz hoje: não foi feita para jogos com botões interativos ricos, spawn automático ou controle de grupo (abrir/fechar). Por isso a recomendação é permanecer no protocolo não-oficial para o Pokémon, aceitando o risco como trade-off consciente e mitigando — não fingindo que ele não existe.</li>
+      <li><strong>Separar número de teste do de produção</strong> formalmente: ambiente de staging com número dedicado, nunca validar mudança direto no número que os jogadores usam.</li>
+    </ul>
+  </section>
+
+  <section id="roadmap">
+    <h2>Roadmap faseado</h2>
+    <p>Modelo <em>strangler fig</em>: o monólito continua vivo e atendendo jogadores durante toda a transição — nada de reescrita "big bang" com o bot fora do ar por semanas.</p>
+
+    <div class="phases">
+      <div class="phase"><div class="num">0</div><div><h4>Contenção</h4><span class="dur">~1 semana</span><p>Rotacionar credenciais expostas, congelar escopo, nenhuma mudança de arquitetura ainda — só estancar o sangramento.</p></div></div>
+      <div class="phase"><div class="num">1</div><div><h4>PoC do gateway Python (neonize) + bus</h4><span class="dur">2–3 semanas</span><p>Gateway novo em Python conecta via QR num número de teste, valida botões/listas, abrir-fechar grupo e múltiplas sessões — tudo rodando ao lado do monólito Node, sem afetar jogadores reais.</p></div></div>
+      <div class="phase"><div class="num">2</div><div><h4>Agentes Python, um a um</h4><span class="dur">4–6 semanas</span><p>Reescrever atrás do mesmo contrato de eventos, começando pelo mais simples (Economia/Render) e deixando Battle — o mais complexo e stateful — por último.</p></div></div>
+      <div class="phase"><div class="num">3</div><div><h4>PostgreSQL + Alembic</h4><span class="dur">2–3 semanas</span><p>ETL do SQLite/JSON, rodando em paralelo (shadow-read) antes de cortar o banco antigo de vez.</p></div></div>
+      <div class="phase"><div class="num">4</div><div><h4>Observabilidade</h4><span class="dur">2 semanas</span><p>Prometheus/Grafana/Loki acoplados desde o primeiro agente Python — não deixar para o final.</p></div></div>
+      <div class="phase"><div class="num">5</div><div><h4>Containerização</h4><span class="dur">2–3 semanas</span><p>Docker Compose completo primeiro; Kubernetes só depois de validar escala real.</p></div></div>
+      <div class="phase"><div class="num">6</div><div><h4>Teste de carga</h4><span class="dur">1–2 semanas</span><p>k6/Locust simulando pico real; ajustar autoscaling e limites antes de qualquer anúncio para jogadores.</p></div></div>
+      <div class="phase"><div class="num">7</div><div><h4>Desligar o legado</h4><span class="dur">—</span><p>Remover o código Pokémon do monólito antigo depois que o novo sistema prova estabilidade em produção.</p></div></div>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted)">Estimativa total: ~4–5 meses para uma pessoa dedicada; menos com mais gente na Fase 2, que é a mais paralelizável.</p>
+  </section>
+
+  <section id="riscos">
+    <h2>Matriz de risco</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Risco</th><th>Impacto</th><th>Mitigação</th></tr></thead>
+        <tbody>
+          <tr><td>Ban da conta WhatsApp</td><td><span class="badge high">Alto</span></td><td>Rate limiting real, sharding por sub-bot, warm-up de números novos</td></tr>
+          <tr><td>Perda de dados na migração SQLite/JSON → Postgres</td><td><span class="badge high">Alto</span></td><td>ETL com dry-run, shadow-read antes de cortar o banco antigo</td></tr>
+          <tr><td>Complexidade de Kubernetes sem escala que justifique</td><td><span class="badge med">Médio</span></td><td>Validar volume real primeiro; Compose/Swarm cobre a maior parte dos cenários</td></tr>
+          <tr><td>Quebra do protocolo (whatsmeow/neonize) após update do WhatsApp</td><td><span class="badge med">Médio</span></td><td>Gateway isolado, versão fixada, plano de rollback rápido</td></tr>
+          <tr><td>Comunidade pequena do neonize dificultar debug de um bug obscuro</td><td><span class="badge med">Médio</span></td><td>PoC cedo (fase 1) para achar esse tipo de problema antes de depender dele em produção</td></tr>
+          <tr><td>Reescrita parar no meio por falta de tempo</td><td><span class="badge med">Médio</span></td><td>Fases entregam valor isoladamente (strangler fig) — nunca ficar com sistema pela metade e sem fallback</td></tr>
+          <tr><td>Regressão de mecânica de jogo na reescrita</td><td><span class="badge low">Baixo</span></td><td>Testes automatizados comparando saída do agente novo contra o comportamento atual antes do corte</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="decisoes">
+    <h2>Decisões em aberto — para você e o Kim</h2>
+    <div class="qa">
+      <div class="q">Compilar a lib nativa do neonize na CI ou confiar no pacote pip pronto?</div>
+      <p>O uso normal não exige Go instalado, mas compilar você mesmo (multi-stage Docker) dá controle sobre a versão exata e a arquitetura de destino — mais seguro para uma VPS com configuração atípica.</p>
+      <span class="rec">recomendação: compilar no build da imagem, não confiar em binário de terceiro em produção</span>
+    </div>
+    <div class="qa">
+      <div class="q">Bus de eventos: Redis Streams ou NATS JetStream?</div>
+      <p>Redis Streams reaproveita a mesma peça de infra já usada para cache/rate limit. NATS é mais leve e feito sob medida para isso, mas é mais um componente novo para operar — peso extra numa VPS antiga.</p>
+      <span class="rec">recomendação: Redis Streams na fase 1, reavaliar se o throughput pedir</span>
+    </div>
+    <div class="qa">
+      <div class="q">Kubernetes de verdade ou Docker Compose primeiro?</div>
+      <p>Depende do volume real de grupos ativos e comandos por segundo — número que ainda não temos medido — e de quantas VPS o projeto vai ter. Uma VPS só não paga o custo fixo do control plane do Kubernetes.</p>
+      <span class="rec">recomendação: Docker Compose agora; Kubernetes só se houver múltiplos nós de verdade</span>
+    </div>
+    <div class="qa">
+      <div class="q">Renderização de carta: Pillow (Python) desde já?</div>
+      <p>Com o objetivo agora sendo 100% Python, faz sentido tentar Pillow direto. O risco é sutil: diferença de anti-aliasing, fontes e composição de camadas em relação ao resultado atual em Canvas/Node pode mudar a aparência da carta.</p>
+      <span class="rec">recomendação: migrar para Pillow, mas comparar output lado a lado com o card atual antes de substituir de vez</span>
+    </div>
+  </section>
+
+  <section id="proximos">
+    <h2>Próximos passos imediatos</h2>
+    <ol>
+      <li>Rotacionar hoje as credenciais do Mercado Pago e a apikey expostas em <code>config.json</code>.</li>
+      <li>Medir a escala real por uma semana: grupos ativos simultâneos, comandos por segundo no pico, tamanho do maior broadcast — isso decide se Kubernetes entra no plano ou não.</li>
+      <li>Montar uma prova de conceito pequena: gateway Python com <strong>neonize</strong>, no número de teste, + bus + <strong>um único agente</strong> (Economia ou Render, os mais simples) rodando em paralelo ao monólito, sem desligar nada — e nesse PoC já validar botões interativos e abrir/fechar grupo antes de comprometer o resto do roadmap.</li>
+    </ol>
+  </section>
+
+  <footer class="closing">
+    Baseado no estado real do repositório em 2026-09-29 — index.js (34.367 linhas), funcs/pokemon (28 arquivos, 19.467 linhas), config.json, package.json e subBotManager.js. Bibliotecas WhatsApp em Python avaliadas em 2026-09-29: <a href="https://github.com/krypton-byte/neonize" target="_blank" rel="noopener">neonize</a> e <a href="https://github.com/atiti/pyaileys" target="_blank" rel="noopener">pyaileys</a>.
+  </footer>
+
+</div>

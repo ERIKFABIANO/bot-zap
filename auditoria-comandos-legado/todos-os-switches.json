@@ -1,0 +1,9748 @@
+[
+  {
+    "file": "index.js",
+    "line": 5712,
+    "selector": "command",
+    "cases": [
+      {
+        "value": "'pix'",
+        "line": 5714
+      },
+      {
+        "value": "'pixgerar'",
+        "line": 5715
+      },
+      {
+        "value": "'pixcobrar'",
+        "line": 5716
+      },
+      {
+        "value": "'pixchecar'",
+        "line": 5795
+      },
+      {
+        "value": "'pixverificar'",
+        "line": 5796
+      },
+      {
+        "value": "'pixcancelar'",
+        "line": 5829
+      },
+      {
+        "value": "'pixstatus'",
+        "line": 5850
+      },
+      {
+        "value": "'pixhistorico'",
+        "line": 5851
+      },
+      {
+        "value": "'pixadmin'",
+        "line": 5870
+      },
+      {
+        "value": "'painelaluguel'",
+        "line": 5905
+      },
+      {
+        "value": "'aluguelpainel'",
+        "line": 5906
+      },
+      {
+        "value": "'aluguel'",
+        "line": 5936
+      },
+      {
+        "value": "'gerarpixaluguel'",
+        "line": 6042
+      },
+      {
+        "value": "'renovaraluguel'",
+        "line": 6043
+      },
+      {
+        "value": "'pixaluguel'",
+        "line": 6044
+      },
+      {
+        "value": "'falarcomdono'",
+        "line": 6096
+      },
+      {
+        "value": "'donobot'",
+        "line": 6097
+      },
+      {
+        "value": "'contatodono'",
+        "line": 6098
+      },
+      {
+        "value": "'menuquiz'",
+        "line": 6117
+      },
+      {
+        "value": "'quizmenu'",
+        "line": 6118
+      },
+      {
+        "value": "'quizdono'",
+        "line": 6128
+      },
+      {
+        "value": "'spawnquiz'",
+        "line": 6142
+      },
+      {
+        "value": "'quizspawn'",
+        "line": 6143
+      },
+      {
+        "value": "'quizrank'",
+        "line": 6160
+      },
+      {
+        "value": "'quiztop'",
+        "line": 6161
+      },
+      {
+        "value": "'rankquiz'",
+        "line": 6162
+      },
+      {
+        "value": "'topquiz'",
+        "line": 6163
+      },
+      {
+        "value": "'quiz'",
+        "line": 6164
+      },
+      {
+        "value": "'quizreset'",
+        "line": 6446
+      },
+      {
+        "value": "'quizstatus'",
+        "line": 6489
+      },
+      {
+        "value": "'ajuda_perfilnome'",
+        "line": 6518
+      },
+      {
+        "value": "'ajuda_perfilidade'",
+        "line": 6522
+      },
+      {
+        "value": "'ajuda_perfilcidade'",
+        "line": 6526
+      },
+      {
+        "value": "'ajuda_perfilbio'",
+        "line": 6530
+      },
+      {
+        "value": "'ajuda_perfilstatus'",
+        "line": 6534
+      },
+      {
+        "value": "'ajuda_perfilfoto'",
+        "line": 6538
+      },
+      {
+        "value": "'ajuda_seguir'",
+        "line": 6542
+      },
+      {
+        "value": "'ajuda_pararseguir'",
+        "line": 6546
+      },
+      {
+        "value": "'ajuda_removerperfil'",
+        "line": 6550
+      },
+      {
+        "value": "'ajuda_mlbbheroi'",
+        "line": 6554
+      },
+      {
+        "value": "'ajuda_mlbbbuild'",
+        "line": 6558
+      },
+      {
+        "value": "'ajuda_mlbbemblema'",
+        "line": 6562
+      },
+      {
+        "value": "'ajuda_mlbbcounter'",
+        "line": 6566
+      },
+      {
+        "value": "'ajuda_mlbbdicas'",
+        "line": 6570
+      },
+      {
+        "value": "'ajuda_mlbbcombo'",
+        "line": 6574
+      },
+      {
+        "value": "'ajuda_draftfacil'",
+        "line": 6578
+      },
+      {
+        "value": "'ajuda_drafttime'",
+        "line": 6582
+      },
+      {
+        "value": "'ajuda_mlbbrecrutar'",
+        "line": 6586
+      },
+      {
+        "value": "'ajuda_mlbbrank'",
+        "line": 6590
+      },
+      {
+        "value": "'ajuda_mlbbwinrate'",
+        "line": 6594
+      },
+      {
+        "value": "'roles'",
+        "line": 6599
+      },
+      {
+        "value": "'role.lista'",
+        "line": 6600
+      },
+      {
+        "value": "'listaroles'",
+        "line": 6601
+      },
+      {
+        "value": "'perfil'",
+        "line": 6635
+      },
+      {
+        "value": "'mlbbperfil'",
+        "line": 6645
+      },
+      {
+        "value": "'mlbbexcluirperfil'",
+        "line": 6648
+      },
+      {
+        "value": "'mlbbadmin'",
+        "line": 6651
+      },
+      {
+        "value": "'mlbbregistrar'",
+        "line": 6654
+      },
+      {
+        "value": "'mlbbeditar'",
+        "line": 6657
+      },
+      {
+        "value": "'mlbbrank'",
+        "line": 6660
+      },
+      {
+        "value": "'mlbbranking'",
+        "line": 6663
+      },
+      {
+        "value": "'mlbbtopglobal'",
+        "line": 6666
+      },
+      {
+        "value": "'mlbbwinrate'",
+        "line": 6669
+      },
+      {
+        "value": "'mlbbtime'",
+        "line": 6672
+      },
+      {
+        "value": "'mlbbheroi'",
+        "line": 6675
+      },
+      {
+        "value": "'mlbbbuild'",
+        "line": 6678
+      },
+      {
+        "value": "'mlbbemblema'",
+        "line": 6681
+      },
+      {
+        "value": "'mlbbcounter'",
+        "line": 6684
+      },
+      {
+        "value": "'mlbbdicas'",
+        "line": 6687
+      },
+      {
+        "value": "'mlbbtier'",
+        "line": 6690
+      },
+      {
+        "value": "'mlbbreset'",
+        "line": 6693
+      },
+      {
+        "value": "'mlbbmeta'",
+        "line": 6696
+      },
+      {
+        "value": "'mlbbtierlist'",
+        "line": 6699
+      },
+      {
+        "value": "'mlbbsorte'",
+        "line": 6702
+      },
+      {
+        "value": "'mlbbpick'",
+        "line": 6705
+      },
+      {
+        "value": "'mlbblane'",
+        "line": 6708
+      },
+      {
+        "value": "'mlbbdesafio'",
+        "line": 6711
+      },
+      {
+        "value": "'mlbbcombo'",
+        "line": 6714
+      },
+      {
+        "value": "'mlbbcampeonato'",
+        "line": 6717
+      },
+      {
+        "value": "'mlbbgrupo'",
+        "line": 6720
+      },
+      {
+        "value": "'mlbbduo'",
+        "line": 6723
+      },
+      {
+        "value": "'mlbbsquad'",
+        "line": 6726
+      },
+      {
+        "value": "'mlbbrecrutar'",
+        "line": 6729
+      },
+      {
+        "value": "'mlbbcomunidades'",
+        "line": 6732
+      },
+      {
+        "value": "'draftfacil'",
+        "line": 6737
+      },
+      {
+        "value": "'mlbbdraftfacil'",
+        "line": 6738
+      },
+      {
+        "value": "'drafttime'",
+        "line": 6741
+      },
+      {
+        "value": "'mlbbdrafttime'",
+        "line": 6742
+      },
+      {
+        "value": "'seguir'",
+        "line": 6747
+      },
+      {
+        "value": "'pararseguir'",
+        "line": 6751
+      },
+      {
+        "value": "'toptinder'",
+        "line": 6755
+      },
+      {
+        "value": "'meusmatches'",
+        "line": 6759
+      },
+      {
+        "value": "'resetartinder'",
+        "line": 6763
+      },
+      {
+        "value": "'removerperfil'",
+        "line": 6767
+      },
+      {
+        "value": "'role.criar'",
+        "line": 6771
+      },
+      {
+        "value": "'role.alterar'",
+        "line": 6894
+      },
+      {
+        "value": "'role.excluir'",
+        "line": 7015
+      },
+      {
+        "value": "'role.vou'",
+        "line": 7064
+      },
+      {
+        "value": "'role.nvou'",
+        "line": 7106
+      },
+      {
+        "value": "'role'",
+        "line": 7147
+      },
+      {
+        "value": "'role.confirmados'",
+        "line": 7148
+      },
+      {
+        "value": "'role.participantes'",
+        "line": 7149
+      },
+      {
+        "value": "'role.info'",
+        "line": 7150
+      },
+      {
+        "value": "'menurpg'",
+        "line": 7219
+      },
+      {
+        "value": "'rpg'",
+        "line": 7220
+      },
+      {
+        "value": "'lembrete'",
+        "line": 7251
+      },
+      {
+        "value": "'lembrar'",
+        "line": 7252
+      },
+      {
+        "value": "'meuslembretes'",
+        "line": 7295
+      },
+      {
+        "value": "'listalembretes'",
+        "line": 7296
+      },
+      {
+        "value": "'apagalembrete'",
+        "line": 7316
+      },
+      {
+        "value": "'removerlembrete'",
+        "line": 7317
+      },
+      {
+        "value": "'modorpg'",
+        "line": 7350
+      },
+      {
+        "value": "'rpgmode'",
+        "line": 7351
+      },
+      {
+        "value": "'perfilrpg'",
+        "line": 7364
+      },
+      {
+        "value": "'carteira'",
+        "line": 7365
+      },
+      {
+        "value": "'banco'",
+        "line": 7366
+      },
+      {
+        "value": "'depositar'",
+        "line": 7367
+      },
+      {
+        "value": "'dep'",
+        "line": 7368
+      },
+      {
+        "value": "'sacar'",
+        "line": 7369
+      },
+      {
+        "value": "'saque'",
+        "line": 7370
+      },
+      {
+        "value": "'transferir'",
+        "line": 7371
+      },
+      {
+        "value": "'pix'",
+        "line": 7372
+      },
+      {
+        "value": "'loja'",
+        "line": 7373
+      },
+      {
+        "value": "'lojarps'",
+        "line": 7374
+      },
+      {
+        "value": "'comprar'",
+        "line": 7375
+      },
+      {
+        "value": "'buy'",
+        "line": 7376
+      },
+      {
+        "value": "'inventario'",
+        "line": 7377
+      },
+      {
+        "value": "'inv'",
+        "line": 7378
+      },
+      {
+        "value": "'apostar'",
+        "line": 7379
+      },
+      {
+        "value": "'bet'",
+        "line": 7380
+      },
+      {
+        "value": "'slots'",
+        "line": 7381
+      },
+      {
+        "value": "'minerar'",
+        "line": 7382
+      },
+      {
+        "value": "'mine'",
+        "line": 7383
+      },
+      {
+        "value": "'trabalhar'",
+        "line": 7384
+      },
+      {
+        "value": "'work'",
+        "line": 7385
+      },
+      {
+        "value": "'emprego'",
+        "line": 7386
+      },
+      {
+        "value": "'vagas'",
+        "line": 7387
+      },
+      {
+        "value": "'demitir'",
+        "line": 7388
+      },
+      {
+        "value": "'pescar'",
+        "line": 7389
+      },
+      {
+        "value": "'fish'",
+        "line": 7390
+      },
+      {
+        "value": "'explorar'",
+        "line": 7391
+      },
+      {
+        "value": "'explore'",
+        "line": 7392
+      },
+      {
+        "value": "'cacar'",
+        "line": 7393
+      },
+      {
+        "value": "'caçar'",
+        "line": 7394
+      },
+      {
+        "value": "'hunt'",
+        "line": 7395
+      },
+      {
+        "value": "'mercado'",
+        "line": 7396
+      },
+      {
+        "value": "'listar'",
+        "line": 7397
+      },
+      {
+        "value": "'comprarmercado'",
+        "line": 7398
+      },
+      {
+        "value": "'cmerc'",
+        "line": 7399
+      },
+      {
+        "value": "'meusanuncios'",
+        "line": 7400
+      },
+      {
+        "value": "'meusan'",
+        "line": 7401
+      },
+      {
+        "value": "'cancelar'",
+        "line": 7402
+      },
+      {
+        "value": "'propriedades'",
+        "line": 7403
+      },
+      {
+        "value": "'comprarpropriedade'",
+        "line": 7404
+      },
+      {
+        "value": "'cprop'",
+        "line": 7405
+      },
+      {
+        "value": "'coletarpropriedades'",
+        "line": 7406
+      },
+      {
+        "value": "'cprops'",
+        "line": 7407
+      },
+      {
+        "value": "'habilidades'",
+        "line": 7408
+      },
+      {
+        "value": "'desafiosemanal'",
+        "line": 7409
+      },
+      {
+        "value": "'desafiomensal'",
+        "line": 7410
+      },
+      {
+        "value": "'materiais'",
+        "line": 7411
+      },
+      {
+        "value": "'precos'",
+        "line": 7412
+      },
+      {
+        "value": "'preços'",
+        "line": 7413
+      },
+      {
+        "value": "'vender'",
+        "line": 7414
+      },
+      {
+        "value": "'reparar'",
+        "line": 7415
+      },
+      {
+        "value": "'desafio'",
+        "line": 7416
+      },
+      {
+        "value": "'forjar'",
+        "line": 7417
+      },
+      {
+        "value": "'forge'",
+        "line": 7418
+      },
+      {
+        "value": "'crime'",
+        "line": 7419
+      },
+      {
+        "value": "'assaltar'",
+        "line": 7420
+      },
+      {
+        "value": "'roubar'",
+        "line": 7421
+      },
+      {
+        "value": "'cozinhar'",
+        "line": 7422
+      },
+      {
+        "value": "'cook'",
+        "line": 7423
+      },
+      {
+        "value": "'receitas'",
+        "line": 7424
+      },
+      {
+        "value": "'plantar'",
+        "line": 7425
+      },
+      {
+        "value": "'cultivar'",
+        "line": 7426
+      },
+      {
+        "value": "'plant'",
+        "line": 7427
+      },
+      {
+        "value": "'farm'",
+        "line": 7428
+      },
+      {
+        "value": "'colher'",
+        "line": 7429
+      },
+      {
+        "value": "'coletar'",
+        "line": 7430
+      },
+      {
+        "value": "'harvest'",
+        "line": 7431
+      },
+      {
+        "value": "'plantacao'",
+        "line": 7432
+      },
+      {
+        "value": "'plantação'",
+        "line": 7433
+      },
+      {
+        "value": "'horta'",
+        "line": 7434
+      },
+      {
+        "value": "'comer'",
+        "line": 7435
+      },
+      {
+        "value": "'eat'",
+        "line": 7436
+      },
+      {
+        "value": "'vendercomida'",
+        "line": 7437
+      },
+      {
+        "value": "'ingredientes'",
+        "line": 7438
+      },
+      {
+        "value": "'sementes'",
+        "line": 7439
+      },
+      {
+        "value": "'toprpg'",
+        "line": 7440
+      },
+      {
+        "value": "'ranklevel'",
+        "line": 7441
+      },
+      {
+        "value": "'ranklvl'",
+        "line": 7442
+      },
+      {
+        "value": "'rankinglevel'",
+        "line": 7443
+      },
+      {
+        "value": "'levels'",
+        "line": 7444
+      },
+      {
+        "value": "'toplevels'",
+        "line": 7445
+      },
+      {
+        "value": "'diario'",
+        "line": 7446
+      },
+      {
+        "value": "'daily'",
+        "line": 7447
+      },
+      {
+        "value": "'resetrpg'",
+        "line": 7448
+      },
+      {
+        "value": "'equipamentos'",
+        "line": 9094
+      },
+      {
+        "value": "'gear'",
+        "line": 9095
+      },
+      {
+        "value": "'equip'",
+        "line": 9096
+      },
+      {
+        "value": "'conquistas'",
+        "line": 9132
+      },
+      {
+        "value": "'achievements'",
+        "line": 9133
+      },
+      {
+        "value": "'medalhas'",
+        "line": 9134
+      },
+      {
+        "value": "'pets'",
+        "line": 9184
+      },
+      {
+        "value": "'meuspets'",
+        "line": 9185
+      },
+      {
+        "value": "'adotar'",
+        "line": 9285
+      },
+      {
+        "value": "'adopt'",
+        "line": 9286
+      },
+      {
+        "value": "'alimentar'",
+        "line": 9364
+      },
+      {
+        "value": "'feed'",
+        "line": 9365
+      },
+      {
+        "value": "'treinar'",
+        "line": 9416
+      },
+      {
+        "value": "'train'",
+        "line": 9417
+      },
+      {
+        "value": "'evoluirpet'",
+        "line": 9494
+      },
+      {
+        "value": "'evolve'",
+        "line": 9495
+      },
+      {
+        "value": "'renomearpet'",
+        "line": 9615
+      },
+      {
+        "value": "'renamepet'",
+        "line": 9616
+      },
+      {
+        "value": "'batalhapet'",
+        "line": 9657
+      },
+      {
+        "value": "'petbattle'",
+        "line": 9658
+      },
+      {
+        "value": "'apostarpet'",
+        "line": 9876
+      },
+      {
+        "value": "'petbet'",
+        "line": 9877
+      },
+      {
+        "value": "'equippet'",
+        "line": 9944
+      },
+      {
+        "value": "'equiparpet'",
+        "line": 9945
+      },
+      {
+        "value": "'unequippet'",
+        "line": 10016
+      },
+      {
+        "value": "'desequiparpet'",
+        "line": 10017
+      },
+      {
+        "value": "'equipar'",
+        "line": 10046
+      },
+      {
+        "value": "'equip'",
+        "line": 10047
+      },
+      {
+        "value": "'desequipar'",
+        "line": 10109
+      },
+      {
+        "value": "'unequip'",
+        "line": 10110
+      },
+      {
+        "value": "'masmorrasolo'",
+        "line": 10159
+      },
+      {
+        "value": "'dungeonsolo'",
+        "line": 10160
+      },
+      {
+        "value": "'dg'",
+        "line": 10161
+      },
+      {
+        "value": "'cheferpg'",
+        "line": 10290
+      },
+      {
+        "value": "'bossrpg'",
+        "line": 10291
+      },
+      {
+        "value": "'bossfight'",
+        "line": 10292
+      },
+      {
+        "value": "'eventos'",
+        "line": 10377
+      },
+      {
+        "value": "'events'",
+        "line": 10378
+      },
+      {
+        "value": "'eventosrpg'",
+        "line": 10379
+      },
+      {
+        "value": "'duelarrpg'",
+        "line": 10436
+      },
+      {
+        "value": "'duelorpg'",
+        "line": 10437
+      },
+      {
+        "value": "'duelrpg'",
+        "line": 10438
+      },
+      {
+        "value": "'arena'",
+        "line": 10570
+      },
+      {
+        "value": "'encantar'",
+        "line": 10676
+      },
+      {
+        "value": "'enchant'",
+        "line": 10677
+      },
+      {
+        "value": "'desmontar'",
+        "line": 10754
+      },
+      {
+        "value": "'dismantle'",
+        "line": 10755
+      },
+      {
+        "value": "'classe'",
+        "line": 10821
+      },
+      {
+        "value": "'class'",
+        "line": 10822
+      },
+      {
+        "value": "'profissao'",
+        "line": 10823
+      },
+      {
+        "value": "'casa'",
+        "line": 10882
+      },
+      {
+        "value": "'house'",
+        "line": 10883
+      },
+      {
+        "value": "'lar'",
+        "line": 10884
+      },
+      {
+        "value": "'dungeon'",
+        "line": 11028
+      },
+      {
+        "value": "'masmorra'",
+        "line": 11029
+      },
+      {
+        "value": "'raid'",
+        "line": 11030
+      },
+      {
+        "value": "'mercadoplayer'",
+        "line": 11238
+      },
+      {
+        "value": "'auction'",
+        "line": 11239
+      },
+      {
+        "value": "'leilaoplayer'",
+        "line": 11240
+      },
+      {
+        "value": "'missoes'",
+        "line": 11388
+      },
+      {
+        "value": "'quests'",
+        "line": 11389
+      },
+      {
+        "value": "'missao'",
+        "line": 11390
+      },
+      {
+        "value": "'guerra'",
+        "line": 11465
+      },
+      {
+        "value": "'war'",
+        "line": 11466
+      },
+      {
+        "value": "'guerracla'",
+        "line": 11467
+      },
+      {
+        "value": "'criarcla'",
+        "line": 11498
+      },
+      {
+        "value": "'criarclã'",
+        "line": 11499
+      },
+      {
+        "value": "'cla'",
+        "line": 11535
+      },
+      {
+        "value": "'claninfo'",
+        "line": 11536
+      },
+      {
+        "value": "'convidar'",
+        "line": 11577
+      },
+      {
+        "value": "'invite'",
+        "line": 11578
+      },
+      {
+        "value": "'convite'",
+        "line": 11579
+      },
+      {
+        "value": "'rmconvite'",
+        "line": 11613
+      },
+      {
+        "value": "'removerconvite'",
+        "line": 11614
+      },
+      {
+        "value": "'sair'",
+        "line": 11634
+      },
+      {
+        "value": "'aceitarconvite'",
+        "line": 11688
+      },
+      {
+        "value": "'aceitarrpg'",
+        "line": 11689
+      },
+      {
+        "value": "'recusarconvite'",
+        "line": 11719
+      },
+      {
+        "value": "'recusar'",
+        "line": 11720
+      },
+      {
+        "value": "'expulsar'",
+        "line": 11742
+      },
+      {
+        "value": "'kickcla'",
+        "line": 11743
+      },
+      {
+        "value": "'familia'",
+        "line": 11768
+      },
+      {
+        "value": "'family'",
+        "line": 11769
+      },
+      {
+        "value": "'adotaruser'",
+        "line": 11860
+      },
+      {
+        "value": "'adotarfilho'",
+        "line": 11861
+      },
+      {
+        "value": "'deserdar'",
+        "line": 11925
+      },
+      {
+        "value": "'desherdar'",
+        "line": 11926
+      },
+      {
+        "value": "'removerfilho'",
+        "line": 11927
+      },
+      {
+        "value": "'arvore'",
+        "line": 11979
+      },
+      {
+        "value": "'familytree'",
+        "line": 11980
+      },
+      {
+        "value": "'torneio'",
+        "line": 12082
+      },
+      {
+        "value": "'tournament'",
+        "line": 12083
+      },
+      {
+        "value": "'abracarrpg'",
+        "line": 12201
+      },
+      {
+        "value": "'hugrpg'",
+        "line": 12202
+      },
+      {
+        "value": "'beijarrpg'",
+        "line": 12221
+      },
+      {
+        "value": "'kissrpg'",
+        "line": 12222
+      },
+      {
+        "value": "'baterrpg'",
+        "line": 12241
+      },
+      {
+        "value": "'taparpg'",
+        "line": 12242
+      },
+      {
+        "value": "'slaprpg'",
+        "line": 12243
+      },
+      {
+        "value": "'proteger'",
+        "line": 12262
+      },
+      {
+        "value": "'protect'",
+        "line": 12263
+      },
+      {
+        "value": "'reputacao'",
+        "line": 12300
+      },
+      {
+        "value": "'rep'",
+        "line": 12301
+      },
+      {
+        "value": "'reputation'",
+        "line": 12302
+      },
+      {
+        "value": "'votar'",
+        "line": 12340
+      },
+      {
+        "value": "'vote'",
+        "line": 12341
+      },
+      {
+        "value": "'rankglobal'",
+        "line": 12394
+      },
+      {
+        "value": "'globalrank'",
+        "line": 12395
+      },
+      {
+        "value": "'toprpgglobal'",
+        "line": 12396
+      },
+      {
+        "value": "'topglobal'",
+        "line": 12397
+      },
+      {
+        "value": "'rpgadd'",
+        "line": 12442
+      },
+      {
+        "value": "'rpgaddmoney'",
+        "line": 12443
+      },
+      {
+        "value": "'adicionardinheiro'",
+        "line": 12444
+      },
+      {
+        "value": "'rpgremove'",
+        "line": 12463
+      },
+      {
+        "value": "'rpgremovemoney'",
+        "line": 12464
+      },
+      {
+        "value": "'removerdinheiro'",
+        "line": 12465
+      },
+      {
+        "value": "'rpgsetlevel'",
+        "line": 12485
+      },
+      {
+        "value": "'setlevel'",
+        "line": 12486
+      },
+      {
+        "value": "'definirnivelrpg'",
+        "line": 12487
+      },
+      {
+        "value": "'rpgadditem'",
+        "line": 12507
+      },
+      {
+        "value": "'adicionaritem'",
+        "line": 12508
+      },
+      {
+        "value": "'rpgremoveitem'",
+        "line": 12530
+      },
+      {
+        "value": "'removeritem'",
+        "line": 12531
+      },
+      {
+        "value": "'rpgresetplayer'",
+        "line": 12553
+      },
+      {
+        "value": "'resetarjogador'",
+        "line": 12554
+      },
+      {
+        "value": "'rpgresetglobal'",
+        "line": 12572
+      },
+      {
+        "value": "'resetrpgglobal'",
+        "line": 12573
+      },
+      {
+        "value": "'rpgstats'",
+        "line": 12589
+      },
+      {
+        "value": "'rpgstatistics'",
+        "line": 12590
+      },
+      {
+        "value": "'estatisticasrpg'",
+        "line": 12591
+      },
+      {
+        "value": "'lojapremium'",
+        "line": 12639
+      },
+      {
+        "value": "'premiumshop'",
+        "line": 12640
+      },
+      {
+        "value": "'lojadeluxo'",
+        "line": 12641
+      },
+      {
+        "value": "'comprarpremium'",
+        "line": 12673
+      },
+      {
+        "value": "'buypremium'",
+        "line": 12674
+      },
+      {
+        "value": "'roleta'",
+        "line": 12722
+      },
+      {
+        "value": "'roulette'",
+        "line": 12723
+      },
+      {
+        "value": "'blackjack'",
+        "line": 12797
+      },
+      {
+        "value": "'bj'",
+        "line": 12798
+      },
+      {
+        "value": "'21'",
+        "line": 12799
+      },
+      {
+        "value": "'slots'",
+        "line": 12895
+      },
+      {
+        "value": "'slotmachine'",
+        "line": 12896
+      },
+      {
+        "value": "'cacaniquel'",
+        "line": 12897
+      },
+      {
+        "value": "'loteria'",
+        "line": 12970
+      },
+      {
+        "value": "'lottery'",
+        "line": 12971
+      },
+      {
+        "value": "'mega'",
+        "line": 12972
+      },
+      {
+        "value": "'corrida'",
+        "line": 13034
+      },
+      {
+        "value": "'horserace'",
+        "line": 13035
+      },
+      {
+        "value": "'cavalos'",
+        "line": 13036
+      },
+      {
+        "value": "'leilao'",
+        "line": 13101
+      },
+      {
+        "value": "'leilaorpg'",
+        "line": 13102
+      },
+      {
+        "value": "'leiloar'",
+        "line": 13103
+      },
+      {
+        "value": "'topriqueza'",
+        "line": 13205
+      },
+      {
+        "value": "'toprich'",
+        "line": 13206
+      },
+      {
+        "value": "'maiores'",
+        "line": 13207
+      },
+      {
+        "value": "'boost'",
+        "line": 13234
+      },
+      {
+        "value": "'buff'",
+        "line": 13235
+      },
+      {
+        "value": "'impulsionar'",
+        "line": 13236
+      },
+      {
+        "value": "'tributos'",
+        "line": 13303
+      },
+      {
+        "value": "'impostos'",
+        "line": 13304
+      },
+      {
+        "value": "'taxes'",
+        "line": 13305
+      },
+      {
+        "value": "'doar'",
+        "line": 13401
+      },
+      {
+        "value": "'donate'",
+        "line": 13402
+      },
+      {
+        "value": "'doacao'",
+        "line": 13403
+      },
+      {
+        "value": "'presente'",
+        "line": 13438
+      },
+      {
+        "value": "'gift'",
+        "line": 13439
+      },
+      {
+        "value": "'meustats'",
+        "line": 13472
+      },
+      {
+        "value": "'mystats'",
+        "line": 13473
+      },
+      {
+        "value": "'statsrpg'",
+        "line": 13474
+      },
+      {
+        "value": "'evoluir'",
+        "line": 13532
+      },
+      {
+        "value": "'evolucao'",
+        "line": 13533
+      },
+      {
+        "value": "'prestige'",
+        "line": 13534
+      },
+      {
+        "value": "'investir'",
+        "line": 13676
+      },
+      {
+        "value": "'invest'",
+        "line": 13677
+      },
+      {
+        "value": "'vender'",
+        "line": 13777
+      },
+      {
+        "value": "'sell'",
+        "line": 13778
+      },
+      {
+        "value": "'dados'",
+        "line": 13818
+      },
+      {
+        "value": "'dice'",
+        "line": 13819
+      },
+      {
+        "value": "'coinflip'",
+        "line": 13887
+      },
+      {
+        "value": "'moeda'",
+        "line": 13888
+      },
+      {
+        "value": "'crash'",
+        "line": 13942
+      },
+      {
+        "value": "'streak'",
+        "line": 13997
+      },
+      {
+        "value": "'serie'",
+        "line": 13998
+      },
+      {
+        "value": "'reivindicar'",
+        "line": 14080
+      },
+      {
+        "value": "'claim'",
+        "line": 14081
+      },
+      {
+        "value": "'speedup'",
+        "line": 14191
+      },
+      {
+        "value": "'boyvoice'",
+        "line": 14192
+      },
+      {
+        "value": "'vozmenino'",
+        "line": 14193
+      },
+      {
+        "value": "'womenvoice'",
+        "line": 14194
+      },
+      {
+        "value": "'vozmulher'",
+        "line": 14195
+      },
+      {
+        "value": "'manvoice'",
+        "line": 14196
+      },
+      {
+        "value": "'vozhomem'",
+        "line": 14197
+      },
+      {
+        "value": "'childvoice'",
+        "line": 14198
+      },
+      {
+        "value": "'vozcrianca'",
+        "line": 14199
+      },
+      {
+        "value": "'vozeco'",
+        "line": 14200
+      },
+      {
+        "value": "'eco'",
+        "line": 14201
+      },
+      {
+        "value": "'slowvoice'",
+        "line": 14202
+      },
+      {
+        "value": "'vozlenta'",
+        "line": 14203
+      },
+      {
+        "value": "'audiolento'",
+        "line": 14204
+      },
+      {
+        "value": "'fastvoice'",
+        "line": 14205
+      },
+      {
+        "value": "'vozrapida'",
+        "line": 14206
+      },
+      {
+        "value": "'audiorapido'",
+        "line": 14207
+      },
+      {
+        "value": "'cavevoice'",
+        "line": 14208
+      },
+      {
+        "value": "'vozcaverna'",
+        "line": 14209
+      },
+      {
+        "value": "'bass'",
+        "line": 14210
+      },
+      {
+        "value": "'bass2'",
+        "line": 14211
+      },
+      {
+        "value": "'bass3'",
+        "line": 14212
+      },
+      {
+        "value": "'volumeboost'",
+        "line": 14213
+      },
+      {
+        "value": "'aumentarvolume'",
+        "line": 14214
+      },
+      {
+        "value": "'reverb'",
+        "line": 14215
+      },
+      {
+        "value": "'overdrive'",
+        "line": 14216
+      },
+      {
+        "value": "'equalizer'",
+        "line": 14217
+      },
+      {
+        "value": "'equalizar'",
+        "line": 14218
+      },
+      {
+        "value": "'reverse'",
+        "line": 14219
+      },
+      {
+        "value": "'audioreverso'",
+        "line": 14220
+      },
+      {
+        "value": "'pitch'",
+        "line": 14221
+      },
+      {
+        "value": "'flanger'",
+        "line": 14222
+      },
+      {
+        "value": "'grave'",
+        "line": 14223
+      },
+      {
+        "value": "'vozgrave'",
+        "line": 14224
+      },
+      {
+        "value": "'chorus'",
+        "line": 14225
+      },
+      {
+        "value": "'phaser'",
+        "line": 14226
+      },
+      {
+        "value": "'tremolo'",
+        "line": 14227
+      },
+      {
+        "value": "'vibrato'",
+        "line": 14228
+      },
+      {
+        "value": "'lowpass'",
+        "line": 14229
+      },
+      {
+        "value": "'videorapido'",
+        "line": 14304
+      },
+      {
+        "value": "'fastvid'",
+        "line": 14305
+      },
+      {
+        "value": "'videoslow'",
+        "line": 14306
+      },
+      {
+        "value": "'slowvid'",
+        "line": 14307
+      },
+      {
+        "value": "'reversevid'",
+        "line": 14308
+      },
+      {
+        "value": "'videolento'",
+        "line": 14309
+      },
+      {
+        "value": "'videoreverso'",
+        "line": 14310
+      },
+      {
+        "value": "'videoloop'",
+        "line": 14311
+      },
+      {
+        "value": "'videomudo'",
+        "line": 14312
+      },
+      {
+        "value": "'videobw'",
+        "line": 14313
+      },
+      {
+        "value": "'pretoebranco'",
+        "line": 14314
+      },
+      {
+        "value": "'tomp3'",
+        "line": 14315
+      },
+      {
+        "value": "'sepia'",
+        "line": 14316
+      },
+      {
+        "value": "'espelhar'",
+        "line": 14317
+      },
+      {
+        "value": "'rotacionar'",
+        "line": 14318
+      },
+      {
+        "value": "'mirror'",
+        "line": 14319
+      },
+      {
+        "value": "'rotate'",
+        "line": 14320
+      },
+      {
+        "value": "'gemma'",
+        "line": 14397
+      },
+      {
+        "value": "'phi'",
+        "line": 14413
+      },
+      {
+        "value": "'phi3'",
+        "line": 14414
+      },
+      {
+        "value": "'qwen2'",
+        "line": 14430
+      },
+      {
+        "value": "'qwen'",
+        "line": 14446
+      },
+      {
+        "value": "'qwen3'",
+        "line": 14447
+      },
+      {
+        "value": "'llama'",
+        "line": 14463
+      },
+      {
+        "value": "'llama3'",
+        "line": 14464
+      },
+      {
+        "value": "'baichuan'",
+        "line": 14479
+      },
+      {
+        "value": "'baichuan2'",
+        "line": 14480
+      },
+      {
+        "value": "'marin'",
+        "line": 14495
+      },
+      {
+        "value": "'kimi'",
+        "line": 14511
+      },
+      {
+        "value": "'kimik2'",
+        "line": 14512
+      },
+      {
+        "value": "'mistral'",
+        "line": 14529
+      },
+      {
+        "value": "'magistral'",
+        "line": 14546
+      },
+      {
+        "value": "'rakutenai'",
+        "line": 14563
+      },
+      {
+        "value": "'rocket'",
+        "line": 14564
+      },
+      {
+        "value": "'yi'",
+        "line": 14581
+      },
+      {
+        "value": "'gemma2'",
+        "line": 14598
+      },
+      {
+        "value": "'swallow'",
+        "line": 14615
+      },
+      {
+        "value": "'falcon'",
+        "line": 14632
+      },
+      {
+        "value": "'qwencoder'",
+        "line": 14649
+      },
+      {
+        "value": "'codegemma'",
+        "line": 14666
+      },
+      {
+        "value": "'resumir'",
+        "line": 14683
+      },
+      {
+        "value": "'resumirurl'",
+        "line": 14701
+      },
+      {
+        "value": "'ideias'",
+        "line": 14745
+      },
+      {
+        "value": "'ideia'",
+        "line": 14746
+      },
+      {
+        "value": "'explicar'",
+        "line": 14764
+      },
+      {
+        "value": "'explique'",
+        "line": 14765
+      },
+      {
+        "value": "'corrigir'",
+        "line": 14783
+      },
+      {
+        "value": "'correcao'",
+        "line": 14784
+      },
+      {
+        "value": "'resumirchat'",
+        "line": 14801
+      },
+      {
+        "value": "'resumirgrupo'",
+        "line": 14802
+      },
+      {
+        "value": "'resumirconversa'",
+        "line": 14803
+      },
+      {
+        "value": "'historia'",
+        "line": 14897
+      },
+      {
+        "value": "'story'",
+        "line": 14898
+      },
+      {
+        "value": "'gerarhistoria'",
+        "line": 14899
+      },
+      {
+        "value": "'recomendar'",
+        "line": 14960
+      },
+      {
+        "value": "'recomendacao'",
+        "line": 14961
+      },
+      {
+        "value": "'recomendação'",
+        "line": 14962
+      },
+      {
+        "value": "'suggest'",
+        "line": 14963
+      },
+      {
+        "value": "'wordle'",
+        "line": 15017
+      },
+      {
+        "value": "'palavra'",
+        "line": 15018
+      },
+      {
+        "value": "'quiz'",
+        "line": 15142
+      },
+      {
+        "value": "'trivia'",
+        "line": 15143
+      },
+      {
+        "value": "'pergunta'",
+        "line": 15144
+      },
+      {
+        "value": "'forca'",
+        "line": 15230
+      },
+      {
+        "value": "'hangman'",
+        "line": 15231
+      },
+      {
+        "value": "'digitar'",
+        "line": 15359
+      },
+      {
+        "value": "'typing'",
+        "line": 15360
+      },
+      {
+        "value": "'digitacao'",
+        "line": 15361
+      },
+      {
+        "value": "'batalhanaval'",
+        "line": 15554
+      },
+      {
+        "value": "'batalha'",
+        "line": 15555
+      },
+      {
+        "value": "'naval'",
+        "line": 15556
+      },
+      {
+        "value": "'stop'",
+        "line": 15927
+      },
+      {
+        "value": "'adedonha'",
+        "line": 15928
+      },
+      {
+        "value": "'anagrama'",
+        "line": 16153
+      },
+      {
+        "value": "'dueloquiz'",
+        "line": 16227
+      },
+      {
+        "value": "'duelo'",
+        "line": 16228
+      },
+      {
+        "value": "'cacapalavras'",
+        "line": 16437
+      },
+      {
+        "value": "'cacapalavra'",
+        "line": 16438
+      },
+      {
+        "value": "'caca'",
+        "line": 16439
+      },
+      {
+        "value": "'verificarurl'",
+        "line": 16648
+      },
+      {
+        "value": "'checkurl'",
+        "line": 16649
+      },
+      {
+        "value": "'urlsafe'",
+        "line": 16650
+      },
+      {
+        "value": "'linkseguro'",
+        "line": 16651
+      },
+      {
+        "value": "'clima'",
+        "line": 16710
+      },
+      {
+        "value": "'tempo'",
+        "line": 16711
+      },
+      {
+        "value": "'weather'",
+        "line": 16712
+      },
+      {
+        "value": "'previsao'",
+        "line": 16713
+      },
+      {
+        "value": "'hora'",
+        "line": 16780
+      },
+      {
+        "value": "'fuso'",
+        "line": 16781
+      },
+      {
+        "value": "'horario'",
+        "line": 16782
+      },
+      {
+        "value": "'timezone'",
+        "line": 16783
+      },
+      {
+        "value": "'aniversario'",
+        "line": 16866
+      },
+      {
+        "value": "'niver'",
+        "line": 16867
+      },
+      {
+        "value": "'birthday'",
+        "line": 16868
+      },
+      {
+        "value": "'groupstats'",
+        "line": 16964
+      },
+      {
+        "value": "'estatisticas'",
+        "line": 16965
+      },
+      {
+        "value": "'statsgrupo'",
+        "line": 16966
+      },
+      {
+        "value": "'cog'",
+        "line": 17012
+      },
+      {
+        "value": "'tradutor'",
+        "line": 17024
+      },
+      {
+        "value": "'translator'",
+        "line": 17025
+      },
+      {
+        "value": "'qrcode'",
+        "line": 17048
+      },
+      {
+        "value": "'wikipedia'",
+        "line": 17061
+      },
+      {
+        "value": "'dicionario'",
+        "line": 17144
+      },
+      {
+        "value": "'dictionary'",
+        "line": 17145
+      },
+      {
+        "value": "'updates'",
+        "line": 17183
+      },
+      {
+        "value": "'addsubdono'",
+        "line": 17205
+      },
+      {
+        "value": "'remsubdono'",
+        "line": 17276
+      },
+      {
+        "value": "'rmsubdono'",
+        "line": 17277
+      },
+      {
+        "value": "'delsubdono'",
+        "line": 17278
+      },
+      {
+        "value": "'listasubdonos'",
+        "line": 17354
+      },
+      {
+        "value": "'listsubdonos'",
+        "line": 17355
+      },
+      {
+        "value": "'addsubbot'",
+        "line": 17384
+      },
+      {
+        "value": "'removesubbot'",
+        "line": 17429
+      },
+      {
+        "value": "'delsubbot'",
+        "line": 17430
+      },
+      {
+        "value": "'rmsubbot'",
+        "line": 17431
+      },
+      {
+        "value": "'listarsubbots'",
+        "line": 17475
+      },
+      {
+        "value": "'listsubbots'",
+        "line": 17476
+      },
+      {
+        "value": "'subbots'",
+        "line": 17477
+      },
+      {
+        "value": "'conectarsubbot'",
+        "line": 17518
+      },
+      {
+        "value": "'reconnectsubbot'",
+        "line": 17519
+      },
+      {
+        "value": "'gerarcodigo'",
+        "line": 17541
+      },
+      {
+        "value": "'pairingcode'",
+        "line": 17542
+      },
+      {
+        "value": "'codigosubbot'",
+        "line": 17543
+      },
+      {
+        "value": "'cmdlimitar'",
+        "line": 17563
+      },
+      {
+        "value": "'cmdlimit'",
+        "line": 17564
+      },
+      {
+        "value": "'limitarcmd'",
+        "line": 17565
+      },
+      {
+        "value": "'cmddeslimitar'",
+        "line": 17575
+      },
+      {
+        "value": "'cmdremovelimit'",
+        "line": 17576
+      },
+      {
+        "value": "'rmcmdlimit'",
+        "line": 17577
+      },
+      {
+        "value": "'cmdlimites'",
+        "line": 17587
+      },
+      {
+        "value": "'cmdlimits'",
+        "line": 17588
+      },
+      {
+        "value": "'listcmdlimites'",
+        "line": 17589
+      },
+      {
+        "value": "'viewmsg'",
+        "line": 17599
+      },
+      {
+        "value": "'modoaluguel'",
+        "line": 17624
+      },
+      {
+        "value": "'atualizar'",
+        "line": 17650
+      },
+      {
+        "value": "'update'",
+        "line": 17651
+      },
+      {
+        "value": "'atualizarbot'",
+        "line": 17652
+      },
+      {
+        "value": "'reiniciar'",
+        "line": 17854
+      },
+      {
+        "value": "'restart'",
+        "line": 17855
+      },
+      {
+        "value": "'reboot'",
+        "line": 17856
+      },
+      {
+        "value": "'listaralugueis'",
+        "line": 17881
+      },
+      {
+        "value": "'aluguelist'",
+        "line": 17882
+      },
+      {
+        "value": "'listaluguel'",
+        "line": 17883
+      },
+      {
+        "value": "'listaaluguel'",
+        "line": 17884
+      },
+      {
+        "value": "'leveling'",
+        "line": 17938
+      },
+      {
+        "value": "'level'",
+        "line": 17949
+      },
+      {
+        "value": "'addxp'",
+        "line": 17986
+      },
+      {
+        "value": "'delxp'",
+        "line": 18000
+      },
+      {
+        "value": "'dayfree'",
+        "line": 18015
+      },
+      {
+        "value": "'addaluguel'",
+        "line": 18056
+      },
+      {
+        "value": "'listaraluguel'",
+        "line": 18078
+      },
+      {
+        "value": "'veralugueis'",
+        "line": 18079
+      },
+      {
+        "value": "'listrentals'",
+        "line": 18080
+      },
+      {
+        "value": "'removeraluguel'",
+        "line": 18172
+      },
+      {
+        "value": "'deletaraluguel'",
+        "line": 18173
+      },
+      {
+        "value": "'cancelaraluguel'",
+        "line": 18174
+      },
+      {
+        "value": "'estenderaluguel'",
+        "line": 18241
+      },
+      {
+        "value": "'adddiasaluguel'",
+        "line": 18242
+      },
+      {
+        "value": "'extenderrental'",
+        "line": 18243
+      },
+      {
+        "value": "'infoaluguel'",
+        "line": 18319
+      },
+      {
+        "value": "'statusaluguel'",
+        "line": 18320
+      },
+      {
+        "value": "'detalhesaluguel'",
+        "line": 18321
+      },
+      {
+        "value": "'gerarcodigobr'",
+        "line": 18411
+      },
+      {
+        "value": "'gerarcod'",
+        "line": 18412
+      },
+      {
+        "value": "'limparaluguel'",
+        "line": 18451
+      },
+      {
+        "value": "'addautoresponse'",
+        "line": 18630
+      },
+      {
+        "value": "'addauto'",
+        "line": 18631
+      },
+      {
+        "value": "'addautomedia'",
+        "line": 18654
+      },
+      {
+        "value": "'addautomidia'",
+        "line": 18655
+      },
+      {
+        "value": "'addautoadm'",
+        "line": 18710
+      },
+      {
+        "value": "'addautoadmin'",
+        "line": 18711
+      },
+      {
+        "value": "'autorespostagp'",
+        "line": 18712
+      },
+      {
+        "value": "'autototag'",
+        "line": 18762
+      },
+      {
+        "value": "'autotag'",
+        "line": 18763
+      },
+      {
+        "value": "'addautoadmidia'",
+        "line": 18793
+      },
+      {
+        "value": "'addautoadmmidia'",
+        "line": 18794
+      },
+      {
+        "value": "'listautoresponses'",
+        "line": 18849
+      },
+      {
+        "value": "'listauto'",
+        "line": 18850
+      },
+      {
+        "value": "'listautoadm'",
+        "line": 18888
+      },
+      {
+        "value": "'listautoadmin'",
+        "line": 18889
+      },
+      {
+        "value": "'delautoresponse'",
+        "line": 18925
+      },
+      {
+        "value": "'delauto'",
+        "line": 18926
+      },
+      {
+        "value": "'delautoadm'",
+        "line": 18946
+      },
+      {
+        "value": "'delautoadmin'",
+        "line": 18947
+      },
+      {
+        "value": "'autoresponses'",
+        "line": 18967
+      },
+      {
+        "value": "'autorespostas'",
+        "line": 18968
+      },
+      {
+        "value": "'addnoprefix'",
+        "line": 19044
+      },
+      {
+        "value": "'addnopref'",
+        "line": 19045
+      },
+      {
+        "value": "'listnoprefix'",
+        "line": 19082
+      },
+      {
+        "value": "'listnopref'",
+        "line": 19083
+      },
+      {
+        "value": "'delnoprefix'",
+        "line": 19104
+      },
+      {
+        "value": "'delnopref'",
+        "line": 19105
+      },
+      {
+        "value": "'addalias'",
+        "line": 19130
+      },
+      {
+        "value": "'listalias'",
+        "line": 19160
+      },
+      {
+        "value": "'delalias'",
+        "line": 19176
+      },
+      {
+        "value": "'addcmd'",
+        "line": 19195
+      },
+      {
+        "value": "'adicionarcmd'",
+        "line": 19196
+      },
+      {
+        "value": "'edcmd'",
+        "line": 19256
+      },
+      {
+        "value": "'editcmd'",
+        "line": 19257
+      },
+      {
+        "value": "'edcmdmidia'",
+        "line": 19299
+      },
+      {
+        "value": "'editcmdmidia'",
+        "line": 19300
+      },
+      {
+        "value": "'addcmdmidia'",
+        "line": 19359
+      },
+      {
+        "value": "'addcmdmedia'",
+        "line": 19360
+      },
+      {
+        "value": "'setmediabn'",
+        "line": 19461
+      },
+      {
+        "value": "'setbnmedia'",
+        "line": 19462
+      },
+      {
+        "value": "'listcmd'",
+        "line": 19501
+      },
+      {
+        "value": "'listarcmd'",
+        "line": 19502
+      },
+      {
+        "value": "'comandospersonalizados'",
+        "line": 19503
+      },
+      {
+        "value": "'delcmd'",
+        "line": 19568
+      },
+      {
+        "value": "'removercmd'",
+        "line": 19569
+      },
+      {
+        "value": "'testcmd'",
+        "line": 19625
+      },
+      {
+        "value": "'testarcmd'",
+        "line": 19626
+      },
+      {
+        "value": "'addblackglobal'",
+        "line": 19924
+      },
+      {
+        "value": "'blackbanglobal'",
+        "line": 19972
+      },
+      {
+        "value": "'blackbangp'",
+        "line": 19973
+      },
+      {
+        "value": "'banglobal'",
+        "line": 19974
+      },
+      {
+        "value": "'rmblackglobal'",
+        "line": 20066
+      },
+      {
+        "value": "'listblackglobal'",
+        "line": 20107
+      },
+      {
+        "value": "'resetchaves'",
+        "line": 20127
+      },
+      {
+        "value": "'limparchaves'",
+        "line": 20128
+      },
+      {
+        "value": "'resetsessao'",
+        "line": 20129
+      },
+      {
+        "value": "'limparsessao'",
+        "line": 20130
+      },
+      {
+        "value": "'recuperarchaves'",
+        "line": 20131
+      },
+      {
+        "value": "'recuperarsessao'",
+        "line": 20132
+      },
+      {
+        "value": "'encurtalink'",
+        "line": 20148
+      },
+      {
+        "value": "'tinyurl'",
+        "line": 20149
+      },
+      {
+        "value": "'nick'",
+        "line": 20162
+      },
+      {
+        "value": "'gerarnick'",
+        "line": 20163
+      },
+      {
+        "value": "'nickgenerator'",
+        "line": 20164
+      },
+      {
+        "value": "'printsite'",
+        "line": 20175
+      },
+      {
+        "value": "'ssweb'",
+        "line": 20176
+      },
+      {
+        "value": "'upload'",
+        "line": 20191
+      },
+      {
+        "value": "'imgpralink'",
+        "line": 20192
+      },
+      {
+        "value": "'videopralink'",
+        "line": 20193
+      },
+      {
+        "value": "'gerarlink'",
+        "line": 20194
+      },
+      {
+        "value": "'verificar'",
+        "line": 20220
+      },
+      {
+        "value": "'checklink'",
+        "line": 20221
+      },
+      {
+        "value": "'scanlink'",
+        "line": 20222
+      },
+      {
+        "value": "'urlscan'",
+        "line": 20223
+      },
+      {
+        "value": "'horamundial'",
+        "line": 20299
+      },
+      {
+        "value": "'worldtime'",
+        "line": 20300
+      },
+      {
+        "value": "'fusohorario'",
+        "line": 20301
+      },
+      {
+        "value": "'horariomundial'",
+        "line": 20302
+      },
+      {
+        "value": "'clima2'",
+        "line": 20396
+      },
+      {
+        "value": "'tempo2'",
+        "line": 20397
+      },
+      {
+        "value": "'weather2'",
+        "line": 20398
+      },
+      {
+        "value": "'previsao2'",
+        "line": 20399
+      },
+      {
+        "value": "'mcplugin'",
+        "line": 20464
+      },
+      {
+        "value": "'mcplugins'",
+        "line": 20465
+      },
+      {
+        "value": "'play'",
+        "line": 20483
+      },
+      {
+        "value": "'ytmp3'",
+        "line": 20484
+      },
+      {
+        "value": "'spotifydl'",
+        "line": 20627
+      },
+      {
+        "value": "'spotify'",
+        "line": 20628
+      },
+      {
+        "value": "'play2'",
+        "line": 20691
+      },
+      {
+        "value": "'playspotify'",
+        "line": 20692
+      },
+      {
+        "value": "'soundclouddl'",
+        "line": 20758
+      },
+      {
+        "value": "'soundcloud'",
+        "line": 20759
+      },
+      {
+        "value": "'play3'",
+        "line": 20830
+      },
+      {
+        "value": "'playsoundcloud'",
+        "line": 20831
+      },
+      {
+        "value": "'video'",
+        "line": 20925
+      },
+      {
+        "value": "'playvid'",
+        "line": 20926
+      },
+      {
+        "value": "'ytmp4'",
+        "line": 20927
+      },
+      {
+        "value": "'letra'",
+        "line": 21059
+      },
+      {
+        "value": "'lyrics'",
+        "line": 21060
+      },
+      {
+        "value": "'tiktok'",
+        "line": 21071
+      },
+      {
+        "value": "'tiktokaudio'",
+        "line": 21072
+      },
+      {
+        "value": "'tiktokvideo'",
+        "line": 21073
+      },
+      {
+        "value": "'tiktoks'",
+        "line": 21074
+      },
+      {
+        "value": "'tiktoksearch'",
+        "line": 21075
+      },
+      {
+        "value": "'ttk'",
+        "line": 21076
+      },
+      {
+        "value": "'tkk'",
+        "line": 21077
+      },
+      {
+        "value": "'facebook'",
+        "line": 21124
+      },
+      {
+        "value": "'fb'",
+        "line": 21125
+      },
+      {
+        "value": "'fbdl'",
+        "line": 21126
+      },
+      {
+        "value": "'facebookdl'",
+        "line": 21127
+      },
+      {
+        "value": "'instagram'",
+        "line": 21201
+      },
+      {
+        "value": "'igdl'",
+        "line": 21202
+      },
+      {
+        "value": "'ig'",
+        "line": 21203
+      },
+      {
+        "value": "'instavideo'",
+        "line": 21204
+      },
+      {
+        "value": "'igstory'",
+        "line": 21205
+      },
+      {
+        "value": "'gdrive'",
+        "line": 21235
+      },
+      {
+        "value": "'googledrive'",
+        "line": 21236
+      },
+      {
+        "value": "'drive'",
+        "line": 21237
+      },
+      {
+        "value": "'gd'",
+        "line": 21238
+      },
+      {
+        "value": "'mediafire'",
+        "line": 21323
+      },
+      {
+        "value": "'mf'",
+        "line": 21324
+      },
+      {
+        "value": "'twitter'",
+        "line": 21421
+      },
+      {
+        "value": "'twitterdl'",
+        "line": 21422
+      },
+      {
+        "value": "'twt'",
+        "line": 21423
+      },
+      {
+        "value": "'x'",
+        "line": 21424
+      },
+      {
+        "value": "'xdl'",
+        "line": 21425
+      },
+      {
+        "value": "'google'",
+        "line": 21495
+      },
+      {
+        "value": "'pesquisar'",
+        "line": 21496
+      },
+      {
+        "value": "'buscar'",
+        "line": 21497
+      },
+      {
+        "value": "'search'",
+        "line": 21498
+      },
+      {
+        "value": "'noticias'",
+        "line": 21527
+      },
+      {
+        "value": "'news'",
+        "line": 21528
+      },
+      {
+        "value": "'noticia'",
+        "line": 21529
+      },
+      {
+        "value": "'pinterest'",
+        "line": 21558
+      },
+      {
+        "value": "'pin'",
+        "line": 21559
+      },
+      {
+        "value": "'zipbot'",
+        "line": 21610
+      },
+      {
+        "value": "'zip-bot'",
+        "line": 21611
+      },
+      {
+        "value": "'botzip'",
+        "line": 21612
+      },
+      {
+        "value": "'bot-zip'",
+        "line": 21613
+      },
+      {
+        "value": "'downloadbot'",
+        "line": 21614
+      },
+      {
+        "value": "'download-bot'",
+        "line": 21615
+      },
+      {
+        "value": "'gitbot'",
+        "line": 21646
+      },
+      {
+        "value": "'git-bot'",
+        "line": 21647
+      },
+      {
+        "value": "'github'",
+        "line": 21648
+      },
+      {
+        "value": "'git-hub'",
+        "line": 21649
+      },
+      {
+        "value": "'repo'",
+        "line": 21650
+      },
+      {
+        "value": "'repositorio'",
+        "line": 21651
+      },
+      {
+        "value": "'source'",
+        "line": 21652
+      },
+      {
+        "value": "'sourcecode'",
+        "line": 21653
+      },
+      {
+        "value": "'source-code'",
+        "line": 21654
+      },
+      {
+        "value": "'tutorial'",
+        "line": 21736
+      },
+      {
+        "value": "'helpcmd'",
+        "line": 21737
+      },
+      {
+        "value": "'comousar'",
+        "line": 21738
+      },
+      {
+        "value": "'menu'",
+        "line": 21769
+      },
+      {
+        "value": "'help'",
+        "line": 21770
+      },
+      {
+        "value": "'comandos'",
+        "line": 21771
+      },
+      {
+        "value": "'commands'",
+        "line": 21772
+      },
+      {
+        "value": "'alteradores'",
+        "line": 21880
+      },
+      {
+        "value": "'menualterador'",
+        "line": 21881
+      },
+      {
+        "value": "'menualteradores'",
+        "line": 21882
+      },
+      {
+        "value": "'changersmenu'",
+        "line": 21883
+      },
+      {
+        "value": "'changers'",
+        "line": 21884
+      },
+      {
+        "value": "'menuia'",
+        "line": 21892
+      },
+      {
+        "value": "'aimenu'",
+        "line": 21893
+      },
+      {
+        "value": "'menuias'",
+        "line": 21894
+      },
+      {
+        "value": "'menumlbb'",
+        "line": 21902
+      },
+      {
+        "value": "'mlbb'",
+        "line": 21903
+      },
+      {
+        "value": "'mlbbmenu'",
+        "line": 21904
+      },
+      {
+        "value": "'menutinder'",
+        "line": 21912
+      },
+      {
+        "value": "'tinder'",
+        "line": 21913
+      },
+      {
+        "value": "'tindermenu'",
+        "line": 21914
+      },
+      {
+        "value": "'menubn'",
+        "line": 21922
+      },
+      {
+        "value": "'menubrincadeira'",
+        "line": 21923
+      },
+      {
+        "value": "'menubrincadeiras'",
+        "line": 21924
+      },
+      {
+        "value": "'gamemenu'",
+        "line": 21925
+      },
+      {
+        "value": "'menudown'",
+        "line": 21935
+      },
+      {
+        "value": "'menudownload'",
+        "line": 21936
+      },
+      {
+        "value": "'menudownloads'",
+        "line": 21937
+      },
+      {
+        "value": "'downmenu'",
+        "line": 21938
+      },
+      {
+        "value": "'downloadmenu'",
+        "line": 21939
+      },
+      {
+        "value": "'ferramentas'",
+        "line": 21947
+      },
+      {
+        "value": "'menuferramentas'",
+        "line": 21948
+      },
+      {
+        "value": "'menuferramenta'",
+        "line": 21949
+      },
+      {
+        "value": "'toolsmenu'",
+        "line": 21950
+      },
+      {
+        "value": "'tools'",
+        "line": 21951
+      },
+      {
+        "value": "'menupokemon'",
+        "line": 21959
+      },
+      {
+        "value": "'menupoke'",
+        "line": 21960
+      },
+      {
+        "value": "'pokemonmenu'",
+        "line": 21961
+      },
+      {
+        "value": "'menupk'",
+        "line": 21962
+      },
+      {
+        "value": "'pkmenu'",
+        "line": 21963
+      },
+      {
+        "value": "'pokemenu'",
+        "line": 21964
+      },
+      {
+        "value": "'pkhelp'",
+        "line": 21965
+      },
+      {
+        "value": "'pkajuda'",
+        "line": 21966
+      },
+      {
+        "value": "'menuadm'",
+        "line": 21974
+      },
+      {
+        "value": "'menuadmin'",
+        "line": 21975
+      },
+      {
+        "value": "'menuadmins'",
+        "line": 21976
+      },
+      {
+        "value": "'admmenu'",
+        "line": 21977
+      },
+      {
+        "value": "'menumembros'",
+        "line": 21985
+      },
+      {
+        "value": "'menumemb'",
+        "line": 21986
+      },
+      {
+        "value": "'menugeral'",
+        "line": 21987
+      },
+      {
+        "value": "'membmenu'",
+        "line": 21988
+      },
+      {
+        "value": "'membermenu'",
+        "line": 21989
+      },
+      {
+        "value": "'configcmdnotfound'",
+        "line": 21997
+      },
+      {
+        "value": "'setcmdmsg'",
+        "line": 21998
+      },
+      {
+        "value": "'tutorial'",
+        "line": 22111
+      },
+      {
+        "value": "'guia'",
+        "line": 22112
+      },
+      {
+        "value": "'ajuda'",
+        "line": 22113
+      },
+      {
+        "value": "'menudono'",
+        "line": 22706
+      },
+      {
+        "value": "'ownermenu'",
+        "line": 22707
+      },
+      {
+        "value": "'stickermenu'",
+        "line": 22719
+      },
+      {
+        "value": "'menusticker'",
+        "line": 22720
+      },
+      {
+        "value": "'menufig'",
+        "line": 22721
+      },
+      {
+        "value": "'antipv3'",
+        "line": 22852
+      },
+      {
+        "value": "'antipv2'",
+        "line": 22863
+      },
+      {
+        "value": "'antipv4'",
+        "line": 22874
+      },
+      {
+        "value": "'setmsgprivado'",
+        "line": 22885
+      },
+      {
+        "value": "'setmsgpvd'",
+        "line": 22886
+      },
+      {
+        "value": "'msgprivado'",
+        "line": 22887
+      },
+      {
+        "value": "'msgpvd'",
+        "line": 22888
+      },
+      {
+        "value": "'antipvmessage'",
+        "line": 22889
+      },
+      {
+        "value": "'antipvmsg'",
+        "line": 22890
+      },
+      {
+        "value": "'antipv'",
+        "line": 22907
+      },
+      {
+        "value": "'entrar'",
+        "line": 22918
+      },
+      {
+        "value": "'sairgp'",
+        "line": 22933
+      },
+      {
+        "value": "'tm'",
+        "line": 22979
+      },
+      {
+        "value": "'inscrevertm'",
+        "line": 23072
+      },
+      {
+        "value": "'inscrevertm2'",
+        "line": 23073
+      },
+      {
+        "value": "'desinscrever'",
+        "line": 23093
+      },
+      {
+        "value": "'desinscrevertm'",
+        "line": 23094
+      },
+      {
+        "value": "'cancelartm'",
+        "line": 23095
+      },
+      {
+        "value": "'tm2'",
+        "line": 23114
+      },
+      {
+        "value": "'statustm'",
+        "line": 23226
+      },
+      {
+        "value": "'statustm2'",
+        "line": 23227
+      },
+      {
+        "value": "'reviverqr'",
+        "line": 23261
+      },
+      {
+        "value": "'cases'",
+        "line": 23302
+      },
+      {
+        "value": "'getcase'",
+        "line": 23324
+      },
+      {
+        "value": "'boton'",
+        "line": 23342
+      },
+      {
+        "value": "'botoff'",
+        "line": 23343
+      },
+      {
+        "value": "'blockcmdg'",
+        "line": 23363
+      },
+      {
+        "value": "'unblockcmdg'",
+        "line": 23382
+      },
+      {
+        "value": "'blockuserg'",
+        "line": 23399
+      },
+      {
+        "value": "'unblockuserg'",
+        "line": 23423
+      },
+      {
+        "value": "'listblocks'",
+        "line": 23448
+      },
+      {
+        "value": "'seradm'",
+        "line": 23463
+      },
+      {
+        "value": "'sermembro'",
+        "line": 23472
+      },
+      {
+        "value": "'prefixo'",
+        "line": 23481
+      },
+      {
+        "value": "'prefix'",
+        "line": 23482
+      },
+      {
+        "value": "'numerodono'",
+        "line": 23508
+      },
+      {
+        "value": "'numero-dono'",
+        "line": 23509
+      },
+      {
+        "value": "'nomedono'",
+        "line": 23522
+      },
+      {
+        "value": "'nome-dono'",
+        "line": 23523
+      },
+      {
+        "value": "'nomebot'",
+        "line": 23536
+      },
+      {
+        "value": "'botname'",
+        "line": 23537
+      },
+      {
+        "value": "'nome-bot'",
+        "line": 23538
+      },
+      {
+        "value": "'fotomenu'",
+        "line": 23551
+      },
+      {
+        "value": "'videomenu'",
+        "line": 23552
+      },
+      {
+        "value": "'mediamenu'",
+        "line": 23553
+      },
+      {
+        "value": "'midiamenu'",
+        "line": 23554
+      },
+      {
+        "value": "'audiomenu'",
+        "line": 23573
+      },
+      {
+        "value": "'menuaudio'",
+        "line": 23574
+      },
+      {
+        "value": "'setmenuaudio'",
+        "line": 23575
+      },
+      {
+        "value": "'lermais'",
+        "line": 23627
+      },
+      {
+        "value": "'lermaismenus'",
+        "line": 23628
+      },
+      {
+        "value": "'menulermais'",
+        "line": 23629
+      },
+      {
+        "value": "'fotobot'",
+        "line": 23651
+      },
+      {
+        "value": "'fotoperfil'",
+        "line": 23652
+      },
+      {
+        "value": "'setppbot'",
+        "line": 23653
+      },
+      {
+        "value": "'perfilbot'",
+        "line": 23654
+      },
+      {
+        "value": "'avatarbot'",
+        "line": 23655
+      },
+      {
+        "value": "'personalizargrupo'",
+        "line": 23682
+      },
+      {
+        "value": "'ativarperso'",
+        "line": 23683
+      },
+      {
+        "value": "'fotomenugrupo'",
+        "line": 23706
+      },
+      {
+        "value": "'setmenupic'",
+        "line": 23707
+      },
+      {
+        "value": "'removerfotomenu'",
+        "line": 23742
+      },
+      {
+        "value": "'resetfotomenu'",
+        "line": 23743
+      },
+      {
+        "value": "'nomegrupo'",
+        "line": 23765
+      },
+      {
+        "value": "'nomebotgrupo'",
+        "line": 23766
+      },
+      {
+        "value": "'setbotname'",
+        "line": 23767
+      },
+      {
+        "value": "'removernome'",
+        "line": 23799
+      },
+      {
+        "value": "'resetnome'",
+        "line": 23800
+      },
+      {
+        "value": "'infoperso'",
+        "line": 23822
+      },
+      {
+        "value": "'personalizacao'",
+        "line": 23823
+      },
+      {
+        "value": "'setborda'",
+        "line": 23865
+      },
+      {
+        "value": "'setbordatopo'",
+        "line": 23866
+      },
+      {
+        "value": "'settopborder'",
+        "line": 23867
+      },
+      {
+        "value": "'setbordafim'",
+        "line": 23886
+      },
+      {
+        "value": "'setbottomborder'",
+        "line": 23887
+      },
+      {
+        "value": "'setbordabaixo'",
+        "line": 23888
+      },
+      {
+        "value": "'setbordameio'",
+        "line": 23907
+      },
+      {
+        "value": "'setmiddleborder'",
+        "line": 23908
+      },
+      {
+        "value": "'setbordamiddle'",
+        "line": 23909
+      },
+      {
+        "value": "'setitemicon'",
+        "line": 23928
+      },
+      {
+        "value": "'seticoneitem'",
+        "line": 23929
+      },
+      {
+        "value": "'setitem'",
+        "line": 23930
+      },
+      {
+        "value": "'setseparador'",
+        "line": 23949
+      },
+      {
+        "value": "'setseparatoricon'",
+        "line": 23950
+      },
+      {
+        "value": "'seticoneseparador'",
+        "line": 23951
+      },
+      {
+        "value": "'settitleicon'",
+        "line": 23970
+      },
+      {
+        "value": "'seticonetitulo'",
+        "line": 23971
+      },
+      {
+        "value": "'settitulo'",
+        "line": 23972
+      },
+      {
+        "value": "'setheader'",
+        "line": 23991
+      },
+      {
+        "value": "'setcabecalho'",
+        "line": 23992
+      },
+      {
+        "value": "'setheadermenu'",
+        "line": 23993
+      },
+      {
+        "value": "'resetdesign'",
+        "line": 24013
+      },
+      {
+        "value": "'resetarmenu'",
+        "line": 24014
+      },
+      {
+        "value": "'resetdesignmenu'",
+        "line": 24015
+      },
+      {
+        "value": "'designmenu'",
+        "line": 24040
+      },
+      {
+        "value": "'verdesign'",
+        "line": 24041
+      },
+      {
+        "value": "'configmenu'",
+        "line": 24042
+      },
+      {
+        "value": "'listagp'",
+        "line": 24078
+      },
+      {
+        "value": "'listgp'",
+        "line": 24079
+      },
+      {
+        "value": "'listbangp'",
+        "line": 24096
+      },
+      {
+        "value": "'bangp'",
+        "line": 24129
+      },
+      {
+        "value": "'unbangp'",
+        "line": 24130
+      },
+      {
+        "value": "'desbangp'",
+        "line": 24131
+      },
+      {
+        "value": "'addpremium'",
+        "line": 24147
+      },
+      {
+        "value": "'addvip'",
+        "line": 24148
+      },
+      {
+        "value": "'delpremium'",
+        "line": 24166
+      },
+      {
+        "value": "'delvip'",
+        "line": 24167
+      },
+      {
+        "value": "'rmpremium'",
+        "line": 24168
+      },
+      {
+        "value": "'rmvip'",
+        "line": 24169
+      },
+      {
+        "value": "'addpremiumgp'",
+        "line": 24187
+      },
+      {
+        "value": "'addvipgp'",
+        "line": 24188
+      },
+      {
+        "value": "'delpremiumgp'",
+        "line": 24205
+      },
+      {
+        "value": "'delvipgp'",
+        "line": 24206
+      },
+      {
+        "value": "'rmpremiumgp'",
+        "line": 24207
+      },
+      {
+        "value": "'rmvipgp'",
+        "line": 24208
+      },
+      {
+        "value": "'listapremium'",
+        "line": 24225
+      },
+      {
+        "value": "'listavip'",
+        "line": 24226
+      },
+      {
+        "value": "'premiumlist'",
+        "line": 24227
+      },
+      {
+        "value": "'listpremium'",
+        "line": 24228
+      },
+      {
+        "value": "'listprem'",
+        "line": 24229
+      },
+      {
+        "value": "'resetgold'",
+        "line": 24276
+      },
+      {
+        "value": "'menuvip'",
+        "line": 24301
+      },
+      {
+        "value": "'vip'",
+        "line": 24302
+      },
+      {
+        "value": "'vipmenu'",
+        "line": 24303
+      },
+      {
+        "value": "'infovip'",
+        "line": 24315
+      },
+      {
+        "value": "'vipinfo'",
+        "line": 24316
+      },
+      {
+        "value": "'addcmdvip'",
+        "line": 24327
+      },
+      {
+        "value": "'addvipcommand'",
+        "line": 24328
+      },
+      {
+        "value": "'adicionarcmdvip'",
+        "line": 24329
+      },
+      {
+        "value": "'removecmdvip'",
+        "line": 24532
+      },
+      {
+        "value": "'removevipcommand'",
+        "line": 24533
+      },
+      {
+        "value": "'rmcmdvip'",
+        "line": 24534
+      },
+      {
+        "value": "'delcmdvip'",
+        "line": 24535
+      },
+      {
+        "value": "'listcmdvip'",
+        "line": 24563
+      },
+      {
+        "value": "'listvipcommands'",
+        "line": 24564
+      },
+      {
+        "value": "'comandosvip'",
+        "line": 24565
+      },
+      {
+        "value": "'togglecmdvip'",
+        "line": 24581
+      },
+      {
+        "value": "'ativarcmdvip'",
+        "line": 24582
+      },
+      {
+        "value": "'desativarcmdvip'",
+        "line": 24583
+      },
+      {
+        "value": "'statsvip'",
+        "line": 24619
+      },
+      {
+        "value": "'vipstats'",
+        "line": 24620
+      },
+      {
+        "value": "'estatisticasvip'",
+        "line": 24621
+      },
+      {
+        "value": "'addindicacao'",
+        "line": 24657
+      },
+      {
+        "value": "'addindicar'",
+        "line": 24658
+      },
+      {
+        "value": "'addindica'",
+        "line": 24659
+      },
+      {
+        "value": "'topindica'",
+        "line": 24696
+      },
+      {
+        "value": "'topindicacao'",
+        "line": 24697
+      },
+      {
+        "value": "'rankindicacao'",
+        "line": 24698
+      },
+      {
+        "value": "'rankindicacoes'",
+        "line": 24699
+      },
+      {
+        "value": "'delindicacao'",
+        "line": 24742
+      },
+      {
+        "value": "'rmindicacao'",
+        "line": 24743
+      },
+      {
+        "value": "'removerindicacao'",
+        "line": 24744
+      },
+      {
+        "value": "'rvisu'",
+        "line": 24784
+      },
+      {
+        "value": "'open'",
+        "line": 24785
+      },
+      {
+        "value": "'revelar'",
+        "line": 24786
+      },
+      {
+        "value": "'limpardb'",
+        "line": 24827
+      },
+      {
+        "value": "'mantercontador'",
+        "line": 24849
+      },
+      {
+        "value": "'preservarcontador'",
+        "line": 24850
+      },
+      {
+        "value": "'limparrank'",
+        "line": 24878
+      },
+      {
+        "value": "'resetrank'",
+        "line": 24952
+      },
+      {
+        "value": "'limparrankg'",
+        "line": 24965
+      },
+      {
+        "value": "'rankativos'",
+        "line": 25113
+      },
+      {
+        "value": "'rankativo'",
+        "line": 25114
+      },
+      {
+        "value": "'rankinativos'",
+        "line": 25180
+      },
+      {
+        "value": "'rankinativo'",
+        "line": 25181
+      },
+      {
+        "value": "'checkativo'",
+        "line": 25251
+      },
+      {
+        "value": "'atividade'",
+        "line": 25309
+      },
+      {
+        "value": "'totalcmd'",
+        "line": 25367
+      },
+      {
+        "value": "'totalcomando'",
+        "line": 25368
+      },
+      {
+        "value": "'meustatus'",
+        "line": 25384
+      },
+      {
+        "value": "'infoserver'",
+        "line": 25446
+      },
+      {
+        "value": "'statusbot'",
+        "line": 25635
+      },
+      {
+        "value": "'infobot'",
+        "line": 25636
+      },
+      {
+        "value": "'botinfo'",
+        "line": 25637
+      },
+      {
+        "value": "'iaclear'",
+        "line": 25675
+      },
+      {
+        "value": "'limparhist'",
+        "line": 25676
+      },
+      {
+        "value": "'topcmd'",
+        "line": 25686
+      },
+      {
+        "value": "'topcmds'",
+        "line": 25687
+      },
+      {
+        "value": "'comandosmaisusados'",
+        "line": 25688
+      },
+      {
+        "value": "'cmdinfo'",
+        "line": 25714
+      },
+      {
+        "value": "'comandoinfo'",
+        "line": 25715
+      },
+      {
+        "value": "'statusgp'",
+        "line": 25743
+      },
+      {
+        "value": "'dadosgp'",
+        "line": 25744
+      },
+      {
+        "value": "'dono'",
+        "line": 25856
+      },
+      {
+        "value": "'criador'",
+        "line": 25872
+      },
+      {
+        "value": "'diagnosticrpg'",
+        "line": 25889
+      },
+      {
+        "value": "'repairdb'",
+        "line": 25890
+      },
+      {
+        "value": "'fixdb'",
+        "line": 25891
+      },
+      {
+        "value": "'ping'",
+        "line": 25956
+      },
+      {
+        "value": "'toimg'",
+        "line": 26014
+      },
+      {
+        "value": "'rmbg'",
+        "line": 26036
+      },
+      {
+        "value": "'sbg'",
+        "line": 26037
+      },
+      {
+        "value": "'sfundo'",
+        "line": 26038
+      },
+      {
+        "value": "'upscale'",
+        "line": 26083
+      },
+      {
+        "value": "'qc'",
+        "line": 26117
+      },
+      {
+        "value": "'emojimix'",
+        "line": 26166
+      },
+      {
+        "value": "'ttp'",
+        "line": 26190
+      },
+      {
+        "value": "'attp'",
+        "line": 26239
+      },
+      {
+        "value": "'st'",
+        "line": 26344
+      },
+      {
+        "value": "'stk'",
+        "line": 26345
+      },
+      {
+        "value": "'sticker'",
+        "line": 26346
+      },
+      {
+        "value": "'s'",
+        "line": 26347
+      },
+      {
+        "value": "'st2'",
+        "line": 26370
+      },
+      {
+        "value": "'stk2'",
+        "line": 26371
+      },
+      {
+        "value": "'sticker2'",
+        "line": 26372
+      },
+      {
+        "value": "'s2'",
+        "line": 26373
+      },
+      {
+        "value": "'figualeatoria'",
+        "line": 26395
+      },
+      {
+        "value": "'randomsticker'",
+        "line": 26396
+      },
+      {
+        "value": "'rename'",
+        "line": 26410
+      },
+      {
+        "value": "'renomear'",
+        "line": 26411
+      },
+      {
+        "value": "'mudarpack'",
+        "line": 26412
+      },
+      {
+        "value": "'rgtake'",
+        "line": 26447
+      },
+      {
+        "value": "'take'",
+        "line": 26474
+      },
+      {
+        "value": "'figurinhas'",
+        "line": 26500
+      },
+      {
+        "value": "'stickerpack'",
+        "line": 26501
+      },
+      {
+        "value": "'packfig'",
+        "line": 26502
+      },
+      {
+        "value": "'mention'",
+        "line": 26573
+      },
+      {
+        "value": "'deletar'",
+        "line": 26597
+      },
+      {
+        "value": "'delete'",
+        "line": 26598
+      },
+      {
+        "value": "'del'",
+        "line": 26599
+      },
+      {
+        "value": "'d'",
+        "line": 26600
+      },
+      {
+        "value": "'apagar'",
+        "line": 26624
+      },
+      {
+        "value": "'apagarbot'",
+        "line": 26653
+      },
+      {
+        "value": "'limparbot'",
+        "line": 26654
+      },
+      {
+        "value": "'clearbot'",
+        "line": 26655
+      },
+      {
+        "value": "'blockuser'",
+        "line": 26704
+      },
+      {
+        "value": "'unblockuser'",
+        "line": 26728
+      },
+      {
+        "value": "'listblocksgp'",
+        "line": 26753
+      },
+      {
+        "value": "'blocklist'",
+        "line": 26754
+      },
+      {
+        "value": "'banir'",
+        "line": 26766
+      },
+      {
+        "value": "'ban'",
+        "line": 26767
+      },
+      {
+        "value": "'b'",
+        "line": 26768
+      },
+      {
+        "value": "'kick'",
+        "line": 26769
+      },
+      {
+        "value": "'ban2'",
+        "line": 26795
+      },
+      {
+        "value": "'banir2'",
+        "line": 26796
+      },
+      {
+        "value": "'bam'",
+        "line": 26836
+      },
+      {
+        "value": "'banfake'",
+        "line": 26837
+      },
+      {
+        "value": "'setbammsg'",
+        "line": 26865
+      },
+      {
+        "value": "'editarbam'",
+        "line": 26866
+      },
+      {
+        "value": "'verbammsg'",
+        "line": 26884
+      },
+      {
+        "value": "'verbam'",
+        "line": 26885
+      },
+      {
+        "value": "'resetbammsg'",
+        "line": 26898
+      },
+      {
+        "value": "'resetarbam'",
+        "line": 26899
+      },
+      {
+        "value": "'linkgp'",
+        "line": 26913
+      },
+      {
+        "value": "'linkgroup'",
+        "line": 26914
+      },
+      {
+        "value": "'solicitacoes'",
+        "line": 26927
+      },
+      {
+        "value": "'pendentes'",
+        "line": 26928
+      },
+      {
+        "value": "'requests'",
+        "line": 26929
+      },
+      {
+        "value": "'aprovar'",
+        "line": 26988
+      },
+      {
+        "value": "'aceitar'",
+        "line": 26989
+      },
+      {
+        "value": "'approve'",
+        "line": 26990
+      },
+      {
+        "value": "'recusarsolic'",
+        "line": 27097
+      },
+      {
+        "value": "'recusarsolicitacao'",
+        "line": 27098
+      },
+      {
+        "value": "'reject'",
+        "line": 27099
+      },
+      {
+        "value": "'autoaceitarsolic'",
+        "line": 27147
+      },
+      {
+        "value": "'autoaprovar'",
+        "line": 27148
+      },
+      {
+        "value": "'autoacceptr'",
+        "line": 27149
+      },
+      {
+        "value": "'captchasolic'",
+        "line": 27179
+      },
+      {
+        "value": "'captcha'",
+        "line": 27180
+      },
+      {
+        "value": "'captcharequests'",
+        "line": 27181
+      },
+      {
+        "value": "'promover'",
+        "line": 27216
+      },
+      {
+        "value": "'promote'",
+        "line": 27217
+      },
+      {
+        "value": "'rebaixar'",
+        "line": 27239
+      },
+      {
+        "value": "'demote'",
+        "line": 27240
+      },
+      {
+        "value": "'setname'",
+        "line": 27262
+      },
+      {
+        "value": "'nomegp'",
+        "line": 27263
+      },
+      {
+        "value": "'mudarnome'",
+        "line": 27264
+      },
+      {
+        "value": "'alterarnome'",
+        "line": 27265
+      },
+      {
+        "value": "'renomeargrupo'",
+        "line": 27266
+      },
+      {
+        "value": "'setdesc'",
+        "line": 27291
+      },
+      {
+        "value": "'descgrupo'",
+        "line": 27292
+      },
+      {
+        "value": "'mudardesc'",
+        "line": 27293
+      },
+      {
+        "value": "'alterardesc'",
+        "line": 27294
+      },
+      {
+        "value": "'descricao'",
+        "line": 27295
+      },
+      {
+        "value": "'setfoto'",
+        "line": 27318
+      },
+      {
+        "value": "'fotogrupo'",
+        "line": 27319
+      },
+      {
+        "value": "'mudarfoto'",
+        "line": 27320
+      },
+      {
+        "value": "'alterarfoto'",
+        "line": 27321
+      },
+      {
+        "value": "'fotogp'",
+        "line": 27322
+      },
+      {
+        "value": "'marcar'",
+        "line": 27358
+      },
+      {
+        "value": "'mark'",
+        "line": 27359
+      },
+      {
+        "value": "'grupo'",
+        "line": 27395
+      },
+      {
+        "value": "'gp'",
+        "line": 27396
+      },
+      {
+        "value": "'group'",
+        "line": 27397
+      },
+      {
+        "value": "'opengp'",
+        "line": 27432
+      },
+      {
+        "value": "'abrirgp'",
+        "line": 27433
+      },
+      {
+        "value": "'closegp'",
+        "line": 27490
+      },
+      {
+        "value": "'fechargp'",
+        "line": 27491
+      },
+      {
+        "value": "'automsg'",
+        "line": 27548
+      },
+      {
+        "value": "'chaveamento'",
+        "line": 27822
+      },
+      {
+        "value": "'sorteionum'",
+        "line": 27874
+      },
+      {
+        "value": "'sorteionome'",
+        "line": 27886
+      },
+      {
+        "value": "'sorteio'",
+        "line": 27933
+      },
+      {
+        "value": "'totag'",
+        "line": 27962
+      },
+      {
+        "value": "'cita'",
+        "line": 27963
+      },
+      {
+        "value": "'hidetag'",
+        "line": 27964
+      },
+      {
+        "value": "'antilinkhard'",
+        "line": 28155
+      },
+      {
+        "value": "'divdono'",
+        "line": 28169
+      },
+      {
+        "value": "'setdiv'",
+        "line": 28323
+      },
+      {
+        "value": "'div'",
+        "line": 28351
+      },
+      {
+        "value": "'divulgar'",
+        "line": 28352
+      },
+      {
+        "value": "'antibotao'",
+        "line": 28415
+      },
+      {
+        "value": "'antibtn'",
+        "line": 28416
+      },
+      {
+        "value": "'antistatus'",
+        "line": 28429
+      },
+      {
+        "value": "'antidelete'",
+        "line": 28443
+      },
+      {
+        "value": "'autodl'",
+        "line": 28457
+      },
+      {
+        "value": "'autodown'",
+        "line": 28458
+      },
+      {
+        "value": "'antidoc'",
+        "line": 28486
+      },
+      {
+        "value": "'limitmessage'",
+        "line": 28500
+      },
+      {
+        "value": "'dellimitmessage'",
+        "line": 28550
+      },
+      {
+        "value": "'setprefix'",
+        "line": 28565
+      },
+      {
+        "value": "'antiflood'",
+        "line": 28597
+      },
+      {
+        "value": "'antispamcmd'",
+        "line": 28621
+      },
+      {
+        "value": "'antiloc'",
+        "line": 28675
+      },
+      {
+        "value": "'modobrincadeira'",
+        "line": 28693
+      },
+      {
+        "value": "'modobrincadeiras'",
+        "line": 28694
+      },
+      {
+        "value": "'modobn'",
+        "line": 28695
+      },
+      {
+        "value": "'gamemode'",
+        "line": 28696
+      },
+      {
+        "value": "'bemvindo'",
+        "line": 28719
+      },
+      {
+        "value": "'bv'",
+        "line": 28720
+      },
+      {
+        "value": "'boasvindas'",
+        "line": 28721
+      },
+      {
+        "value": "'welcome'",
+        "line": 28722
+      },
+      {
+        "value": "'modoindicacao'",
+        "line": 28747
+      },
+      {
+        "value": "'modoindicação'",
+        "line": 28748
+      },
+      {
+        "value": "'modoindicaçao'",
+        "line": 28749
+      },
+      {
+        "value": "'modoindicacoes'",
+        "line": 28750
+      },
+      {
+        "value": "'legendaindicacao'",
+        "line": 28777
+      },
+      {
+        "value": "'legendaindicaçao'",
+        "line": 28778
+      },
+      {
+        "value": "'settextoindicacao'",
+        "line": 28779
+      },
+      {
+        "value": "'textoindicacao'",
+        "line": 28780
+      },
+      {
+        "value": "'fotoindicacao'",
+        "line": 28800
+      },
+      {
+        "value": "'setfotoindicacao'",
+        "line": 28801
+      },
+      {
+        "value": "'welcomeimgindicacao'",
+        "line": 28802
+      },
+      {
+        "value": "'rmfotoindicacao'",
+        "line": 28838
+      },
+      {
+        "value": "'delfotoindicacao'",
+        "line": 28839
+      },
+      {
+        "value": "'meucodigo'",
+        "line": 28855
+      },
+      {
+        "value": "'cadastrarindicacao'",
+        "line": 28856
+      },
+      {
+        "value": "'meucodigoindicacao'",
+        "line": 28857
+      },
+      {
+        "value": "'meucodigoindicaçao'",
+        "line": 28858
+      },
+      {
+        "value": "'codigo'",
+        "line": 28868
+      },
+      {
+        "value": "'indicar'",
+        "line": 28869
+      },
+      {
+        "value": "'indicacao'",
+        "line": 28870
+      },
+      {
+        "value": "'indicaçao'",
+        "line": 28871
+      },
+      {
+        "value": "'rankingindicacao'",
+        "line": 28916
+      },
+      {
+        "value": "'topindicacoes'",
+        "line": 28917
+      },
+      {
+        "value": "'rankindicacao'",
+        "line": 28918
+      },
+      {
+        "value": "'topindicacao'",
+        "line": 28919
+      },
+      {
+        "value": "'rankindicacoes'",
+        "line": 28920
+      },
+      {
+        "value": "'minhasindicacoes'",
+        "line": 28959
+      },
+      {
+        "value": "'minhasindicaçoes'",
+        "line": 28960
+      },
+      {
+        "value": "'indicacoes'",
+        "line": 28961
+      },
+      {
+        "value": "'minhasindicacao'",
+        "line": 28962
+      },
+      {
+        "value": "'resetarindicacoes'",
+        "line": 28988
+      },
+      {
+        "value": "'resetarrankingindicacao'",
+        "line": 28989
+      },
+      {
+        "value": "'resetarankindicacao'",
+        "line": 28990
+      },
+      {
+        "value": "'resetarindicacao'",
+        "line": 28991
+      },
+      {
+        "value": "'resetindicacoes'",
+        "line": 28992
+      },
+      {
+        "value": "'banghost'",
+        "line": 29009
+      },
+      {
+        "value": "'fotobv'",
+        "line": 29068
+      },
+      {
+        "value": "'welcomeimg'",
+        "line": 29069
+      },
+      {
+        "value": "'fotosaida'",
+        "line": 29102
+      },
+      {
+        "value": "'fotosaiu'",
+        "line": 29103
+      },
+      {
+        "value": "'imgsaiu'",
+        "line": 29104
+      },
+      {
+        "value": "'exitimg'",
+        "line": 29105
+      },
+      {
+        "value": "'limpar'",
+        "line": 29139
+      },
+      {
+        "value": "'clean'",
+        "line": 29140
+      },
+      {
+        "value": "'antibanmarcar'",
+        "line": 29153
+      },
+      {
+        "value": "'protecaomarcar'",
+        "line": 29154
+      },
+      {
+        "value": "'removerfotobv'",
+        "line": 29204
+      },
+      {
+        "value": "'rmfotobv'",
+        "line": 29205
+      },
+      {
+        "value": "'delfotobv'",
+        "line": 29206
+      },
+      {
+        "value": "'rmwelcomeimg'",
+        "line": 29207
+      },
+      {
+        "value": "'removerfotosaiu'",
+        "line": 29224
+      },
+      {
+        "value": "'rmfotosaiu'",
+        "line": 29225
+      },
+      {
+        "value": "'delfotosaiu'",
+        "line": 29226
+      },
+      {
+        "value": "'rmexitimg'",
+        "line": 29227
+      },
+      {
+        "value": "'configsaida'",
+        "line": 29244
+      },
+      {
+        "value": "'textsaiu'",
+        "line": 29245
+      },
+      {
+        "value": "'legendasaiu'",
+        "line": 29246
+      },
+      {
+        "value": "'exitmsg'",
+        "line": 29247
+      },
+      {
+        "value": "'saida'",
+        "line": 29269
+      },
+      {
+        "value": "'exit'",
+        "line": 29270
+      },
+      {
+        "value": "'parcerias'",
+        "line": 29289
+      },
+      {
+        "value": "'partnerships'",
+        "line": 29290
+      },
+      {
+        "value": "'addparceria'",
+        "line": 29313
+      },
+      {
+        "value": "'addpartnership'",
+        "line": 29314
+      },
+      {
+        "value": "'delparceria'",
+        "line": 29356
+      },
+      {
+        "value": "'delpartnership'",
+        "line": 29357
+      },
+      {
+        "value": "'modoparceria'",
+        "line": 29386
+      },
+      {
+        "value": "'antifig'",
+        "line": 29398
+      },
+      {
+        "value": "'addblacklist'",
+        "line": 29414
+      },
+      {
+        "value": "'blacklist'",
+        "line": 29415
+      },
+      {
+        "value": "'delblacklist'",
+        "line": 29467
+      },
+      {
+        "value": "'unblacklist'",
+        "line": 29468
+      },
+      {
+        "value": "'listblacklist'",
+        "line": 29515
+      },
+      {
+        "value": "'adv'",
+        "line": 29538
+      },
+      {
+        "value": "'advertir'",
+        "line": 29539
+      },
+      {
+        "value": "'warning'",
+        "line": 29540
+      },
+      {
+        "value": "'removeradv'",
+        "line": 29579
+      },
+      {
+        "value": "'rmadv'",
+        "line": 29580
+      },
+      {
+        "value": "'unwarning'",
+        "line": 29581
+      },
+      {
+        "value": "'listadv'",
+        "line": 29604
+      },
+      {
+        "value": "'warninglist'",
+        "line": 29605
+      },
+      {
+        "value": "'suporte'",
+        "line": 29638
+      },
+      {
+        "value": "'ticketsuporte'",
+        "line": 29639
+      },
+      {
+        "value": "'suporteticket'",
+        "line": 29640
+      },
+      {
+        "value": "'ticket'",
+        "line": 29641
+      },
+      {
+        "value": "'ticketaceitar'",
+        "line": 29702
+      },
+      {
+        "value": "'aceitarticket'",
+        "line": 29703
+      },
+      {
+        "value": "'suporteaceitar'",
+        "line": 29704
+      },
+      {
+        "value": "'ticket.aceitar'",
+        "line": 29705
+      },
+      {
+        "value": "'soadm'",
+        "line": 29753
+      },
+      {
+        "value": "'onlyadm'",
+        "line": 29754
+      },
+      {
+        "value": "'soadmin'",
+        "line": 29755
+      },
+      {
+        "value": "'modolite'",
+        "line": 29778
+      },
+      {
+        "value": "'litemode'",
+        "line": 29779
+      },
+      {
+        "value": "'modoliteglobal'",
+        "line": 29811
+      },
+      {
+        "value": "'antilinkgp'",
+        "line": 29832
+      },
+      {
+        "value": "'antilinkcanal'",
+        "line": 29851
+      },
+      {
+        "value": "'antilinkch'",
+        "line": 29852
+      },
+      {
+        "value": "'antilinksoft'",
+        "line": 29871
+      },
+      {
+        "value": "'antiporn'",
+        "line": 29889
+      },
+      {
+        "value": "'autosticker'",
+        "line": 29908
+      },
+      {
+        "value": "'autorepo'",
+        "line": 29923
+      },
+      {
+        "value": "'autoresposta'",
+        "line": 29924
+      },
+      {
+        "value": "'assistente'",
+        "line": 29939
+      },
+      {
+        "value": "'assistent'",
+        "line": 29940
+      },
+      {
+        "value": "'astra'",
+        "line": 30017
+      },
+      {
+        "value": "'antigore'",
+        "line": 30062
+      },
+      {
+        "value": "'legendabv'",
+        "line": 30081
+      },
+      {
+        "value": "'textbv'",
+        "line": 30082
+      },
+      {
+        "value": "'welcomemsg'",
+        "line": 30083
+      },
+      {
+        "value": "'mute'",
+        "line": 30104
+      },
+      {
+        "value": "'mutar'",
+        "line": 30105
+      },
+      {
+        "value": "'desmute'",
+        "line": 30134
+      },
+      {
+        "value": "'desmutar'",
+        "line": 30135
+      },
+      {
+        "value": "'unmute'",
+        "line": 30136
+      },
+      {
+        "value": "'mute2'",
+        "line": 30165
+      },
+      {
+        "value": "'mutar2'",
+        "line": 30166
+      },
+      {
+        "value": "'desmute2'",
+        "line": 30194
+      },
+      {
+        "value": "'desmutar2'",
+        "line": 30195
+      },
+      {
+        "value": "'unmute2'",
+        "line": 30196
+      },
+      {
+        "value": "'blockcmd'",
+        "line": 30225
+      },
+      {
+        "value": "'unblockcmd'",
+        "line": 30245
+      },
+      {
+        "value": "'ttt'",
+        "line": 30268
+      },
+      {
+        "value": "'jogodavelha'",
+        "line": 30269
+      },
+      {
+        "value": "'tictactoe'",
+        "line": 30270
+      },
+      {
+        "value": "'connect4'",
+        "line": 30289
+      },
+      {
+        "value": "'c4'",
+        "line": 30290
+      },
+      {
+        "value": "'ligue4'",
+        "line": 30291
+      },
+      {
+        "value": "'uno'",
+        "line": 30306
+      },
+      {
+        "value": "'memoria'",
+        "line": 30464
+      },
+      {
+        "value": "'memory'",
+        "line": 30465
+      },
+      {
+        "value": "'conquistasbn'",
+        "line": 30500
+      },
+      {
+        "value": "'achievementsbn'",
+        "line": 30501
+      },
+      {
+        "value": "'medalhasbn'",
+        "line": 30502
+      },
+      {
+        "value": "'caixa'",
+        "line": 30511
+      },
+      {
+        "value": "'box'",
+        "line": 30512
+      },
+      {
+        "value": "'presentebn'",
+        "line": 30553
+      },
+      {
+        "value": "'giftbn'",
+        "line": 30554
+      },
+      {
+        "value": "'inventario'",
+        "line": 30572
+      },
+      {
+        "value": "'inventory'",
+        "line": 30573
+      },
+      {
+        "value": "'repbn'",
+        "line": 30582
+      },
+      {
+        "value": "'reputacaobn'",
+        "line": 30583
+      },
+      {
+        "value": "'toprep'",
+        "line": 30612
+      },
+      {
+        "value": "'rankrep'",
+        "line": 30613
+      },
+      {
+        "value": "'denunciar'",
+        "line": 30619
+      },
+      {
+        "value": "'report'",
+        "line": 30620
+      },
+      {
+        "value": "'denuncias'",
+        "line": 30631
+      },
+      {
+        "value": "'reports'",
+        "line": 30632
+      },
+      {
+        "value": "'qrcodebn'",
+        "line": 30643
+      },
+      {
+        "value": "'gerarqrbn'",
+        "line": 30644
+      },
+      {
+        "value": "'lerqr'",
+        "line": 30659
+      },
+      {
+        "value": "'readqr'",
+        "line": 30660
+      },
+      {
+        "value": "'scanqr'",
+        "line": 30661
+      },
+      {
+        "value": "'nota'",
+        "line": 30687
+      },
+      {
+        "value": "'note'",
+        "line": 30688
+      },
+      {
+        "value": "'notas'",
+        "line": 30746
+      },
+      {
+        "value": "'notes'",
+        "line": 30747
+      },
+      {
+        "value": "'calc'",
+        "line": 30757
+      },
+      {
+        "value": "'calcular'",
+        "line": 30758
+      },
+      {
+        "value": "'calculadora'",
+        "line": 30759
+      },
+      {
+        "value": "'cortaraudio'",
+        "line": 30798
+      },
+      {
+        "value": "'cutaudio'",
+        "line": 30799
+      },
+      {
+        "value": "'velocidade'",
+        "line": 30834
+      },
+      {
+        "value": "'speed'",
+        "line": 30835
+      },
+      {
+        "value": "'reversobn'",
+        "line": 30869
+      },
+      {
+        "value": "'reversebn'",
+        "line": 30870
+      },
+      {
+        "value": "'bassbn'",
+        "line": 30901
+      },
+      {
+        "value": "'bassboostbn'",
+        "line": 30902
+      },
+      {
+        "value": "'normalizar'",
+        "line": 30936
+      },
+      {
+        "value": "'normalize'",
+        "line": 30937
+      },
+      {
+        "value": "'cortarvideo'",
+        "line": 30971
+      },
+      {
+        "value": "'cortarvid'",
+        "line": 30972
+      },
+      {
+        "value": "'cutvideo'",
+        "line": 30973
+      },
+      {
+        "value": "'horoscopo'",
+        "line": 31020
+      },
+      {
+        "value": "'signo'",
+        "line": 31021
+      },
+      {
+        "value": "'signos'",
+        "line": 31053
+      },
+      {
+        "value": "'debater'",
+        "line": 31075
+      },
+      {
+        "value": "'debate'",
+        "line": 31076
+      },
+      {
+        "value": "'historiainterativa'",
+        "line": 31099
+      },
+      {
+        "value": "'storyinteractive'",
+        "line": 31100
+      },
+      {
+        "value": "'aventura'",
+        "line": 31101
+      },
+      {
+        "value": "'antitoxic'",
+        "line": 31169
+      },
+      {
+        "value": "'antitóxico'",
+        "line": 31170
+      },
+      {
+        "value": "'antipalavra'",
+        "line": 31218
+      },
+      {
+        "value": "'antiword'",
+        "line": 31219
+      },
+      {
+        "value": "'chance'",
+        "line": 31322
+      },
+      {
+        "value": "'quando'",
+        "line": 31349
+      },
+      {
+        "value": "'brincadeira'",
+        "line": 31383
+      },
+      {
+        "value": "'namoro'",
+        "line": 31418
+      },
+      {
+        "value": "'namorar'",
+        "line": 31419
+      },
+      {
+        "value": "'casamento'",
+        "line": 31454
+      },
+      {
+        "value": "'casar'",
+        "line": 31455
+      },
+      {
+        "value": "'relacionamento'",
+        "line": 31490
+      },
+      {
+        "value": "'casais'",
+        "line": 31529
+      },
+      {
+        "value": "'couples'",
+        "line": 31530
+      },
+      {
+        "value": "'listacasais'",
+        "line": 31531
+      },
+      {
+        "value": "'divorciar'",
+        "line": 31569
+      },
+      {
+        "value": "'divorcio'",
+        "line": 31570
+      },
+      {
+        "value": "'terminar'",
+        "line": 31571
+      },
+      {
+        "value": "'termino'",
+        "line": 31572
+      },
+      {
+        "value": "'terminarelacionamento'",
+        "line": 31573
+      },
+      {
+        "value": "'trair'",
+        "line": 31628
+      },
+      {
+        "value": "'traicao'",
+        "line": 31629
+      },
+      {
+        "value": "'historicotraicao'",
+        "line": 31663
+      },
+      {
+        "value": "'historicotraicoes'",
+        "line": 31664
+      },
+      {
+        "value": "'historicodetraicao'",
+        "line": 31665
+      },
+      {
+        "value": "'casal'",
+        "line": 31712
+      },
+      {
+        "value": "'shipo'",
+        "line": 31760
+      },
+      {
+        "value": "'sn'",
+        "line": 31821
+      },
+      {
+        "value": "'sorte'",
+        "line": 31862
+      },
+      {
+        "value": "'admins'",
+        "line": 31909
+      },
+      {
+        "value": "'admin'",
+        "line": 31910
+      },
+      {
+        "value": "'adm'",
+        "line": 31911
+      },
+      {
+        "value": "'adms'",
+        "line": 31912
+      },
+      {
+        "value": "'perfilbn'",
+        "line": 31926
+      },
+      {
+        "value": "'meuniveis'",
+        "line": 31927
+      },
+      {
+        "value": "'ppt'",
+        "line": 31975
+      },
+      {
+        "value": "'eununca'",
+        "line": 31996
+      },
+      {
+        "value": "'caraoucoroa'",
+        "line": 32013
+      },
+      {
+        "value": "'caracoroa'",
+        "line": 32014
+      },
+      {
+        "value": "'moeda'",
+        "line": 32015
+      },
+      {
+        "value": "'vab'",
+        "line": 32046
+      },
+      {
+        "value": "'conselho'",
+        "line": 32059
+      },
+      {
+        "value": "'conselhobiblico'",
+        "line": 32069
+      },
+      {
+        "value": "'versiculo'",
+        "line": 32070
+      },
+      {
+        "value": "'biblia'",
+        "line": 32071
+      },
+      {
+        "value": "'cantada'",
+        "line": 32081
+      },
+      {
+        "value": "'cantadas'",
+        "line": 32082
+      },
+      {
+        "value": "'piada'",
+        "line": 32092
+      },
+      {
+        "value": "'piadas'",
+        "line": 32093
+      },
+      {
+        "value": "'charada'",
+        "line": 32103
+      },
+      {
+        "value": "'enigma'",
+        "line": 32104
+      },
+      {
+        "value": "'motivacional'",
+        "line": 32114
+      },
+      {
+        "value": "'motivacao'",
+        "line": 32115
+      },
+      {
+        "value": "'frasemotivacional'",
+        "line": 32116
+      },
+      {
+        "value": "'elogio'",
+        "line": 32126
+      },
+      {
+        "value": "'elogiar'",
+        "line": 32127
+      },
+      {
+        "value": "'reflexao'",
+        "line": 32137
+      },
+      {
+        "value": "'pensamento'",
+        "line": 32138
+      },
+      {
+        "value": "'fato'",
+        "line": 32148
+      },
+      {
+        "value": "'fatocurioso'",
+        "line": 32149
+      },
+      {
+        "value": "'curiosidade'",
+        "line": 32150
+      },
+      {
+        "value": "'surubao'",
+        "line": 32160
+      },
+      {
+        "value": "'suruba'",
+        "line": 32161
+      },
+      {
+        "value": "'suicidio'",
+        "line": 32205
+      },
+      {
+        "value": "'gay'",
+        "line": 32219
+      },
+      {
+        "value": "'burro'",
+        "line": 32220
+      },
+      {
+        "value": "'inteligente'",
+        "line": 32221
+      },
+      {
+        "value": "'otaku'",
+        "line": 32222
+      },
+      {
+        "value": "'fiel'",
+        "line": 32223
+      },
+      {
+        "value": "'infiel'",
+        "line": 32224
+      },
+      {
+        "value": "'corno'",
+        "line": 32225
+      },
+      {
+        "value": "'gado'",
+        "line": 32226
+      },
+      {
+        "value": "'gostoso'",
+        "line": 32227
+      },
+      {
+        "value": "'feio'",
+        "line": 32228
+      },
+      {
+        "value": "'rico'",
+        "line": 32229
+      },
+      {
+        "value": "'pobre'",
+        "line": 32230
+      },
+      {
+        "value": "'pirocudo'",
+        "line": 32231
+      },
+      {
+        "value": "'pirokudo'",
+        "line": 32232
+      },
+      {
+        "value": "'nazista'",
+        "line": 32233
+      },
+      {
+        "value": "'ladrao'",
+        "line": 32234
+      },
+      {
+        "value": "'safado'",
+        "line": 32235
+      },
+      {
+        "value": "'vesgo'",
+        "line": 32236
+      },
+      {
+        "value": "'bebado'",
+        "line": 32237
+      },
+      {
+        "value": "'machista'",
+        "line": 32238
+      },
+      {
+        "value": "'homofobico'",
+        "line": 32239
+      },
+      {
+        "value": "'racista'",
+        "line": 32240
+      },
+      {
+        "value": "'chato'",
+        "line": 32241
+      },
+      {
+        "value": "'sortudo'",
+        "line": 32242
+      },
+      {
+        "value": "'azarado'",
+        "line": 32243
+      },
+      {
+        "value": "'forte'",
+        "line": 32244
+      },
+      {
+        "value": "'fraco'",
+        "line": 32245
+      },
+      {
+        "value": "'pegador'",
+        "line": 32246
+      },
+      {
+        "value": "'otario'",
+        "line": 32247
+      },
+      {
+        "value": "'macho'",
+        "line": 32248
+      },
+      {
+        "value": "'bobo'",
+        "line": 32249
+      },
+      {
+        "value": "'nerd'",
+        "line": 32250
+      },
+      {
+        "value": "'preguicoso'",
+        "line": 32251
+      },
+      {
+        "value": "'trabalhador'",
+        "line": 32252
+      },
+      {
+        "value": "'brabo'",
+        "line": 32253
+      },
+      {
+        "value": "'lindo'",
+        "line": 32254
+      },
+      {
+        "value": "'malandro'",
+        "line": 32255
+      },
+      {
+        "value": "'simpatico'",
+        "line": 32256
+      },
+      {
+        "value": "'engracado'",
+        "line": 32257
+      },
+      {
+        "value": "'charmoso'",
+        "line": 32258
+      },
+      {
+        "value": "'misterioso'",
+        "line": 32259
+      },
+      {
+        "value": "'carinhoso'",
+        "line": 32260
+      },
+      {
+        "value": "'desumilde'",
+        "line": 32261
+      },
+      {
+        "value": "'humilde'",
+        "line": 32262
+      },
+      {
+        "value": "'ciumento'",
+        "line": 32263
+      },
+      {
+        "value": "'corajoso'",
+        "line": 32264
+      },
+      {
+        "value": "'covarde'",
+        "line": 32265
+      },
+      {
+        "value": "'esperto'",
+        "line": 32266
+      },
+      {
+        "value": "'talarico'",
+        "line": 32267
+      },
+      {
+        "value": "'chorao'",
+        "line": 32268
+      },
+      {
+        "value": "'brincalhao'",
+        "line": 32269
+      },
+      {
+        "value": "'bolsonarista'",
+        "line": 32270
+      },
+      {
+        "value": "'petista'",
+        "line": 32271
+      },
+      {
+        "value": "'comunista'",
+        "line": 32272
+      },
+      {
+        "value": "'lulista'",
+        "line": 32273
+      },
+      {
+        "value": "'traidor'",
+        "line": 32274
+      },
+      {
+        "value": "'bandido'",
+        "line": 32275
+      },
+      {
+        "value": "'cachorro'",
+        "line": 32276
+      },
+      {
+        "value": "'vagabundo'",
+        "line": 32277
+      },
+      {
+        "value": "'pilantra'",
+        "line": 32278
+      },
+      {
+        "value": "'mito'",
+        "line": 32279
+      },
+      {
+        "value": "'padrao'",
+        "line": 32280
+      },
+      {
+        "value": "'comedia'",
+        "line": 32281
+      },
+      {
+        "value": "'psicopata'",
+        "line": 32282
+      },
+      {
+        "value": "'fortao'",
+        "line": 32283
+      },
+      {
+        "value": "'magrelo'",
+        "line": 32284
+      },
+      {
+        "value": "'bombado'",
+        "line": 32285
+      },
+      {
+        "value": "'chefe'",
+        "line": 32286
+      },
+      {
+        "value": "'presidente'",
+        "line": 32287
+      },
+      {
+        "value": "'rei'",
+        "line": 32288
+      },
+      {
+        "value": "'patrao'",
+        "line": 32289
+      },
+      {
+        "value": "'playboy'",
+        "line": 32290
+      },
+      {
+        "value": "'zueiro'",
+        "line": 32291
+      },
+      {
+        "value": "'gamer'",
+        "line": 32292
+      },
+      {
+        "value": "'programador'",
+        "line": 32293
+      },
+      {
+        "value": "'visionario'",
+        "line": 32294
+      },
+      {
+        "value": "'billionario'",
+        "line": 32295
+      },
+      {
+        "value": "'poderoso'",
+        "line": 32296
+      },
+      {
+        "value": "'vencedor'",
+        "line": 32297
+      },
+      {
+        "value": "'senhor'",
+        "line": 32298
+      },
+      {
+        "value": "'fofoqueiro'",
+        "line": 32299
+      },
+      {
+        "value": "'dorminhoco'",
+        "line": 32300
+      },
+      {
+        "value": "'comilao'",
+        "line": 32301
+      },
+      {
+        "value": "'sedentario'",
+        "line": 32302
+      },
+      {
+        "value": "'atleta'",
+        "line": 32303
+      },
+      {
+        "value": "'estudioso'",
+        "line": 32304
+      },
+      {
+        "value": "'romantico'",
+        "line": 32305
+      },
+      {
+        "value": "'extrovertido'",
+        "line": 32306
+      },
+      {
+        "value": "'introvertido'",
+        "line": 32307
+      },
+      {
+        "value": "'calmo'",
+        "line": 32308
+      },
+      {
+        "value": "'nervoso'",
+        "line": 32309
+      },
+      {
+        "value": "'organizado'",
+        "line": 32310
+      },
+      {
+        "value": "'bagunceiro'",
+        "line": 32311
+      },
+      {
+        "value": "'economico'",
+        "line": 32312
+      },
+      {
+        "value": "'gastador'",
+        "line": 32313
+      },
+      {
+        "value": "'saudavel'",
+        "line": 32314
+      },
+      {
+        "value": "'doente'",
+        "line": 32315
+      },
+      {
+        "value": "'supersticioso'",
+        "line": 32316
+      },
+      {
+        "value": "'cetico'",
+        "line": 32317
+      },
+      {
+        "value": "'religioso'",
+        "line": 32318
+      },
+      {
+        "value": "'ateu'",
+        "line": 32319
+      },
+      {
+        "value": "'tradicional'",
+        "line": 32320
+      },
+      {
+        "value": "'moderno'",
+        "line": 32321
+      },
+      {
+        "value": "'conservador'",
+        "line": 32322
+      },
+      {
+        "value": "'liberal'",
+        "line": 32323
+      },
+      {
+        "value": "'patriotico'",
+        "line": 32324
+      },
+      {
+        "value": "'cosmopolita'",
+        "line": 32325
+      },
+      {
+        "value": "'rural'",
+        "line": 32326
+      },
+      {
+        "value": "'urbano'",
+        "line": 32327
+      },
+      {
+        "value": "'aventureiro'",
+        "line": 32328
+      },
+      {
+        "value": "'caseiro'",
+        "line": 32329
+      },
+      {
+        "value": "'viajante'",
+        "line": 32330
+      },
+      {
+        "value": "'local'",
+        "line": 32331
+      },
+      {
+        "value": "'global'",
+        "line": 32332
+      },
+      {
+        "value": "'tecnologico'",
+        "line": 32333
+      },
+      {
+        "value": "'analogico'",
+        "line": 32334
+      },
+      {
+        "value": "'digital'",
+        "line": 32335
+      },
+      {
+        "value": "'offline'",
+        "line": 32336
+      },
+      {
+        "value": "'online'",
+        "line": 32337
+      },
+      {
+        "value": "'social'",
+        "line": 32338
+      },
+      {
+        "value": "'antisocial'",
+        "line": 32339
+      },
+      {
+        "value": "'popular'",
+        "line": 32340
+      },
+      {
+        "value": "'solitario'",
+        "line": 32341
+      },
+      {
+        "value": "'lider'",
+        "line": 32342
+      },
+      {
+        "value": "'seguidor'",
+        "line": 32343
+      },
+      {
+        "value": "'independente'",
+        "line": 32344
+      },
+      {
+        "value": "'dependente'",
+        "line": 32345
+      },
+      {
+        "value": "'criativo'",
+        "line": 32346
+      },
+      {
+        "value": "'pratico'",
+        "line": 32347
+      },
+      {
+        "value": "'sonhador'",
+        "line": 32348
+      },
+      {
+        "value": "'realista'",
+        "line": 32349
+      },
+      {
+        "value": "'otimista'",
+        "line": 32350
+      },
+      {
+        "value": "'pessimista'",
+        "line": 32351
+      },
+      {
+        "value": "'confiante'",
+        "line": 32352
+      },
+      {
+        "value": "'inseguro'",
+        "line": 32353
+      },
+      {
+        "value": "'maduro'",
+        "line": 32354
+      },
+      {
+        "value": "'infantil'",
+        "line": 32355
+      },
+      {
+        "value": "'serio'",
+        "line": 32356
+      },
+      {
+        "value": "'sortudo2'",
+        "line": 32357
+      },
+      {
+        "value": "'zueira'",
+        "line": 32358
+      },
+      {
+        "value": "'viaja nte'",
+        "line": 32359
+      },
+      {
+        "value": "'responsavel'",
+        "line": 32360
+      },
+      {
+        "value": "'irresponsavel'",
+        "line": 32361
+      },
+      {
+        "value": "'lesbica'",
+        "line": 32402
+      },
+      {
+        "value": "'burra'",
+        "line": 32403
+      },
+      {
+        "value": "'corna'",
+        "line": 32404
+      },
+      {
+        "value": "'gostosa'",
+        "line": 32405
+      },
+      {
+        "value": "'feia'",
+        "line": 32406
+      },
+      {
+        "value": "'rica'",
+        "line": 32407
+      },
+      {
+        "value": "'bucetuda'",
+        "line": 32408
+      },
+      {
+        "value": "'ladra'",
+        "line": 32409
+      },
+      {
+        "value": "'safada'",
+        "line": 32410
+      },
+      {
+        "value": "'vesga'",
+        "line": 32411
+      },
+      {
+        "value": "'bebada'",
+        "line": 32412
+      },
+      {
+        "value": "'homofobica'",
+        "line": 32413
+      },
+      {
+        "value": "'chata'",
+        "line": 32414
+      },
+      {
+        "value": "'sortuda'",
+        "line": 32415
+      },
+      {
+        "value": "'azarada'",
+        "line": 32416
+      },
+      {
+        "value": "'fraca'",
+        "line": 32417
+      },
+      {
+        "value": "'pegadora'",
+        "line": 32418
+      },
+      {
+        "value": "'otaria'",
+        "line": 32419
+      },
+      {
+        "value": "'boba'",
+        "line": 32420
+      },
+      {
+        "value": "'preguicosa'",
+        "line": 32421
+      },
+      {
+        "value": "'trabalhadora'",
+        "line": 32422
+      },
+      {
+        "value": "'braba'",
+        "line": 32423
+      },
+      {
+        "value": "'linda'",
+        "line": 32424
+      },
+      {
+        "value": "'malandra'",
+        "line": 32425
+      },
+      {
+        "value": "'simpatica'",
+        "line": 32426
+      },
+      {
+        "value": "'engracada'",
+        "line": 32427
+      },
+      {
+        "value": "'charmosa'",
+        "line": 32428
+      },
+      {
+        "value": "'misteriosa'",
+        "line": 32429
+      },
+      {
+        "value": "'carinhosa'",
+        "line": 32430
+      },
+      {
+        "value": "'ciumenta'",
+        "line": 32431
+      },
+      {
+        "value": "'corajosa'",
+        "line": 32432
+      },
+      {
+        "value": "'esperta'",
+        "line": 32433
+      },
+      {
+        "value": "'talarica'",
+        "line": 32434
+      },
+      {
+        "value": "'chorona'",
+        "line": 32435
+      },
+      {
+        "value": "'brincalhona'",
+        "line": 32436
+      },
+      {
+        "value": "'traidora'",
+        "line": 32437
+      },
+      {
+        "value": "'bandida'",
+        "line": 32438
+      },
+      {
+        "value": "'cachorra'",
+        "line": 32439
+      },
+      {
+        "value": "'vagabunda'",
+        "line": 32440
+      },
+      {
+        "value": "'fortona'",
+        "line": 32441
+      },
+      {
+        "value": "'magrela'",
+        "line": 32442
+      },
+      {
+        "value": "'bombada'",
+        "line": 32443
+      },
+      {
+        "value": "'presidenta'",
+        "line": 32444
+      },
+      {
+        "value": "'rainha'",
+        "line": 32445
+      },
+      {
+        "value": "'patroa'",
+        "line": 32446
+      },
+      {
+        "value": "'programadora'",
+        "line": 32447
+      },
+      {
+        "value": "'visionaria'",
+        "line": 32448
+      },
+      {
+        "value": "'bilionaria'",
+        "line": 32449
+      },
+      {
+        "value": "'poderosa'",
+        "line": 32450
+      },
+      {
+        "value": "'vencedora'",
+        "line": 32451
+      },
+      {
+        "value": "'senhora'",
+        "line": 32452
+      },
+      {
+        "value": "'fofoqueira'",
+        "line": 32453
+      },
+      {
+        "value": "'dorminhoca'",
+        "line": 32454
+      },
+      {
+        "value": "'comilona'",
+        "line": 32455
+      },
+      {
+        "value": "'sedentaria'",
+        "line": 32456
+      },
+      {
+        "value": "'estudiosa'",
+        "line": 32457
+      },
+      {
+        "value": "'romantica'",
+        "line": 32458
+      },
+      {
+        "value": "'extrovertida'",
+        "line": 32459
+      },
+      {
+        "value": "'introvertida'",
+        "line": 32460
+      },
+      {
+        "value": "'calma'",
+        "line": 32461
+      },
+      {
+        "value": "'nervosa'",
+        "line": 32462
+      },
+      {
+        "value": "'organizada'",
+        "line": 32463
+      },
+      {
+        "value": "'bagunceira'",
+        "line": 32464
+      },
+      {
+        "value": "'economica'",
+        "line": 32465
+      },
+      {
+        "value": "'gastadora'",
+        "line": 32466
+      },
+      {
+        "value": "'supersticiosa'",
+        "line": 32467
+      },
+      {
+        "value": "'cetica'",
+        "line": 32468
+      },
+      {
+        "value": "'religiosa'",
+        "line": 32469
+      },
+      {
+        "value": "'ateia'",
+        "line": 32470
+      },
+      {
+        "value": "'moderna'",
+        "line": 32471
+      },
+      {
+        "value": "'conservadora'",
+        "line": 32472
+      },
+      {
+        "value": "'patriotica'",
+        "line": 32473
+      },
+      {
+        "value": "'urbana'",
+        "line": 32474
+      },
+      {
+        "value": "'aventureira'",
+        "line": 32475
+      },
+      {
+        "value": "'caseira'",
+        "line": 32476
+      },
+      {
+        "value": "'tecnologica'",
+        "line": 32477
+      },
+      {
+        "value": "'analogica'",
+        "line": 32478
+      },
+      {
+        "value": "'solitaria'",
+        "line": 32479
+      },
+      {
+        "value": "'seguidora'",
+        "line": 32480
+      },
+      {
+        "value": "'criativa'",
+        "line": 32481
+      },
+      {
+        "value": "'pratica'",
+        "line": 32482
+      },
+      {
+        "value": "'sonhadora'",
+        "line": 32483
+      },
+      {
+        "value": "'insegura'",
+        "line": 32484
+      },
+      {
+        "value": "'madura'",
+        "line": 32485
+      },
+      {
+        "value": "'seria'",
+        "line": 32486
+      },
+      {
+        "value": "'rankgay'",
+        "line": 32527
+      },
+      {
+        "value": "'rankburro'",
+        "line": 32528
+      },
+      {
+        "value": "'rankinteligente'",
+        "line": 32529
+      },
+      {
+        "value": "'rankotaku'",
+        "line": 32530
+      },
+      {
+        "value": "'rankfiel'",
+        "line": 32531
+      },
+      {
+        "value": "'rankinfiel'",
+        "line": 32532
+      },
+      {
+        "value": "'rankcorno'",
+        "line": 32533
+      },
+      {
+        "value": "'rankgado'",
+        "line": 32534
+      },
+      {
+        "value": "'rankgostoso'",
+        "line": 32535
+      },
+      {
+        "value": "'rankrico'",
+        "line": 32536
+      },
+      {
+        "value": "'rankpobre'",
+        "line": 32537
+      },
+      {
+        "value": "'rankforte'",
+        "line": 32538
+      },
+      {
+        "value": "'rankpegador'",
+        "line": 32539
+      },
+      {
+        "value": "'rankmacho'",
+        "line": 32540
+      },
+      {
+        "value": "'ranknerd'",
+        "line": 32541
+      },
+      {
+        "value": "'ranktrabalhador'",
+        "line": 32542
+      },
+      {
+        "value": "'rankbrabo'",
+        "line": 32543
+      },
+      {
+        "value": "'ranklindo'",
+        "line": 32544
+      },
+      {
+        "value": "'rankmalandro'",
+        "line": 32545
+      },
+      {
+        "value": "'rankengracado'",
+        "line": 32546
+      },
+      {
+        "value": "'rankcharmoso'",
+        "line": 32547
+      },
+      {
+        "value": "'rankvisionario'",
+        "line": 32548
+      },
+      {
+        "value": "'rankpoderoso'",
+        "line": 32549
+      },
+      {
+        "value": "'rankvencedor'",
+        "line": 32550
+      },
+      {
+        "value": "'rankgays'",
+        "line": 32551
+      },
+      {
+        "value": "'rankburros'",
+        "line": 32552
+      },
+      {
+        "value": "'rankinteligentes'",
+        "line": 32553
+      },
+      {
+        "value": "'rankotakus'",
+        "line": 32554
+      },
+      {
+        "value": "'rankfiels'",
+        "line": 32555
+      },
+      {
+        "value": "'rankinfieis'",
+        "line": 32556
+      },
+      {
+        "value": "'rankcornos'",
+        "line": 32557
+      },
+      {
+        "value": "'rankgados'",
+        "line": 32558
+      },
+      {
+        "value": "'rankgostosos'",
+        "line": 32559
+      },
+      {
+        "value": "'rankricos'",
+        "line": 32560
+      },
+      {
+        "value": "'rankpobres'",
+        "line": 32561
+      },
+      {
+        "value": "'rankfortes'",
+        "line": 32562
+      },
+      {
+        "value": "'rankpegadores'",
+        "line": 32563
+      },
+      {
+        "value": "'rankmachos'",
+        "line": 32564
+      },
+      {
+        "value": "'ranknerds'",
+        "line": 32565
+      },
+      {
+        "value": "'ranktrabalhadores'",
+        "line": 32566
+      },
+      {
+        "value": "'rankbrabos'",
+        "line": 32567
+      },
+      {
+        "value": "'ranklindos'",
+        "line": 32568
+      },
+      {
+        "value": "'rankmalandros'",
+        "line": 32569
+      },
+      {
+        "value": "'rankengracados'",
+        "line": 32570
+      },
+      {
+        "value": "'rankcharmosos'",
+        "line": 32571
+      },
+      {
+        "value": "'rankvisionarios'",
+        "line": 32572
+      },
+      {
+        "value": "'rankpoderosos'",
+        "line": 32573
+      },
+      {
+        "value": "'rankvencedores'",
+        "line": 32574
+      },
+      {
+        "value": "'ranklesbica'",
+        "line": 32626
+      },
+      {
+        "value": "'rankburra'",
+        "line": 32627
+      },
+      {
+        "value": "'rankcorna'",
+        "line": 32628
+      },
+      {
+        "value": "'rankgada'",
+        "line": 32629
+      },
+      {
+        "value": "'rankgostosa'",
+        "line": 32630
+      },
+      {
+        "value": "'rankrica'",
+        "line": 32631
+      },
+      {
+        "value": "'rankpegadora'",
+        "line": 32632
+      },
+      {
+        "value": "'ranktrabalhadora'",
+        "line": 32633
+      },
+      {
+        "value": "'rankbraba'",
+        "line": 32634
+      },
+      {
+        "value": "'ranklinda'",
+        "line": 32635
+      },
+      {
+        "value": "'rankmalandra'",
+        "line": 32636
+      },
+      {
+        "value": "'rankengracada'",
+        "line": 32637
+      },
+      {
+        "value": "'rankcharmosa'",
+        "line": 32638
+      },
+      {
+        "value": "'rankvisionaria'",
+        "line": 32639
+      },
+      {
+        "value": "'rankpoderosa'",
+        "line": 32640
+      },
+      {
+        "value": "'rankvencedora'",
+        "line": 32641
+      },
+      {
+        "value": "'ranklesbicas'",
+        "line": 32642
+      },
+      {
+        "value": "'rankburras'",
+        "line": 32643
+      },
+      {
+        "value": "'rankcornas'",
+        "line": 32644
+      },
+      {
+        "value": "'rankgads'",
+        "line": 32645
+      },
+      {
+        "value": "'rankgostosas'",
+        "line": 32646
+      },
+      {
+        "value": "'rankricas'",
+        "line": 32647
+      },
+      {
+        "value": "'rankpegadoras'",
+        "line": 32648
+      },
+      {
+        "value": "'ranktrabalhadoras'",
+        "line": 32649
+      },
+      {
+        "value": "'rankbrabas'",
+        "line": 32650
+      },
+      {
+        "value": "'ranklindas'",
+        "line": 32651
+      },
+      {
+        "value": "'rankmalandras'",
+        "line": 32652
+      },
+      {
+        "value": "'rankengracadas'",
+        "line": 32653
+      },
+      {
+        "value": "'rankcharmosas'",
+        "line": 32654
+      },
+      {
+        "value": "'rankvisionarias'",
+        "line": 32655
+      },
+      {
+        "value": "'rankpoderosas'",
+        "line": 32656
+      },
+      {
+        "value": "'rankvencedoras'",
+        "line": 32657
+      },
+      {
+        "value": "'chute'",
+        "line": 32709
+      },
+      {
+        "value": "'chutar'",
+        "line": 32710
+      },
+      {
+        "value": "'tapa'",
+        "line": 32711
+      },
+      {
+        "value": "'soco'",
+        "line": 32712
+      },
+      {
+        "value": "'socar'",
+        "line": 32713
+      },
+      {
+        "value": "'beijo'",
+        "line": 32714
+      },
+      {
+        "value": "'beijar'",
+        "line": 32715
+      },
+      {
+        "value": "'beijob'",
+        "line": 32716
+      },
+      {
+        "value": "'beijarb'",
+        "line": 32717
+      },
+      {
+        "value": "'abraco'",
+        "line": 32718
+      },
+      {
+        "value": "'abracar'",
+        "line": 32719
+      },
+      {
+        "value": "'mata'",
+        "line": 32720
+      },
+      {
+        "value": "'matar'",
+        "line": 32721
+      },
+      {
+        "value": "'tapar'",
+        "line": 32722
+      },
+      {
+        "value": "'goza'",
+        "line": 32723
+      },
+      {
+        "value": "'gozar'",
+        "line": 32724
+      },
+      {
+        "value": "'mamar'",
+        "line": 32725
+      },
+      {
+        "value": "'mamada'",
+        "line": 32726
+      },
+      {
+        "value": "'cafune'",
+        "line": 32727
+      },
+      {
+        "value": "'morder'",
+        "line": 32728
+      },
+      {
+        "value": "'mordida'",
+        "line": 32729
+      },
+      {
+        "value": "'lamber'",
+        "line": 32730
+      },
+      {
+        "value": "'lambida'",
+        "line": 32731
+      },
+      {
+        "value": "'explodir'",
+        "line": 32732
+      },
+      {
+        "value": "'sexo'",
+        "line": 32733
+      },
+      {
+        "value": "'afk'",
+        "line": 32776
+      },
+      {
+        "value": "'voltei'",
+        "line": 32799
+      },
+      {
+        "value": "'regras'",
+        "line": 32814
+      },
+      {
+        "value": "'addregra'",
+        "line": 32833
+      },
+      {
+        "value": "'addrule'",
+        "line": 32834
+      },
+      {
+        "value": "'delregra'",
+        "line": 32850
+      },
+      {
+        "value": "'delrule'",
+        "line": 32851
+      },
+      {
+        "value": "'addmod'",
+        "line": 32870
+      },
+      {
+        "value": "'delmod'",
+        "line": 32891
+      },
+      {
+        "value": "'listmods'",
+        "line": 32913
+      },
+      {
+        "value": "'modlist'",
+        "line": 32914
+      },
+      {
+        "value": "'grantmodcmd'",
+        "line": 32934
+      },
+      {
+        "value": "'addmodcmd'",
+        "line": 32935
+      },
+      {
+        "value": "'revokemodcmd'",
+        "line": 32952
+      },
+      {
+        "value": "'delmodcmd'",
+        "line": 32953
+      },
+      {
+        "value": "'listmodcmds'",
+        "line": 32971
+      },
+      {
+        "value": "'wl.add'",
+        "line": 32988
+      },
+      {
+        "value": "'wladd'",
+        "line": 32989
+      },
+      {
+        "value": "'addwhitelist'",
+        "line": 32990
+      },
+      {
+        "value": "'wl.remove'",
+        "line": 33049
+      },
+      {
+        "value": "'wlremove'",
+        "line": 33050
+      },
+      {
+        "value": "'removewhitelist'",
+        "line": 33051
+      },
+      {
+        "value": "'wl.lista'",
+        "line": 33080
+      },
+      {
+        "value": "'wllist'",
+        "line": 33081
+      },
+      {
+        "value": "'listawhitelist'",
+        "line": 33082
+      },
+      {
+        "value": "'whitelistlista'",
+        "line": 33083
+      },
+      {
+        "value": "'minmessage'",
+        "line": 33118
+      },
+      {
+        "value": "'nuke'",
+        "line": 33143
+      },
+      {
+        "value": "'msgprefix'",
+        "line": 33157
+      },
+      {
+        "value": "'setlinkgrupo'",
+        "line": 33173
+      },
+      {
+        "value": "'setgrupomain'",
+        "line": 33174
+      },
+      {
+        "value": "'setgrupo'",
+        "line": 33175
+      },
+      {
+        "value": "'linkgrupo'",
+        "line": 33176
+      },
+      {
+        "value": "'setlinkgrupopoke'",
+        "line": 33203
+      },
+      {
+        "value": "'setgrupopoke'",
+        "line": 33204
+      },
+      {
+        "value": "'menuentretenimento'",
+        "line": 33231
+      },
+      {
+        "value": "'menugv'",
+        "line": 33232
+      },
+      {
+        "value": "'gv'",
+        "line": 33233
+      },
+      {
+        "value": "'gvstream'",
+        "line": 33234
+      },
+      {
+        "value": "'gvcinema'",
+        "line": 33235
+      },
+      {
+        "value": "'gvflix'",
+        "line": 33236
+      },
+      {
+        "value": "'superflix'",
+        "line": 33237
+      },
+      {
+        "value": "'entretenimento'",
+        "line": 33238
+      },
+      {
+        "value": "'menuflix'",
+        "line": 33239
+      },
+      {
+        "value": "'menuentreter'",
+        "line": 33240
+      },
+      {
+        "value": "'streaming'",
+        "line": 33241
+      },
+      {
+        "value": "'cinema'",
+        "line": 33242
+      },
+      {
+        "value": "'flix'",
+        "line": 33243
+      },
+      {
+        "value": "'gvfilme'",
+        "line": 33263
+      },
+      {
+        "value": "'gameversefilme'",
+        "line": 33264
+      },
+      {
+        "value": "'superfilme'",
+        "line": 33265
+      },
+      {
+        "value": "'superflixfilme'",
+        "line": 33266
+      },
+      {
+        "value": "'gvserie'",
+        "line": 33336
+      },
+      {
+        "value": "'gameverseserie'",
+        "line": 33337
+      },
+      {
+        "value": "'superserie'",
+        "line": 33338
+      },
+      {
+        "value": "'superflixserie'",
+        "line": 33339
+      },
+      {
+        "value": "'gvanime'",
+        "line": 33410
+      },
+      {
+        "value": "'gameverseanime'",
+        "line": 33411
+      },
+      {
+        "value": "'superanime'",
+        "line": 33412
+      },
+      {
+        "value": "'superflixanime'",
+        "line": 33413
+      },
+      {
+        "value": "'gvep'",
+        "line": 33478
+      },
+      {
+        "value": "'gameverseep'",
+        "line": 33479
+      },
+      {
+        "value": "'superep'",
+        "line": 33480
+      },
+      {
+        "value": "'superflixep'",
+        "line": 33481
+      },
+      {
+        "value": "'gvlancamentos'",
+        "line": 33558
+      },
+      {
+        "value": "'gameverselancamentos'",
+        "line": 33559
+      },
+      {
+        "value": "'superlancamentos'",
+        "line": 33560
+      },
+      {
+        "value": "'superflixlan'",
+        "line": 33561
+      },
+      {
+        "value": "'gvrecomenda'",
+        "line": 33599
+      },
+      {
+        "value": "'gvindica'",
+        "line": 33600
+      },
+      {
+        "value": "'gameverserecomenda'",
+        "line": 33601
+      },
+      {
+        "value": "'superrecomenda'",
+        "line": 33602
+      },
+      {
+        "value": "'superindica'",
+        "line": 33603
+      },
+      {
+        "value": "'superflixrec'",
+        "line": 33604
+      },
+      {
+        "value": "'gvtop'",
+        "line": 33667
+      },
+      {
+        "value": "'gameversetop'",
+        "line": 33668
+      },
+      {
+        "value": "'supertop'",
+        "line": 33669
+      },
+      {
+        "value": "'supermelhores'",
+        "line": 33670
+      },
+      {
+        "value": "'superflixtop'",
+        "line": 33671
+      },
+      {
+        "value": "'gvbusca'",
+        "line": 33708
+      },
+      {
+        "value": "'gameversebusca'",
+        "line": 33709
+      },
+      {
+        "value": "'superbusca'",
+        "line": 33710
+      },
+      {
+        "value": "'superflixbusca'",
+        "line": 33711
+      },
+      {
+        "value": "'msgboton'",
+        "line": 33751
+      },
+      {
+        "value": "'addreact'",
+        "line": 33770
+      },
+      {
+        "value": "'delreact'",
+        "line": 33784
+      },
+      {
+        "value": "'listreact'",
+        "line": 33796
+      },
+      {
+        "value": "'freetemu'",
+        "line": 33812
+      },
+      {
+        "value": "'cachedebug'",
+        "line": 33829
+      },
+      {
+        "value": "'debugcache'",
+        "line": 33830
+      },
+      {
+        "value": "'horarios'",
+        "line": 33880
+      },
+      {
+        "value": "'horariopagante'",
+        "line": 33881
+      },
+      {
+        "value": "'sinais'",
+        "line": 33882
+      },
+      {
+        "value": "'autohorarios'",
+        "line": 33978
+      },
+      {
+        "value": "'rentalstats'",
+        "line": 34077
+      },
+      {
+        "value": "'rentaltest'",
+        "line": 34115
+      },
+      {
+        "value": "'checaraluguel'",
+        "line": 34116
+      },
+      {
+        "value": "'verificaraluguel'",
+        "line": 34117
+      },
+      {
+        "value": "'mapearaluguel'",
+        "line": 34118
+      },
+      {
+        "value": "'testaraluguel'",
+        "line": 34119
+      },
+      {
+        "value": "'rentalconfig'",
+        "line": 34134
+      },
+      {
+        "value": "'rentalclean'",
+        "line": 34183
+      },
+      {
+        "value": "default",
+        "line": 34197
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 16488,
+    "selector": "direcao",
+    "cases": [
+      {
+        "value": "0",
+        "line": 16489
+      },
+      {
+        "value": "1",
+        "line": 16490
+      },
+      {
+        "value": "2",
+        "line": 16491
+      },
+      {
+        "value": "3",
+        "line": 16492
+      },
+      {
+        "value": "4",
+        "line": 16493
+      },
+      {
+        "value": "5",
+        "line": 16494
+      },
+      {
+        "value": "6",
+        "line": 16495
+      },
+      {
+        "value": "7",
+        "line": 16496
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 22020,
+    "selector": "subcommand",
+    "cases": [
+      {
+        "value": "'activate'",
+        "line": 22021
+      },
+      {
+        "value": "'deactivate'",
+        "line": 22028
+      },
+      {
+        "value": "'set'",
+        "line": 22035
+      },
+      {
+        "value": "'style'",
+        "line": 22057
+      },
+      {
+        "value": "'preview'",
+        "line": 22070
+      },
+      {
+        "value": "'reset'",
+        "line": 22086
+      },
+      {
+        "value": "default",
+        "line": 22103
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 27570,
+    "selector": "subCommand",
+    "cases": [
+      {
+        "value": "'add'",
+        "line": 27571
+      },
+      {
+        "value": "'list'",
+        "line": 27717
+      },
+      {
+        "value": "'lista'",
+        "line": 27718
+      },
+      {
+        "value": "'del'",
+        "line": 27735
+      },
+      {
+        "value": "'delete'",
+        "line": 27736
+      },
+      {
+        "value": "'remover'",
+        "line": 27737
+      },
+      {
+        "value": "'on'",
+        "line": 27772
+      },
+      {
+        "value": "'ativar'",
+        "line": 27773
+      },
+      {
+        "value": "'off'",
+        "line": 27793
+      },
+      {
+        "value": "'desativar'",
+        "line": 27794
+      },
+      {
+        "value": "default",
+        "line": 27814
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 28888,
+    "selector": "result.reason",
+    "cases": [
+      {
+        "value": "'code_not_found'",
+        "line": 28889
+      },
+      {
+        "value": "'self_referral'",
+        "line": 28891
+      },
+      {
+        "value": "'already_referred'",
+        "line": 28893
+      },
+      {
+        "value": "'old_member'",
+        "line": 28895
+      },
+      {
+        "value": "default",
+        "line": 28897
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 30345,
+    "selector": "subCmdUno",
+    "cases": [
+      {
+        "value": "'criar'",
+        "line": 30346
+      },
+      {
+        "value": "'create'",
+        "line": 30347
+      },
+      {
+        "value": "'entrar'",
+        "line": 30351
+      },
+      {
+        "value": "'join'",
+        "line": 30352
+      },
+      {
+        "value": "'iniciar'",
+        "line": 30356
+      },
+      {
+        "value": "'start'",
+        "line": 30357
+      },
+      {
+        "value": "'jogar'",
+        "line": 30372
+      },
+      {
+        "value": "'play'",
+        "line": 30373
+      },
+      {
+        "value": "'comprar'",
+        "line": 30399
+      },
+      {
+        "value": "'draw'",
+        "line": 30400
+      },
+      {
+        "value": "'uno'",
+        "line": 30414
+      },
+      {
+        "value": "'status'",
+        "line": 30418
+      },
+      {
+        "value": "'mao'",
+        "line": 30422
+      },
+      {
+        "value": "'hand'",
+        "line": 30423
+      },
+      {
+        "value": "'cartas'",
+        "line": 30424
+      },
+      {
+        "value": "'sair'",
+        "line": 30437
+      },
+      {
+        "value": "'leave'",
+        "line": 30438
+      },
+      {
+        "value": "'cancelar'",
+        "line": 30442
+      },
+      {
+        "value": "'parar'",
+        "line": 30443
+      },
+      {
+        "value": "'cancel'",
+        "line": 30444
+      },
+      {
+        "value": "'checktimeout'",
+        "line": 30448
+      },
+      {
+        "value": "default",
+        "line": 30456
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 30704,
+    "selector": "subCmdNote",
+    "cases": [
+      {
+        "value": "'add'",
+        "line": 30705
+      },
+      {
+        "value": "'criar'",
+        "line": 30706
+      },
+      {
+        "value": "'ver'",
+        "line": 30712
+      },
+      {
+        "value": "'view'",
+        "line": 30713
+      },
+      {
+        "value": "'del'",
+        "line": 30719
+      },
+      {
+        "value": "'deletar'",
+        "line": 30720
+      },
+      {
+        "value": "'delete'",
+        "line": 30721
+      },
+      {
+        "value": "'fixar'",
+        "line": 30727
+      },
+      {
+        "value": "'pin'",
+        "line": 30728
+      },
+      {
+        "value": "'buscar'",
+        "line": 30734
+      },
+      {
+        "value": "'search'",
+        "line": 30735
+      },
+      {
+        "value": "default",
+        "line": 30741
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 31124,
+    "selector": "subCmdStory",
+    "cases": [
+      {
+        "value": "'escolha'",
+        "line": 31125
+      },
+      {
+        "value": "'choice'",
+        "line": 31126
+      },
+      {
+        "value": "'status'",
+        "line": 31139
+      },
+      {
+        "value": "'sair'",
+        "line": 31143
+      },
+      {
+        "value": "'quit'",
+        "line": 31144
+      },
+      {
+        "value": "default",
+        "line": 31148
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 34026,
+    "selector": "action",
+    "cases": [
+      {
+        "value": "'on'",
+        "line": 34027
+      },
+      {
+        "value": "'off'",
+        "line": 34033
+      },
+      {
+        "value": "'status'",
+        "line": 34039
+      },
+      {
+        "value": "'link'",
+        "line": 34055
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "line": 34143,
+    "selector": "option",
+    "cases": [
+      {
+        "value": "'interval'",
+        "line": 34144
+      },
+      {
+        "value": "'warning'",
+        "line": 34149
+      },
+      {
+        "value": "'final'",
+        "line": 34154
+      },
+      {
+        "value": "'cleanup'",
+        "line": 34159
+      },
+      {
+        "value": "'notifications'",
+        "line": 34164
+      },
+      {
+        "value": "'autocleanup'",
+        "line": 34169
+      },
+      {
+        "value": "default",
+        "line": 34174
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/mlbb.js",
+    "line": 1079,
+    "selector": "sub",
+    "cases": [
+      {
+        "value": "'addheroi'",
+        "line": 1080
+      },
+      {
+        "value": "'editheroi'",
+        "line": 1087
+      },
+      {
+        "value": "'delheroi'",
+        "line": 1096
+      },
+      {
+        "value": "'limpacache'",
+        "line": 1102
+      },
+      {
+        "value": "'clearcache'",
+        "line": 1103
+      },
+      {
+        "value": "'sync'",
+        "line": 1112
+      },
+      {
+        "value": "'atualizar'",
+        "line": 1113
+      },
+      {
+        "value": "'addcomunidade'",
+        "line": 1122
+      },
+      {
+        "value": "'editcomunidade'",
+        "line": 1132
+      },
+      {
+        "value": "'delcomunidade'",
+        "line": 1145
+      },
+      {
+        "value": "'listarcomunidades'",
+        "line": 1155
+      },
+      {
+        "value": "default",
+        "line": 1163
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/pokemon/commands/handler.js",
+    "line": 143,
+    "selector": "cmd",
+    "cases": [
+      {
+        "value": "'pokemon'",
+        "line": 145
+      },
+      {
+        "value": "'pk'",
+        "line": 146
+      },
+      {
+        "value": "'perfil'",
+        "line": 147
+      },
+      {
+        "value": "'pkperfil'",
+        "line": 148
+      },
+      {
+        "value": "'perfilpk'",
+        "line": 149
+      },
+      {
+        "value": "'pkeditar'",
+        "line": 152
+      },
+      {
+        "value": "'editar'",
+        "line": 153
+      },
+      {
+        "value": "'edit'",
+        "line": 154
+      },
+      {
+        "value": "'curtir'",
+        "line": 163
+      },
+      {
+        "value": "'pkcurtir'",
+        "line": 164
+      },
+      {
+        "value": "'like'",
+        "line": 165
+      },
+      {
+        "value": "'curtida'",
+        "line": 166
+      },
+      {
+        "value": "'time'",
+        "line": 169
+      },
+      {
+        "value": "'party'",
+        "line": 170
+      },
+      {
+        "value": "'curar'",
+        "line": 173
+      },
+      {
+        "value": "'heal'",
+        "line": 174
+      },
+      {
+        "value": "'centro'",
+        "line": 175
+      },
+      {
+        "value": "'centropokemon'",
+        "line": 176
+      },
+      {
+        "value": "'box'",
+        "line": 179
+      },
+      {
+        "value": "'equipar'",
+        "line": 182
+      },
+      {
+        "value": "'colocar'",
+        "line": 183
+      },
+      {
+        "value": "'addtime'",
+        "line": 184
+      },
+      {
+        "value": "'pkequipar'",
+        "line": 185
+      },
+      {
+        "value": "'pkcolocar'",
+        "line": 186
+      },
+      {
+        "value": "'fundo'",
+        "line": 189
+      },
+      {
+        "value": "'fundos'",
+        "line": 190
+      },
+      {
+        "value": "'pkfundo'",
+        "line": 191
+      },
+      {
+        "value": "'pkfundos'",
+        "line": 192
+      },
+      {
+        "value": "'borda'",
+        "line": 195
+      },
+      {
+        "value": "'bordas'",
+        "line": 196
+      },
+      {
+        "value": "'pkborda'",
+        "line": 197
+      },
+      {
+        "value": "'pkbordas'",
+        "line": 198
+      },
+      {
+        "value": "'desequipar'",
+        "line": 201
+      },
+      {
+        "value": "'pkdesequipar'",
+        "line": 202
+      },
+      {
+        "value": "'guardar'",
+        "line": 205
+      },
+      {
+        "value": "'remover'",
+        "line": 206
+      },
+      {
+        "value": "'remtime'",
+        "line": 207
+      },
+      {
+        "value": "'pkguardar'",
+        "line": 208
+      },
+      {
+        "value": "'pkremover'",
+        "line": 209
+      },
+      {
+        "value": "'lider'",
+        "line": 212
+      },
+      {
+        "value": "'lead'",
+        "line": 213
+      },
+      {
+        "value": "'pklider'",
+        "line": 214
+      },
+      {
+        "value": "'pklead'",
+        "line": 215
+      },
+      {
+        "value": "'pokedex'",
+        "line": 218
+      },
+      {
+        "value": "'dex'",
+        "line": 219
+      },
+      {
+        "value": "'pkinfo'",
+        "line": 222
+      },
+      {
+        "value": "'info'",
+        "line": 223
+      },
+      {
+        "value": "'catch'",
+        "line": 227
+      },
+      {
+        "value": "'capturar'",
+        "line": 228
+      },
+      {
+        "value": "'usaritem'",
+        "line": 231
+      },
+      {
+        "value": "'item'",
+        "line": 232
+      },
+      {
+        "value": "'usar'",
+        "line": 235
+      },
+      {
+        "value": "'berry'",
+        "line": 241
+      },
+      {
+        "value": "'berries'",
+        "line": 242
+      },
+      {
+        "value": "'fruta'",
+        "line": 243
+      },
+      {
+        "value": "'frutas'",
+        "line": 244
+      },
+      {
+        "value": "'pkfazenda'",
+        "line": 248
+      },
+      {
+        "value": "'fazenda'",
+        "line": 249
+      },
+      {
+        "value": "'farm'",
+        "line": 250
+      },
+      {
+        "value": "'pkfarm'",
+        "line": 251
+      },
+      {
+        "value": "'pokepet'",
+        "line": 254
+      },
+      {
+        "value": "'pkpet'",
+        "line": 255
+      },
+      {
+        "value": "'pet'",
+        "line": 256
+      },
+      {
+        "value": "'sintese'",
+        "line": 260
+      },
+      {
+        "value": "'sintesepokemon'",
+        "line": 261
+      },
+      {
+        "value": "'pksintese'",
+        "line": 262
+      },
+      {
+        "value": "'fusao'",
+        "line": 263
+      },
+      {
+        "value": "'fuse'",
+        "line": 264
+      },
+      {
+        "value": "'batalhar'",
+        "line": 268
+      },
+      {
+        "value": "'battle'",
+        "line": 269
+      },
+      {
+        "value": "'desafiar'",
+        "line": 270
+      },
+      {
+        "value": "'pvp'",
+        "line": 271
+      },
+      {
+        "value": "'aceitar'",
+        "line": 274
+      },
+      {
+        "value": "'accept'",
+        "line": 275
+      },
+      {
+        "value": "'atacar'",
+        "line": 278
+      },
+      {
+        "value": "'attack'",
+        "line": 279
+      },
+      {
+        "value": "'trocar'",
+        "line": 282
+      },
+      {
+        "value": "'trade'",
+        "line": 283
+      },
+      {
+        "value": "'pktrocar'",
+        "line": 284
+      },
+      {
+        "value": "'switch'",
+        "line": 285
+      },
+      {
+        "value": "'pkswitch'",
+        "line": 286
+      },
+      {
+        "value": "'doar'",
+        "line": 298
+      },
+      {
+        "value": "'pkdoar'",
+        "line": 299
+      },
+      {
+        "value": "'doarcoins'",
+        "line": 300
+      },
+      {
+        "value": "'run'",
+        "line": 303
+      },
+      {
+        "value": "'fugir'",
+        "line": 304
+      },
+      {
+        "value": "'ginasio'",
+        "line": 308
+      },
+      {
+        "value": "'gym'",
+        "line": 309
+      },
+      {
+        "value": "'badges'",
+        "line": 312
+      },
+      {
+        "value": "'raid'",
+        "line": 316
+      },
+      {
+        "value": "'pkraid'",
+        "line": 317
+      },
+      {
+        "value": "'joinraid'",
+        "line": 320
+      },
+      {
+        "value": "'pkjoinraid'",
+        "line": 321
+      },
+      {
+        "value": "'raidataque'",
+        "line": 324
+      },
+      {
+        "value": "'pkraidataque'",
+        "line": 325
+      },
+      {
+        "value": "'npc'",
+        "line": 329
+      },
+      {
+        "value": "'pknpc'",
+        "line": 330
+      },
+      {
+        "value": "'npcpk'",
+        "line": 331
+      },
+      {
+        "value": "'pknpcepico'",
+        "line": 332
+      },
+      {
+        "value": "'pknpclendario'",
+        "line": 333
+      },
+      {
+        "value": "'batalhanpc'",
+        "line": 334
+      },
+      {
+        "value": "'npcbattle'",
+        "line": 335
+      },
+      {
+        "value": "'evoluir'",
+        "line": 339
+      },
+      {
+        "value": "'evolve'",
+        "line": 340
+      },
+      {
+        "value": "'pkevoluir'",
+        "line": 341
+      },
+      {
+        "value": "'pkevolve'",
+        "line": 342
+      },
+      {
+        "value": "'daily'",
+        "line": 346
+      },
+      {
+        "value": "'diario'",
+        "line": 347
+      },
+      {
+        "value": "'shop'",
+        "line": 350
+      },
+      {
+        "value": "'loja'",
+        "line": 351
+      },
+      {
+        "value": "'comprar'",
+        "line": 354
+      },
+      {
+        "value": "'buy'",
+        "line": 355
+      },
+      {
+        "value": "'pkcomprar'",
+        "line": 356
+      },
+      {
+        "value": "'pkbuy'",
+        "line": 357
+      },
+      {
+        "value": "'inventario'",
+        "line": 360
+      },
+      {
+        "value": "'inv'",
+        "line": 361
+      },
+      {
+        "value": "'lootbox'",
+        "line": 364
+      },
+      {
+        "value": "'mercado'",
+        "line": 368
+      },
+      {
+        "value": "'market'",
+        "line": 369
+      },
+      {
+        "value": "'vender'",
+        "line": 372
+      },
+      {
+        "value": "'sell'",
+        "line": 373
+      },
+      {
+        "value": "'pkvender'",
+        "line": 374
+      },
+      {
+        "value": "'pksell'",
+        "line": 375
+      },
+      {
+        "value": "'comprarpm'",
+        "line": 378
+      },
+      {
+        "value": "'buypm'",
+        "line": 379
+      },
+      {
+        "value": "'pkcomprarpm'",
+        "line": 380
+      },
+      {
+        "value": "'pkbuypm'",
+        "line": 381
+      },
+      {
+        "value": "'lance'",
+        "line": 384
+      },
+      {
+        "value": "'bid'",
+        "line": 385
+      },
+      {
+        "value": "'pklance'",
+        "line": 386
+      },
+      {
+        "value": "'pkbid'",
+        "line": 387
+      },
+      {
+        "value": "'cancelar'",
+        "line": 390
+      },
+      {
+        "value": "'cancel'",
+        "line": 391
+      },
+      {
+        "value": "'pkcancelar'",
+        "line": 392
+      },
+      {
+        "value": "'pkcancel'",
+        "line": 393
+      },
+      {
+        "value": "'clan'",
+        "line": 397
+      },
+      {
+        "value": "'conquistas'",
+        "line": 401
+      },
+      {
+        "value": "'achievements'",
+        "line": 402
+      },
+      {
+        "value": "'missoes'",
+        "line": 405
+      },
+      {
+        "value": "'quests'",
+        "line": 406
+      },
+      {
+        "value": "'ranking'",
+        "line": 410
+      },
+      {
+        "value": "'top'",
+        "line": 411
+      },
+      {
+        "value": "'rankglobal'",
+        "line": 414
+      },
+      {
+        "value": "'topglobal'",
+        "line": 415
+      },
+      {
+        "value": "'pkrankglobal'",
+        "line": 416
+      },
+      {
+        "value": "'pktopglobal'",
+        "line": 417
+      },
+      {
+        "value": "'modopoke'",
+        "line": 420
+      },
+      {
+        "value": "'pokeon'",
+        "line": 421
+      },
+      {
+        "value": "'pokeoff'",
+        "line": 422
+      },
+      {
+        "value": "'pksafari'",
+        "line": 425
+      },
+      {
+        "value": "'biomasafari'",
+        "line": 426
+      },
+      {
+        "value": "'setsafari'",
+        "line": 427
+      },
+      {
+        "value": "'ranked'",
+        "line": 430
+      },
+      {
+        "value": "'ranqueado'",
+        "line": 431
+      },
+      {
+        "value": "'titulo'",
+        "line": 434
+      },
+      {
+        "value": "'titulos'",
+        "line": 435
+      },
+      {
+        "value": "'title'",
+        "line": 436
+      },
+      {
+        "value": "'bioma'",
+        "line": 439
+      },
+      {
+        "value": "'biome'",
+        "line": 440
+      },
+      {
+        "value": "'pokedono'",
+        "line": 443
+      },
+      {
+        "value": "'menucampeonato'",
+        "line": 446
+      },
+      {
+        "value": "'campeonato'",
+        "line": 447
+      },
+      {
+        "value": "'pkcampeonato'",
+        "line": 448
+      },
+      {
+        "value": "'spawnpoke'",
+        "line": 451
+      },
+      {
+        "value": "'spawnpokegp'",
+        "line": 452
+      },
+      {
+        "value": "'spawngp'",
+        "line": 453
+      },
+      {
+        "value": "'spawngrupo'",
+        "line": 454
+      },
+      {
+        "value": "'transmissao'",
+        "line": 457
+      },
+      {
+        "value": "'broadcast'",
+        "line": 458
+      },
+      {
+        "value": "'bcpoke'",
+        "line": 459
+      },
+      {
+        "value": "'avisopoke'",
+        "line": 460
+      },
+      {
+        "value": "'pkgrupos'",
+        "line": 461
+      },
+      {
+        "value": "'gruposon'",
+        "line": 462
+      },
+      {
+        "value": "'listagrupos'",
+        "line": 463
+      },
+      {
+        "value": "'adicionarfundo'",
+        "line": 464
+      },
+      {
+        "value": "'addfundo'",
+        "line": 465
+      },
+      {
+        "value": "'adicionafundo'",
+        "line": 466
+      },
+      {
+        "value": "'pkadicionarfundo'",
+        "line": 467
+      },
+      {
+        "value": "'adicionarborda'",
+        "line": 468
+      },
+      {
+        "value": "'addborda'",
+        "line": 469
+      },
+      {
+        "value": "'adicionaborda'",
+        "line": 470
+      },
+      {
+        "value": "'pkadicionarborda'",
+        "line": 471
+      },
+      {
+        "value": "'tempospawn'",
+        "line": 472
+      },
+      {
+        "value": "'settempospawn'",
+        "line": 473
+      },
+      {
+        "value": "'spawntempo'",
+        "line": 474
+      },
+      {
+        "value": "'setspawntempo'",
+        "line": 475
+      },
+      {
+        "value": "'daritem'",
+        "line": 478
+      },
+      {
+        "value": "'enviaritem'",
+        "line": 479
+      },
+      {
+        "value": "'doaritem'",
+        "line": 480
+      },
+      {
+        "value": "'darball'",
+        "line": 481
+      },
+      {
+        "value": "'enviarball'",
+        "line": 482
+      },
+      {
+        "value": "'darpokemon'",
+        "line": 485
+      },
+      {
+        "value": "'enviarpokemon'",
+        "line": 486
+      },
+      {
+        "value": "'doarpokemon'",
+        "line": 487
+      },
+      {
+        "value": "'givepokemon'",
+        "line": 488
+      },
+      {
+        "value": "'sendpokemon'",
+        "line": 489
+      },
+      {
+        "value": "'darcoins'",
+        "line": 492
+      },
+      {
+        "value": "'enviarcoins'",
+        "line": 493
+      },
+      {
+        "value": "'doarcoins'",
+        "line": 494
+      },
+      {
+        "value": "'darxp'",
+        "line": 497
+      },
+      {
+        "value": "'enviarxp'",
+        "line": 498
+      },
+      {
+        "value": "'doarxp'",
+        "line": 499
+      },
+      {
+        "value": "'setraidcooldown'",
+        "line": 502
+      },
+      {
+        "value": "'raidcooldown'",
+        "line": 503
+      },
+      {
+        "value": "'cooldownraid'",
+        "line": 504
+      },
+      {
+        "value": "'setraidcootdown'",
+        "line": 505
+      },
+      {
+        "value": "'setraidcd'",
+        "line": 506
+      },
+      {
+        "value": "'raidcd'",
+        "line": 507
+      },
+      {
+        "value": "'curajoy'",
+        "line": 510
+      },
+      {
+        "value": "'pkcurajoy'",
+        "line": 511
+      },
+      {
+        "value": "'setcurajoy'",
+        "line": 512
+      },
+      {
+        "value": "'curacd'",
+        "line": 513
+      },
+      {
+        "value": "'setcuracd'",
+        "line": 514
+      },
+      {
+        "value": "'sethealcooldown'",
+        "line": 515
+      },
+      {
+        "value": "'healcooldown'",
+        "line": 516
+      },
+      {
+        "value": "'curacooldown'",
+        "line": 517
+      },
+      {
+        "value": "'setcuracooldown'",
+        "line": 518
+      },
+      {
+        "value": "'joycooldown'",
+        "line": 519
+      },
+      {
+        "value": "'setjoycooldown'",
+        "line": 520
+      },
+      {
+        "value": "'tempojoy'",
+        "line": 521
+      },
+      {
+        "value": "'pkvencedor1'",
+        "line": 524
+      },
+      {
+        "value": "'pkvencedor2'",
+        "line": 525
+      },
+      {
+        "value": "'pkvencedor3'",
+        "line": 526
+      },
+      {
+        "value": "'vencedor1'",
+        "line": 527
+      },
+      {
+        "value": "'vencedor2'",
+        "line": 528
+      },
+      {
+        "value": "'vencedor3'",
+        "line": 529
+      },
+      {
+        "value": "'backup'",
+        "line": 532
+      },
+      {
+        "value": "'pkbackup'",
+        "line": 533
+      },
+      {
+        "value": "'backupdb'",
+        "line": 534
+      },
+      {
+        "value": "'pktutorial'",
+        "line": 538
+      },
+      {
+        "value": "'tutorialpoke'",
+        "line": 539
+      },
+      {
+        "value": "'poketutorial'",
+        "line": 540
+      },
+      {
+        "value": "'tutorial'",
+        "line": 541
+      },
+      {
+        "value": "'pkhelp'",
+        "line": 544
+      },
+      {
+        "value": "'pkajuda'",
+        "line": 545
+      },
+      {
+        "value": "'menupoke'",
+        "line": 546
+      },
+      {
+        "value": "'menupokemon'",
+        "line": 547
+      },
+      {
+        "value": "'menupk'",
+        "line": 548
+      },
+      {
+        "value": "'pkmenu'",
+        "line": 549
+      },
+      {
+        "value": "'pokemenu'",
+        "line": 550
+      },
+      {
+        "value": "'pokemonmenu'",
+        "line": 551
+      },
+      {
+        "value": "default",
+        "line": 554
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/pokemon/commands/handler.js",
+    "line": 3206,
+    "selector": "type",
+    "cases": [
+      {
+        "value": "'capturas'",
+        "line": 3207
+      },
+      {
+        "value": "'batalhas'",
+        "line": 3208
+      },
+      {
+        "value": "'shinies'",
+        "line": 3209
+      },
+      {
+        "value": "'coins'",
+        "line": 3210
+      },
+      {
+        "value": "'pvp'",
+        "line": 3211
+      },
+      {
+        "value": "default",
+        "line": 3212
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/pokemon/commands/pokedono.js",
+    "line": 182,
+    "selector": "subCmd",
+    "cases": [
+      {
+        "value": "'menucampeonato'",
+        "line": 183
+      },
+      {
+        "value": "'campeonato'",
+        "line": 184
+      },
+      {
+        "value": "'setgrupoficial'",
+        "line": 250
+      },
+      {
+        "value": "'setgrupo'",
+        "line": 251
+      },
+      {
+        "value": "'linkgrupo'",
+        "line": 252
+      },
+      {
+        "value": "'grupoficial'",
+        "line": 253
+      },
+      {
+        "value": "'stats'",
+        "line": 276
+      },
+      {
+        "value": "'estatisticas'",
+        "line": 277
+      },
+      {
+        "value": "'darcoins'",
+        "line": 299
+      },
+      {
+        "value": "'enviarcoins'",
+        "line": 300
+      },
+      {
+        "value": "'doarcoins'",
+        "line": 301
+      },
+      {
+        "value": "'darxp'",
+        "line": 328
+      },
+      {
+        "value": "'enviarxp'",
+        "line": 329
+      },
+      {
+        "value": "'doarxp'",
+        "line": 330
+      },
+      {
+        "value": "'daritem'",
+        "line": 360
+      },
+      {
+        "value": "'enviaritem'",
+        "line": 361
+      },
+      {
+        "value": "'doaritem'",
+        "line": 362
+      },
+      {
+        "value": "'darball'",
+        "line": 363
+      },
+      {
+        "value": "'enviarball'",
+        "line": 364
+      },
+      {
+        "value": "'darpokemon'",
+        "line": 399
+      },
+      {
+        "value": "'enviarpokemon'",
+        "line": 400
+      },
+      {
+        "value": "'doarpokemon'",
+        "line": 401
+      },
+      {
+        "value": "'givepokemon'",
+        "line": 402
+      },
+      {
+        "value": "'sendpokemon'",
+        "line": 403
+      },
+      {
+        "value": "'darcosmetico'",
+        "line": 457
+      },
+      {
+        "value": "'doarcosmetico'",
+        "line": 458
+      },
+      {
+        "value": "'darfundo'",
+        "line": 459
+      },
+      {
+        "value": "'doarfundo'",
+        "line": 460
+      },
+      {
+        "value": "'darborda'",
+        "line": 461
+      },
+      {
+        "value": "'doarborda'",
+        "line": 462
+      },
+      {
+        "value": "'doar'",
+        "line": 463
+      },
+      {
+        "value": "'adicionarfundo'",
+        "line": 511
+      },
+      {
+        "value": "'addfundo'",
+        "line": 512
+      },
+      {
+        "value": "'adicionafundo'",
+        "line": 513
+      },
+      {
+        "value": "'adicionarborda'",
+        "line": 518
+      },
+      {
+        "value": "'addborda'",
+        "line": 519
+      },
+      {
+        "value": "'adicionaborda'",
+        "line": 520
+      },
+      {
+        "value": "'tempospawn'",
+        "line": 525
+      },
+      {
+        "value": "'settempospawn'",
+        "line": 526
+      },
+      {
+        "value": "'spawntempo'",
+        "line": 527
+      },
+      {
+        "value": "'setspawntempo'",
+        "line": 528
+      },
+      {
+        "value": "'pegarpokemon'",
+        "line": 578
+      },
+      {
+        "value": "'pegar'",
+        "line": 579
+      },
+      {
+        "value": "'getpokemon'",
+        "line": 580
+      },
+      {
+        "value": "'resetranked'",
+        "line": 626
+      },
+      {
+        "value": "'bantrainer'",
+        "line": 635
+      },
+      {
+        "value": "'banir'",
+        "line": 636
+      },
+      {
+        "value": "'unbantrainer'",
+        "line": 650
+      },
+      {
+        "value": "'desbanir'",
+        "line": 651
+      },
+      {
+        "value": "'megaraid'",
+        "line": 664
+      },
+      {
+        "value": "'spawnmegaraid'",
+        "line": 665
+      },
+      {
+        "value": "'megaraidspawn'",
+        "line": 666
+      },
+      {
+        "value": "'criarmegaraid'",
+        "line": 667
+      },
+      {
+        "value": "'spawnforcar'",
+        "line": 698
+      },
+      {
+        "value": "'setbioma'",
+        "line": 703
+      },
+      {
+        "value": "'spawnpoke'",
+        "line": 737
+      },
+      {
+        "value": "'spawnpokegp'",
+        "line": 738
+      },
+      {
+        "value": "'spawngp'",
+        "line": 739
+      },
+      {
+        "value": "'spawnpokegroup'",
+        "line": 740
+      },
+      {
+        "value": "'spawngrupo'",
+        "line": 741
+      },
+      {
+        "value": "'grupos'",
+        "line": 849
+      },
+      {
+        "value": "'gruposon'",
+        "line": 850
+      },
+      {
+        "value": "'listagrupos'",
+        "line": 851
+      },
+      {
+        "value": "'pkgrupos'",
+        "line": 852
+      },
+      {
+        "value": "'transmissao'",
+        "line": 891
+      },
+      {
+        "value": "'broadcast'",
+        "line": 892
+      },
+      {
+        "value": "'avisopoke'",
+        "line": 893
+      },
+      {
+        "value": "'bcpoke'",
+        "line": 894
+      },
+      {
+        "value": "'resetall'",
+        "line": 944
+      },
+      {
+        "value": "'resetartudo'",
+        "line": 945
+      },
+      {
+        "value": "'resetarsistema'",
+        "line": 946
+      },
+      {
+        "value": "'topglobal'",
+        "line": 1001
+      },
+      {
+        "value": "'setpetxp'",
+        "line": 1016
+      },
+      {
+        "value": "'petxp'",
+        "line": 1017
+      },
+      {
+        "value": "'setpetdecay'",
+        "line": 1041
+      },
+      {
+        "value": "'petdecay'",
+        "line": 1042
+      },
+      {
+        "value": "'setraidcooldown'",
+        "line": 1067
+      },
+      {
+        "value": "'raidcooldown'",
+        "line": 1068
+      },
+      {
+        "value": "'cooldownraid'",
+        "line": 1069
+      },
+      {
+        "value": "'setraidcootdown'",
+        "line": 1070
+      },
+      {
+        "value": "'setraidcd'",
+        "line": 1071
+      },
+      {
+        "value": "'raidcd'",
+        "line": 1072
+      },
+      {
+        "value": "'setcurajoy'",
+        "line": 1097
+      },
+      {
+        "value": "'curajoy'",
+        "line": 1098
+      },
+      {
+        "value": "'tempojoy'",
+        "line": 1099
+      },
+      {
+        "value": "'joycooldown'",
+        "line": 1100
+      },
+      {
+        "value": "'curacd'",
+        "line": 1101
+      },
+      {
+        "value": "'setcuracd'",
+        "line": 1102
+      },
+      {
+        "value": "'sethealcooldown'",
+        "line": 1103
+      },
+      {
+        "value": "'healcooldown'",
+        "line": 1104
+      },
+      {
+        "value": "'curacooldown'",
+        "line": 1105
+      },
+      {
+        "value": "'setcuracooldown'",
+        "line": 1106
+      },
+      {
+        "value": "'setjoycooldown'",
+        "line": 1107
+      },
+      {
+        "value": "'pkvencedor1'",
+        "line": 1133
+      },
+      {
+        "value": "'vencedor1'",
+        "line": 1134
+      },
+      {
+        "value": "'pkvencedor2'",
+        "line": 1135
+      },
+      {
+        "value": "'vencedor2'",
+        "line": 1136
+      },
+      {
+        "value": "'pkvencedor3'",
+        "line": 1137
+      },
+      {
+        "value": "'vencedor3'",
+        "line": 1138
+      },
+      {
+        "value": "'setvencedor'",
+        "line": 1239
+      },
+      {
+        "value": "'setvencedores'",
+        "line": 1240
+      },
+      {
+        "value": "'safari'",
+        "line": 1284
+      },
+      {
+        "value": "'setsafari'",
+        "line": 1285
+      },
+      {
+        "value": "'biomasafari'",
+        "line": 1286
+      },
+      {
+        "value": "'help'",
+        "line": 1299
+      },
+      {
+        "value": "default",
+        "line": 1300
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/pokemon/economy/achievements.js",
+    "line": 128,
+    "selector": "eventType",
+    "cases": [
+      {
+        "value": "'catch'",
+        "line": 129
+      },
+      {
+        "value": "'battle_win'",
+        "line": 142
+      },
+      {
+        "value": "'gym'",
+        "line": 148
+      },
+      {
+        "value": "'champion'",
+        "line": 154
+      },
+      {
+        "value": "'economy'",
+        "line": 158
+      },
+      {
+        "value": "'trade'",
+        "line": 165
+      },
+      {
+        "value": "'clan'",
+        "line": 169
+      },
+      {
+        "value": "'raid'",
+        "line": 173
+      },
+      {
+        "value": "'daily'",
+        "line": 177
+      },
+      {
+        "value": "'evolution'",
+        "line": 182
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/tinderT.js",
+    "line": 220,
+    "selector": "campo",
+    "cases": [
+      {
+        "value": "'nome'",
+        "line": 221
+      },
+      {
+        "value": "'idade'",
+        "line": 225
+      },
+      {
+        "value": "'cidade'",
+        "line": 230
+      },
+      {
+        "value": "'bio'",
+        "line": 234
+      },
+      {
+        "value": "'status'",
+        "line": 238
+      },
+      {
+        "value": "default",
+        "line": 242
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/utils/achievements.js",
+    "line": 381,
+    "selector": "stat",
+    "cases": [
+      {
+        "value": "'messages'",
+        "line": 382
+      },
+      {
+        "value": "'commands'",
+        "line": 401
+      },
+      {
+        "value": "'gamesWon'",
+        "line": 430
+      },
+      {
+        "value": "'connect4Wins'",
+        "line": 449
+      },
+      {
+        "value": "'unoWins'",
+        "line": 456
+      },
+      {
+        "value": "'giftsSent'",
+        "line": 463
+      },
+      {
+        "value": "'positiveRep'",
+        "line": 474
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/utils/calculator.js",
+    "line": 291,
+    "selector": "node.operator",
+    "cases": [
+      {
+        "value": "'+'",
+        "line": 292
+      },
+      {
+        "value": "'-'",
+        "line": 293
+      },
+      {
+        "value": "'*'",
+        "line": 294
+      },
+      {
+        "value": "'/'",
+        "line": 295
+      },
+      {
+        "value": "'%'",
+        "line": 298
+      },
+      {
+        "value": "'^'",
+        "line": 299
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/utils/helpers.js",
+    "line": 1062,
+    "selector": "directive",
+    "cases": [
+      {
+        "value": "'admin'",
+        "line": 1063
+      },
+      {
+        "value": "'owner'",
+        "line": 1066
+      },
+      {
+        "value": "'group'",
+        "line": 1069
+      },
+      {
+        "value": "'private'",
+        "line": 1072
+      },
+      {
+        "value": "'both'",
+        "line": 1075
+      },
+      {
+        "value": "'param'",
+        "line": 1078
+      },
+      {
+        "value": "'placeholder'",
+        "line": 1146
+      },
+      {
+        "value": "default",
+        "line": 1157
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/utils/helpers.js",
+    "line": 1268,
+    "selector": "t",
+    "cases": [
+      {
+        "value": "'int'",
+        "line": 1269
+      },
+      {
+        "value": "'float'",
+        "line": 1276
+      },
+      {
+        "value": "'number'",
+        "line": 1277
+      },
+      {
+        "value": "'boolean'",
+        "line": 1284
+      },
+      {
+        "value": "'regex'",
+        "line": 1291
+      },
+      {
+        "value": "'enum'",
+        "line": 1299
+      },
+      {
+        "value": "default",
+        "line": 1305
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/utils/rentalExpirationManager.js",
+    "line": 273,
+    "selector": "type",
+    "cases": [
+      {
+        "value": "'warning'",
+        "line": 274
+      },
+      {
+        "value": "'final'",
+        "line": 281
+      },
+      {
+        "value": "'expired'",
+        "line": 287
+      },
+      {
+        "value": "default",
+        "line": 293
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/funcs/utils/uno.js",
+    "line": 315,
+    "selector": "card.special",
+    "cases": [
+      {
+        "value": "'reverse'",
+        "line": 316
+      },
+      {
+        "value": "'skip'",
+        "line": 322
+      },
+      {
+        "value": "'draw2'",
+        "line": 327
+      },
+      {
+        "value": "'wild'",
+        "line": 332
+      },
+      {
+        "value": "'wild4'",
+        "line": 337
+      },
+      {
+        "value": "default",
+        "line": 343
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/utils/database.js",
+    "line": 2568,
+    "selector": "responseData.type",
+    "cases": [
+      {
+        "value": "'text'",
+        "line": 2569
+      },
+      {
+        "value": "'image'",
+        "line": 2573
+      },
+      {
+        "value": "'video'",
+        "line": 2584
+      },
+      {
+        "value": "'audio'",
+        "line": 2595
+      },
+      {
+        "value": "'sticker'",
+        "line": 2605
+      },
+      {
+        "value": "default",
+        "line": 2613
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/utils/database.js",
+    "line": 3042,
+    "selector": "unit",
+    "cases": [
+      {
+        "value": "'s'",
+        "line": 3043
+      },
+      {
+        "value": "'m'",
+        "line": 3044
+      },
+      {
+        "value": "'h'",
+        "line": 3045
+      },
+      {
+        "value": "'d'",
+        "line": 3046
+      },
+      {
+        "value": "default",
+        "line": 3047
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/utils/helpers.js",
+    "line": 1049,
+    "selector": "directive",
+    "cases": [
+      {
+        "value": "'admin'",
+        "line": 1050
+      },
+      {
+        "value": "'owner'",
+        "line": 1053
+      },
+      {
+        "value": "'group'",
+        "line": 1056
+      },
+      {
+        "value": "'private'",
+        "line": 1059
+      },
+      {
+        "value": "'both'",
+        "line": 1062
+      },
+      {
+        "value": "'param'",
+        "line": 1065
+      },
+      {
+        "value": "'placeholder'",
+        "line": 1133
+      },
+      {
+        "value": "default",
+        "line": 1144
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/utils/helpers.js",
+    "line": 1255,
+    "selector": "t",
+    "cases": [
+      {
+        "value": "'int'",
+        "line": 1256
+      },
+      {
+        "value": "'float'",
+        "line": 1263
+      },
+      {
+        "value": "'number'",
+        "line": 1264
+      },
+      {
+        "value": "'boolean'",
+        "line": 1271
+      },
+      {
+        "value": "'regex'",
+        "line": 1278
+      },
+      {
+        "value": "'enum'",
+        "line": 1286
+      },
+      {
+        "value": "default",
+        "line": 1292
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/utils/mediaCompressor.js",
+    "line": 211,
+    "selector": "mediaType",
+    "cases": [
+      {
+        "value": "'image'",
+        "line": 212
+      },
+      {
+        "value": "'video'",
+        "line": 215
+      },
+      {
+        "value": "'audio'",
+        "line": 218
+      },
+      {
+        "value": "default",
+        "line": 221
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/utils/rentalExpirationManager.js",
+    "line": 260,
+    "selector": "type",
+    "cases": [
+      {
+        "value": "'warning'",
+        "line": 261
+      },
+      {
+        "value": "'final'",
+        "line": 268
+      },
+      {
+        "value": "'expired'",
+        "line": 274
+      },
+      {
+        "value": "default",
+        "line": 280
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/utils/userContextDB.js",
+    "line": 336,
+    "selector": "tipoNormalizado",
+    "cases": [
+      {
+        "value": "'gosto'",
+        "line": 337
+      },
+      {
+        "value": "'gostos'",
+        "line": 338
+      },
+      {
+        "value": "'nao_gosto'",
+        "line": 346
+      },
+      {
+        "value": "'não_gosto'",
+        "line": 347
+      },
+      {
+        "value": "'nao_gostos'",
+        "line": 348
+      },
+      {
+        "value": "'hobby'",
+        "line": 356
+      },
+      {
+        "value": "'hobbies'",
+        "line": 357
+      },
+      {
+        "value": "'assunto_favorito'",
+        "line": 365
+      },
+      {
+        "value": "'assuntos_favoritos'",
+        "line": 366
+      },
+      {
+        "value": "'nome'",
+        "line": 374
+      },
+      {
+        "value": "'apelido'",
+        "line": 381
+      },
+      {
+        "value": "'apelidos'",
+        "line": 382
+      },
+      {
+        "value": "'idade'",
+        "line": 390
+      },
+      {
+        "value": "'localizacao'",
+        "line": 391
+      },
+      {
+        "value": "'localização'",
+        "line": 392
+      },
+      {
+        "value": "'profissao'",
+        "line": 393
+      },
+      {
+        "value": "'profissão'",
+        "line": 394
+      },
+      {
+        "value": "'relacionamento'",
+        "line": 395
+      },
+      {
+        "value": "'nota_importante'",
+        "line": 405
+      },
+      {
+        "value": "'nota'",
+        "line": 406
+      },
+      {
+        "value": "'memoria_especial'",
+        "line": 415
+      },
+      {
+        "value": "'memória'",
+        "line": 416
+      },
+      {
+        "value": "default",
+        "line": 427
+      }
+    ]
+  },
+  {
+    "file": "start/dados/src/utils/userContextDB.js",
+    "line": 454,
+    "selector": "tipoNormalizado",
+    "cases": [
+      {
+        "value": "'gosto'",
+        "line": 455
+      },
+      {
+        "value": "'gostos'",
+        "line": 456
+      },
+      {
+        "value": "'nao_gosto'",
+        "line": 464
+      },
+      {
+        "value": "'não_gosto'",
+        "line": 465
+      },
+      {
+        "value": "'nao_gostos'",
+        "line": 466
+      },
+      {
+        "value": "'hobby'",
+        "line": 474
+      },
+      {
+        "value": "'hobbies'",
+        "line": 475
+      },
+      {
+        "value": "'assunto_favorito'",
+        "line": 483
+      },
+      {
+        "value": "'assuntos_favoritos'",
+        "line": 484
+      },
+      {
+        "value": "'apelido'",
+        "line": 492
+      },
+      {
+        "value": "'apelidos'",
+        "line": 493
+      },
+      {
+        "value": "'idade'",
+        "line": 501
+      },
+      {
+        "value": "'localizacao'",
+        "line": 502
+      },
+      {
+        "value": "'localização'",
+        "line": 503
+      },
+      {
+        "value": "'profissao'",
+        "line": 504
+      },
+      {
+        "value": "'profissão'",
+        "line": 505
+      },
+      {
+        "value": "'relacionamento'",
+        "line": 506
+      },
+      {
+        "value": "'nome'",
+        "line": 515
+      },
+      {
+        "value": "'nota_importante'",
+        "line": 522
+      },
+      {
+        "value": "'nota'",
+        "line": 523
+      },
+      {
+        "value": "'memoria_especial'",
+        "line": 531
+      },
+      {
+        "value": "'memória'",
+        "line": 532
+      },
+      {
+        "value": "default",
+        "line": 542
+      }
+    ]
+  }
+]

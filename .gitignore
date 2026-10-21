@@ -1,0 +1,38 @@
+# Dependencias e artefatos locais
+node_modules/
+start/node_modules/
+start/tmp/
+start/dados/logs/
+
+# Segredos e sessao do WhatsApp
+.env
+*.env
+!.env.example
+start/.env
+start/dados/database/qr-code/
+start/dados/src/config.json
+start/dados/src/client_secret*.json
+start/dados/src/token*.json
+start/dados/src/credentials*.json
+
+# Banco novo e dados operacionais nunca entram no Git
+start/dados/database/
+*.db
+*.db-shm
+*.db-wal
+
+# Midias pesadas restauradas automaticamente do Cloudflare R2
+start/dados/media/
+start/dados/midias/
+start/dadospokeapi/
+start/biomapokemon/*.png
+start/biomapokemon/*.jpg
+start/biomapokemon/*.jpeg
+start/biomapokemon/*.gif
+start/biomapokemon/*.webp
+
+# Arquivos do sistema/editor
+.DS_Store
+Thumbs.db
+.obsidian/
+.claude/

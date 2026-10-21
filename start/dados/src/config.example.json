@@ -1,0 +1,13 @@
+{
+  "debug": false,
+  "nomedono": "NOME_DO_DONO",
+  "numerodono": "5511999999999",
+  "nomebot": "Gameverse",
+  "prefixo": "!",
+  "lidowner": "",
+  "apikey": "",
+  "mercadopago_public_key": "",
+  "mercadopago_access_token": "",
+  "mercadopago_client_id": "",
+  "mercadopago_client_secret": ""
+}

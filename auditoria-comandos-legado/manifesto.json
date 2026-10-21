@@ -1,0 +1,620 @@
+{
+  "generatedAt": "2026-10-15T13:30:24.316Z",
+  "rootIndexSha256": "1ce82e54da322b8298e610be079feacf5e83f6db25a929f8f8e51f5954e73171",
+  "backupIndexMatches": true,
+  "sourceLines": 34367,
+  "mainCaseOccurrences": 1801,
+  "mainUniqueNames": 1790,
+  "mainBlocks": 617,
+  "pokemonBlocks": 68,
+  "ownerBlocks": 31,
+  "documentedBlocks": 716,
+  "linkedFunctions": 906,
+  "parsedFiles": 147,
+  "parseErrors": [],
+  "duplicateMainNames": [
+    "pix",
+    "quiz",
+    "inventario",
+    "slots",
+    "vender",
+    "equip",
+    "moeda",
+    "tutorial",
+    "topindicacao",
+    "rankindicacao",
+    "rankindicacoes"
+  ],
+  "structuralCoverage": "100% dos case do switch(command), preservando ocorrências duplicadas",
+  "semanticCoverage": "Não certificada: ligações dinâmicas e condições compostas exigem revisão; consulte chamadas-nao-resolvidas.json.",
+  "files": [
+    {
+      "file": "index.js",
+      "sha256": "1ce82e54da322b8298e610be079feacf5e83f6db25a929f8f8e51f5954e73171"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/alldl.js",
+      "sha256": "dcdff4b4297fcb84d98f31ae2dc93b75f917b132d120882abd1cb508733ba634"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/apkmod.js",
+      "sha256": "31e0a6ec56728a65a0f7338f18809414e01bcca5b28a1822d84888ebbc9231f1"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/bandcamp.js",
+      "sha256": "d049da52f55ba60be0135ac8ebbfeea8eb8c2af1739c890fa21c3b11dcf62417"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/dailymotion.js",
+      "sha256": "6b19ba93ef99c4fcd1f4d60256a4076888564540833f4a7514b9166311a23310"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/facebook.js",
+      "sha256": "d4fda5b7a293362f0763eaf81ba82ec6f21029154f52e0e905ff1943708b8c9c"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/filmes.js",
+      "sha256": "cea9b3fae647f8dd73e29f95570beef9f1ec0b708bd5b846c4e4dc3505dd42fa"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/igdl.js",
+      "sha256": "5a538e21d1fa4fe32c38409d18119804fe13527404b30ff5ac26156cb0b5eb36"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/lyrics.js",
+      "sha256": "c2c2abee6b70e54be72c7801abc4134b2d22cb9a2d24626a3b82b478c8528db6"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/mcplugins.js",
+      "sha256": "831a69b325d2a4781dfe9cf2eb6e75ff0f18626a599ad853a1a6d6ada5520b5c"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/pinterest.js",
+      "sha256": "4f99699eb6728f4f50db69e63dbd67d6ab12df5df2d9207dde1b992c0b22dbd8"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/reddit.js",
+      "sha256": "1e07d0016b36fff44422d930c7adea304c7919c0a5b8594443199f23ab6d9dbc"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/series.js",
+      "sha256": "b2c0ad022e0e3d0750363fe630ef2a38933d6e47d491b178d435fe5d69def433"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/soundcloud.js",
+      "sha256": "c8b5f7df8dc91f550c65a82ac35c2aaca59116b4c19e7ef8a9029c97f09adc60"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/spotify.js",
+      "sha256": "6b459230cdef26cf963e983c54a56e4c29107eefb14ec16816d46dcb87159d6e"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/streamable.js",
+      "sha256": "988d06ad136a221e3fb53f5237658825452b0e0f9d8559fa5620a1e728e81b80"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/tiktok.js",
+      "sha256": "00534aebec315f5499cb7cb96dbf79764b3290ce3de791dab3256e2cd8131bf3"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/twitch.js",
+      "sha256": "827d7296f158479d714eba438312781b4fe534c4128b323c49ad8dcad83c627c"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/vimeo.js",
+      "sha256": "1643e0e6aa2b13dbce17d720b45022a7fc2cfd983d57f751f025ced27368e0be"
+    },
+    {
+      "file": "start/dados/src/funcs/downloads/youtube.js",
+      "sha256": "03bacd27105537afac5c62c3486d9c9ee75faec38ae3a6b0e9c13a9a4abca074"
+    },
+    {
+      "file": "start/dados/src/funcs/exports.js",
+      "sha256": "d8c0f51b03dfcad2973e9d7542a6b545b7da08af39f0250c2e667f8e5075ac81"
+    },
+    {
+      "file": "start/dados/src/funcs/mlbb.js",
+      "sha256": "9ba6590e330a2e218b939c8a1efff152ae11d23b3056b7bd594ef25d7b1db620"
+    },
+    {
+      "file": "start/dados/src/funcs/mlbb_draft.js",
+      "sha256": "6f24a836fc36a79b797aa81fe2d3998977f05654bc850f6dba0b2e4d2e0d61f1"
+    },
+    {
+      "file": "start/dados/src/funcs/mlbb_scraper.js",
+      "sha256": "ec0cefa60aa25fde78165fa82ebb60514c2b7e0bc5d9a72ca41aec05fd65d1b2"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/battle/battle.js",
+      "sha256": "18fdb04d45427c18bb0c106c6a693e25f30552497c024bcb8e003012d3ef4954"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/battle/gym.js",
+      "sha256": "83e18781496a9d22f4c18a64cccc0943b6362e064574be687bbc9f0074a26ea3"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/battle/npc.js",
+      "sha256": "19e399bead0f832e25554683dba04e6101b095b7298a88f98e9bbca63987be29"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/battle/raid.js",
+      "sha256": "40ed9c9d68c271327d8a1795e9bd9fd9804fe6580f287ceb85ad7153e4bd0440"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/canvas/pokemonCard.js",
+      "sha256": "d7a238bb3c85aaf2bfece58bbac1a6c8a8960cea54e32a535558e1a1285c4522"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/canvas/synthesisCard.js",
+      "sha256": "332adb10e910bedfbacaf0ad8e60443eb158f32e6999ff332ce036a10798292e"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/commands/handler.js",
+      "sha256": "bed274033220a704130e61aaf199658b302e602ac55e46e904c78e6b6e2acc47"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/commands/pokedono.js",
+      "sha256": "401da26073e7f31865b0456f31712cd31467255c76f155f2f1942c1bb4a9dc35"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/backup.js",
+      "sha256": "5ff90fe72e546b5e69678148229ae4bbbae4395ef28fdb0826482b891a67fd23"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/capture.js",
+      "sha256": "7f497037fd95592cafb2592e0ca87f9c3a262ca3248240ec0b9c37e4ff451b1a"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/cosmetics.js",
+      "sha256": "f7ed8ba8b6339ac94d32e3f127e5a437ab467aad1ed43a78b4d8e871e8f86bde"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/database.js",
+      "sha256": "b0422beb4193c2930f5347736766993076317c14b8d394446ee11f0500e19c92"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/elo.js",
+      "sha256": "df6e0d37c2829316c019e31731b75cf5dcce88964db67442104619b509288747"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/evolution.js",
+      "sha256": "df13f059c7b8b6ee83f9e77491e9503e5a69edbfadb4c737aeadc10030a0222f"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/farm.js",
+      "sha256": "8b35a63c04bb21f3ae5d8df198363cfdb962938ba1dafe2a3337ca0d01ed2d15"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/logger.js",
+      "sha256": "ac8f2d23b944a424d2c008a66fffb4cc9bf3e3f411c6a9c5ed0d7569f02f9612"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/pet.js",
+      "sha256": "13b42846845f843f7c08334c03d2b2c0cb0faf944b6d1ca4589eac20504368d7"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/pokeapi.js",
+      "sha256": "f2423cfc79d37e2657533d79967821343e2945becada821cffbbeb0a0605aae0"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/spawn.js",
+      "sha256": "2a46253a9aefa7df5069d45379379b6989d369ca8532e91bf0128cfded9c76e5"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/synthesis.js",
+      "sha256": "1712bbe635bb1da7a17c0e00acd8b90c38c3c2d6988a8548d878c76ace34921c"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/titles.js",
+      "sha256": "1ec4b937b473f869a02dfbce101b7cc4d19eaecf57960ba8b27f04a728bf71dc"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/core/trainer.js",
+      "sha256": "26cfc5ebd80a667aa423f66ede8410511c4a30ddd537f7163c1be38c3b77769c"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/economy/achievements.js",
+      "sha256": "b935153042f057d346282507fc60e9b9bd6a26c12ab6fdad0af1c57ea296c589"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/economy/market.js",
+      "sha256": "03518fc5a88fe95645dd92b91bc07f325e54afff61dd932f758dbc030f77e6c3"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/economy/shop.js",
+      "sha256": "4f7d026e9702ad0d0d06a3f79e7b0c8555698b84b6169097c52b144d101fab8c"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/index.js",
+      "sha256": "39a11c9bd234904e3475eafe47a2254951d294eaa0781e2416cf643d77fa5674"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/patch_index.js",
+      "sha256": "94b7219803a8f2ce68043aef831a82e5127e2eea96c326da5827fdf7275868de"
+    },
+    {
+      "file": "start/dados/src/funcs/pokemon/social/clan.js",
+      "sha256": "f857fbca9ecb136601f44dc924f041e87559de79bd99ab7b87abeab7ce1b2c1c"
+    },
+    {
+      "file": "start/dados/src/funcs/private/antipalavra.js",
+      "sha256": "883c492c484daba97677feca2ffd883947aada3c6edd013703f654adef5a4e45"
+    },
+    {
+      "file": "start/dados/src/funcs/private/antitoxic.js",
+      "sha256": "1bf43b91701d5f5a65c7c93df92300a214aec3b3d5baf545df57f4ca0414605c"
+    },
+    {
+      "file": "start/dados/src/funcs/private/astra.js",
+      "sha256": "39dadf1aa530c063b84681c85165cfde7d9a8916696a669eb6fc20ea9899c0ee"
+    },
+    {
+      "file": "start/dados/src/funcs/private/banner.js",
+      "sha256": "4a1d849c803c3c2211bb0f30951be130c80a4fb65cdfbc5908b327cd09b75941"
+    },
+    {
+      "file": "start/dados/src/funcs/private/ia.js",
+      "sha256": "5e3f19fae904d7f500e6ea0dbcfddf52c6fe2dae5213a297eddbbed466075a6e"
+    },
+    {
+      "file": "start/dados/src/funcs/private/iaExpanded.js",
+      "sha256": "2255c33c2565d57325a424651d6cea22ab170c9a81b2c23a95eaf865eaceb261"
+    },
+    {
+      "file": "start/dados/src/funcs/private/temuScammer.js",
+      "sha256": "d166c655c6a3820bc9ac4e189e87821039c297428b1a53b053e2d4f61e1e7c4d"
+    },
+    {
+      "file": "start/dados/src/funcs/superflix.js",
+      "sha256": "e2e0c5350bd567c26ea4b357f90a43c72627de069fbe4a48243d1c6d45fb9c87"
+    },
+    {
+      "file": "start/dados/src/funcs/tinderT.js",
+      "sha256": "bef649b25f9a84b63db47ade35dc4dd4f928e52fabf7eaa9f24f38c49a810965"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/achievements.js",
+      "sha256": "610878f3b01ed1485a5b03d47b1b0318e1b02df3232c40bd54002978e52e392a"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/aluguelManager.js",
+      "sha256": "99798ae0b568ec6c3a80a7d82f8c56078c5f0113ab643e8feffc6c760ee0134a"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/apiKeyNotifier.js",
+      "sha256": "fc3e80c1d667612770258c7f74f8572e3b0b39204989802d9c5f58a5450d858b"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/audioEdit.js",
+      "sha256": "30022c5dc09a55c73baf458d957afb375d8640c843f6d675a36ad74824353bd8"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/calculator.js",
+      "sha256": "dbd3dd579a14c55b20afa87f4eb9678b13f126fa6dc50af2202df7419485f348"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/cmdlimit.js",
+      "sha256": "41c5f4b6369ad9bb1cdc150fa1cf59524a386280e06567817aa7c43828b98b97"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/commandStats.js",
+      "sha256": "12964db024bff37472b259f5705c35455e9d74bc6629e9563054d7adc2c029e5"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/connect4.js",
+      "sha256": "efa98c2f0e01ee973ee4e79a30b857b0cf953890219678e0007bbda6fdf1103f"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/edgeTTS.js",
+      "sha256": "0b7b7c7d7501b7b9b01cbce303266c0754779382facf36bd6010be329f2fd8be"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/elevenlabs.js",
+      "sha256": "5541bca629265381e1a1238e1e748682001d794384613644751f59a53842df6d"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/emojimix.js",
+      "sha256": "92751bcc90f93aee478183e769599aae21f79e6ca58aab32a0c6dd1cabb6e48f"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/freefire.js",
+      "sha256": "ad4fd90410d0863e6edddf5fce7a18d7de21f98fed8f4899cbc44f3e295aafbd"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/gdrive.js",
+      "sha256": "46a8224b57012ab58fe634f1f094a4d2a69d6c6b40ba51fd6505470314127b9d"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/gerarnick.js",
+      "sha256": "c2389e9f2ea449530bf3e25b66d8e5923d4778020e50cdd040e6a87dee2d7e51"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/gifts.js",
+      "sha256": "3d7c19738cbf2661c0ea56917e56a19999c990853ca72f3cf33751dcbe5b536b"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/helpers.js",
+      "sha256": "0ab22283625b8eb778da0c4511b4c38b5b5177fab203192d6dc28bb7045b4bf5"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/imagetools.js",
+      "sha256": "7fc4499cca5a99d63c98a07ca64c00f618c24d6da8ece17619f4a3a9a4b8a7d2"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/kokoroTTS.js",
+      "sha256": "0ba73a58d1bd6bce55b969af9a816b535713804b6415857c46ac1d4e86932d4a"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/kokoroWorker.js",
+      "sha256": "c522b53e3c3d68b0fee3d08560439768a53768161dc8cf4c5ad0f70e89d9ad11"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/mediafire.js",
+      "sha256": "c22d30c604544d0c759b20bcf19f2fe3966d46594254b3edde98680bd26e2981"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/memoria.js",
+      "sha256": "af6b892343b533736dfe59d257cf4253d593767bcb16c5791406b156950ba7fd"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/notes.js",
+      "sha256": "0ce64fe6aef62b5192420736aa6136efbf7592aa631b2d64abbb14d452c5f5e8"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/qrcode.js",
+      "sha256": "507db2f9cbd0fdb529b9d091ff07838c083157c7a6b1674182579ff143300c3b"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/relationships.js",
+      "sha256": "d27ab9b2815de9f0f95b17a39a60e3481c1e360720f414bdd313f632553feb57"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/rentalExpirationManager.js",
+      "sha256": "afb3397540e1708ed7145c58d758a54b7f987ada49b52360d9d75c7c10760fa8"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/reputation.js",
+      "sha256": "9037f2ece285f4063d56d8fe59fc236278c64a239d20d5b9267d28e34babb40a"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/search.js",
+      "sha256": "243b610c9a4b6b25ad9c091dc41a0ef7dfc4275c7fbcc4503250420bb30e4566"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/sticker.js",
+      "sha256": "e4c62753e0873d90f5fb57a32c8a475ecfe86af00ea5896360f2faadcdfbb849"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/tictactoe.js",
+      "sha256": "82fa8a75151c00144bad4759d03b8f40230952083633700eeb87509df14ec93a"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/transmissao.js",
+      "sha256": "beb8ed84762fcb3660d6adb47a9bc5c823c684039070c3c9a54a9c984c16c7b6"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/twitter.js",
+      "sha256": "027288b90d8e2509b6b129826e9d676777985686e798a954d53545164f9326b3"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/uno.js",
+      "sha256": "9c55d2cafb2e4ea45f762b9b7be584ceb96130d9b7b82cda6aa9761536a51ba0"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/update-verify.js",
+      "sha256": "7752c4f735194748495b31db59d9625f72e594f542f8629a9cca052ce9f663af"
+    },
+    {
+      "file": "start/dados/src/funcs/utils/upload.js",
+      "sha256": "8f5e35d06d5b4e887f1b98cc1e1e9c068d0d76573740e64270310d0041a11199"
+    },
+    {
+      "file": "start/dados/src/utils/aluguelManager.js",
+      "sha256": "4dcec332f8bbaffd49f19ac06d42c267cf4c09c22ae843f4a866348e4c50daa0"
+    },
+    {
+      "file": "start/dados/src/utils/autoRestarter.js",
+      "sha256": "d15144f1718a4e96355369515df28f09f54c8f0f4db5b3e51c676b4c11416baa"
+    },
+    {
+      "file": "start/dados/src/utils/botMessageTracker.js",
+      "sha256": "c3aedbf95f2775eee86d7ad6a8ac7acfd91e7cd73a85300bda17abe696041a92"
+    },
+    {
+      "file": "start/dados/src/utils/captchaIndex.js",
+      "sha256": "441f439a28433c7b02470249663291d36e19336e196adb29de336969e47df128"
+    },
+    {
+      "file": "start/dados/src/utils/database.js",
+      "sha256": "33366a01717c5823780551d65c1f3eb15267b66c1a2d78bc928b0aeb587aba28"
+    },
+    {
+      "file": "start/dados/src/utils/equipment.js",
+      "sha256": "ef3021d507a9427cc82d4700dcac5c8aa56fc417d2e0c274db96b2c5e84502d6"
+    },
+    {
+      "file": "start/dados/src/utils/helpers.js",
+      "sha256": "a63bcba78eea5dc7d5a0d44ad57174c430a5e00f84014e99e8dd110aadcaa7b2"
+    },
+    {
+      "file": "start/dados/src/utils/httpClient.js",
+      "sha256": "461221a0e81a0c4caea57e7c444dadfd65102a21c1e83a334a6fe340ca1a6985"
+    },
+    {
+      "file": "start/dados/src/utils/mediaCleaner.js",
+      "sha256": "21b9d218771988690e43f4f9d5ed315e3dcd29b9fd6cfe9b113bded1dbe3e639"
+    },
+    {
+      "file": "start/dados/src/utils/mediaCompressor.js",
+      "sha256": "aa26b6ddec160ce4c710853cc33adfc3caf7921fe50308e4315c332a50accbf6"
+    },
+    {
+      "file": "start/dados/src/utils/mercadopago.js",
+      "sha256": "78cf343809676dd730f9c73eb32b6b8f767004047abf7b6ba9a522b68d90617e"
+    },
+    {
+      "file": "start/dados/src/utils/optimizations.js",
+      "sha256": "2e6e7dec187609480e04ada52c98da497931dac9721339cdf5196bba67d8c959"
+    },
+    {
+      "file": "start/dados/src/utils/optimizedCache.js",
+      "sha256": "4d34c48a2073cfdc0a8ee5b07d8f603caaf91868d9dde9456d31e47632e9d56b"
+    },
+    {
+      "file": "start/dados/src/utils/paths.js",
+      "sha256": "26d300da87ff44033aaf9821ffed10f7eeccbf78341f35d32f791e8d25225fb1"
+    },
+    {
+      "file": "start/dados/src/utils/performanceOptimizer.js",
+      "sha256": "dbc727a14cbcd82e9284a013bd33924485da28a87ae34784ea793419eff36311"
+    },
+    {
+      "file": "start/dados/src/utils/pingHelper.js",
+      "sha256": "6d3c8351c4848e679d5d79df6a1792f238049701de47c0ff33a1194f42a19e4e"
+    },
+    {
+      "file": "start/dados/src/utils/pixManager.js",
+      "sha256": "15ac05eeaaeb33524a257216e5bfb835acf848ede5b586289ae1bdb4a9eaba31"
+    },
+    {
+      "file": "start/dados/src/utils/pollHelper.js",
+      "sha256": "a3ad62810ae6127ff746deae75c8da8d9d8dd7d2b61861623fcfc6233ad7134d"
+    },
+    {
+      "file": "start/dados/src/utils/quizGameManager.js",
+      "sha256": "dae7cc65c5331e62a7749b405f7a5297454c54c60521707d5b02126443c8668e"
+    },
+    {
+      "file": "start/dados/src/utils/quizManager.js",
+      "sha256": "72ffb2d50405ffe0d09c8a5f7b3de800e3c5e84a677d5bf5f3dc3d27eb394c31"
+    },
+    {
+      "file": "start/dados/src/utils/referralManager.js",
+      "sha256": "563356a1f8ca26af2e2cabde09388c3c55a522870688ca23b81f6146b1baa40c"
+    },
+    {
+      "file": "start/dados/src/utils/rentalExpirationManager.js",
+      "sha256": "fa6280804cf03a6f1de57b608c30b7f1ed9f5609a1a3d57fe5526cc116c9ebc9"
+    },
+    {
+      "file": "start/dados/src/utils/subBotManager.js",
+      "sha256": "b147c11ecec9a0ae01be3625899349025df8d802dd4aa2bd3f16be95dabb9770"
+    },
+    {
+      "file": "start/dados/src/utils/systemMonitor.js",
+      "sha256": "63ba1bd13ada004e9a97bfc18c39fc4513c14e5684c085cde749cb82df1901a3"
+    },
+    {
+      "file": "start/dados/src/utils/tutorials.js",
+      "sha256": "70129b4716017b42364c7adbc812b7c59caa7c8f400a0e7fce7beac8989b63ea"
+    },
+    {
+      "file": "start/dados/src/utils/userContextDB.js",
+      "sha256": "7603030a214a260f0d4200060b2b8b3b8ddad8bca268dfd50d5a23d61529dea8"
+    },
+    {
+      "file": "start/dados/src/utils/vipCommandsManager.js",
+      "sha256": "fd158ffa4b49955c89708bf86251768f5cc5bf17fc36ff974b185d8e6c7d4451"
+    },
+    {
+      "file": "start/dados/src/menus/alteradores.js",
+      "sha256": "9ac69dc28f67eab65a3f8af785afc107bc83e347ac7929ed51f12bb44e5aeba0"
+    },
+    {
+      "file": "start/dados/src/menus/ferramentas.js",
+      "sha256": "32c86abc3fde814451d08a89faed408da16d9c737424195d53099d16e8e1f8bd"
+    },
+    {
+      "file": "start/dados/src/menus/index.js",
+      "sha256": "4ea5e55c5eb58acd148ef0d70cc0dfc25e1a92cef3c3773ef0b6e92e5e72bd41"
+    },
+    {
+      "file": "start/dados/src/menus/menu.js",
+      "sha256": "cacdefba48f3b6e9b2dd299fe369e7ec90b84d4dd512ed44e6d72273ff36d6fd"
+    },
+    {
+      "file": "start/dados/src/menus/menuadm.js",
+      "sha256": "0b1fe12fb55ac931e8edacce71e38421bca918219a3d7944c523e372bf5cf75a"
+    },
+    {
+      "file": "start/dados/src/menus/menubn.js",
+      "sha256": "84d01ab0db58c6c3aa740641195aa1e71395649688f101788c6c06ff77c6ef5f"
+    },
+    {
+      "file": "start/dados/src/menus/menubrawl.js",
+      "sha256": "2bf498fb82e3dbf1a29726b5c367cddd30867e83f62ff929fc7ddc5837601c33"
+    },
+    {
+      "file": "start/dados/src/menus/menubuscas.js",
+      "sha256": "17fdf4142209deb82284e2d222ac4c9814117999dc789d6b818fe6959d9c8887"
+    },
+    {
+      "file": "start/dados/src/menus/menuButtons.js",
+      "sha256": "dd300da8a4c451ed328d4bcff4c25af5c56b2be1ea0bc1862294d9394a3f310e"
+    },
+    {
+      "file": "start/dados/src/menus/menudono.js",
+      "sha256": "6bb498e98ba156944816c6dab4ecc8123df2bf88c700f5289a3643ddabd8e735"
+    },
+    {
+      "file": "start/dados/src/menus/menudown.js",
+      "sha256": "03c8a532d1a6ce48e9243114a89f6135a43df8224f3545cf1c1812fc58f3c5ee"
+    },
+    {
+      "file": "start/dados/src/menus/menuEntretenimento.js",
+      "sha256": "f0156024369b41fb162e9a30a0f3134511dfc8e18695fda44369693d7350cc63"
+    },
+    {
+      "file": "start/dados/src/menus/menufig.js",
+      "sha256": "435ff3f7c2999b2ed68f727f6a6717023ffe3cb54998c33fdc050bef2f7df377"
+    },
+    {
+      "file": "start/dados/src/menus/menugold.js",
+      "sha256": "3fb971d3b3c0b6d04f0ba286f62e435fed6d2211794e65dd4f4e344fed915eab"
+    },
+    {
+      "file": "start/dados/src/menus/menuia.js",
+      "sha256": "fb815f48228ebdd1bbaff78a6243d94eed61ef4eab1322bc04675047ea662d8a"
+    },
+    {
+      "file": "start/dados/src/menus/menumemb.js",
+      "sha256": "43fdd6f8f5e5faa41cc1c51fed62ffceb8b7ef8b941c278c3f706f52e2fa7b72"
+    },
+    {
+      "file": "start/dados/src/menus/menumlbb.js",
+      "sha256": "0fdf86a5925a4c5048101d978c4df1aac5b1f3e33f19aa650890b7f018b76810"
+    },
+    {
+      "file": "start/dados/src/menus/menuPokemon.js",
+      "sha256": "118ef67cf47b588adce2b8986230a6ba8769ce1ed6f83dc63daaadf574297dd8"
+    },
+    {
+      "file": "start/dados/src/menus/menuPrincipal.js",
+      "sha256": "bd1360aef552a38dd8328177326c06460beb858c52de93a15e50ac0717f85a02"
+    },
+    {
+      "file": "start/dados/src/menus/menuQuiz.js",
+      "sha256": "6b414cf8bb4ee4e778178807abb70b98d673334934acc8c29f232c1ffaf59ec9"
+    },
+    {
+      "file": "start/dados/src/menus/menuQuizDono.js",
+      "sha256": "13e2f2e985afe5a1d886af7af2d062c18e95a01a5998638883b0ede9cdbdac3a"
+    },
+    {
+      "file": "start/dados/src/menus/menurpg.js",
+      "sha256": "1e6538a44cf5f2e3655697a45a2ba59a669085397268a8dee65e05ca7bdc7b78"
+    },
+    {
+      "file": "start/dados/src/menus/menutinder.js",
+      "sha256": "ed7bda7f702cd4f414f85bcdfc825b310573a22cc792690461ad460654af29ae"
+    },
+    {
+      "file": "start/dados/src/menus/menuvip.js",
+      "sha256": "1651ca95c71186fab09b4fa8a479101a6c8a129183f2eb17d5bdab32647d9b58"
+    },
+    {
+      "file": "start/dados/src/menus/topcmd.js",
+      "sha256": "1bc4609e1ca45d030f0e0d35b811f7e3448e00669415b27d94fe39c144b13d5a"
+    }
+  ]
+}
