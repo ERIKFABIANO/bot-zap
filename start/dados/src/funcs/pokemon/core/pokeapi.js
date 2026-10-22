@@ -341,6 +341,84 @@ const SPECIAL_FORM_MAP = {
 
 const pokeMemoryCache = new Map();
 const speciesMemoryCache = new Map();
+let officialPokemonNameIndexPromise = null;
+
+function normalizePokemonLookupName(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[_\s]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '');
+}
+
+function levenshteinDistance(left, right) {
+  const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let row = 1; row <= left.length; row++) {
+    let diagonal = previous[0];
+    previous[0] = row;
+    for (let column = 1; column <= right.length; column++) {
+      const above = previous[column];
+      previous[column] = Math.min(
+        previous[column] + 1,
+        previous[column - 1] + 1,
+        diagonal + (left[row - 1] === right[column - 1] ? 0 : 1)
+      );
+      diagonal = above;
+    }
+  }
+  return previous[right.length];
+}
+
+/**
+ * A lista oficial é usada somente se a base local não estiver presente e a
+ * consulta exata falhar. Ela permite corrigir erros pequenos de digitação,
+ * sem transformar qualquer nome desconhecido em Pikachu.
+ */
+async function findOfficialPokemonName(query) {
+  const normalizedQuery = normalizePokemonLookupName(query);
+  if (!normalizedQuery || normalizedQuery.length < 3) return null;
+
+  if (!officialPokemonNameIndexPromise) {
+    officialPokemonNameIndexPromise = fetch('https://pokeapi.co/api/v2/pokemon?limit=2000', {
+      signal: AbortSignal.timeout(8000),
+      headers: { accept: 'application/json' }
+    })
+      .then(async response => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        return Array.isArray(payload.results) ? payload.results.map(entry => entry.name) : [];
+      })
+      .catch(error => {
+        console.warn(`[PokeAPI] Índice oficial indisponível: ${error.message}`);
+        officialPokemonNameIndexPromise = null;
+        return [];
+      });
+  }
+
+  const names = await officialPokemonNameIndexPromise;
+  let bestName = null;
+  let bestScore = -Infinity;
+
+  for (const name of names) {
+    const normalizedName = normalizePokemonLookupName(name);
+    if (normalizedName === normalizedQuery) return name;
+
+    const maxLength = Math.max(normalizedQuery.length, normalizedName.length);
+    let score = 1 - (levenshteinDistance(normalizedQuery, normalizedName) / maxLength);
+    if (normalizedName.startsWith(normalizedQuery) || normalizedQuery.startsWith(normalizedName)) score += 0.16;
+    else if (normalizedName.includes(normalizedQuery) || normalizedQuery.includes(normalizedName)) score += 0.08;
+
+    if (score > bestScore) {
+      bestName = name;
+      bestScore = score;
+    }
+  }
+
+  // Abaixo desse limite, sugerir/retornar um Pokémon seria um palpite ruim.
+  return bestScore >= 0.72 ? bestName : null;
+}
 
 /**
  * Última rede de segurança quando a cópia offline ainda não foi restaurada.
@@ -348,7 +426,7 @@ const speciesMemoryCache = new Map();
  * válido seja convertido silenciosamente no fallback histórico (Pikachu/25).
  */
 async function fetchOfficialPokemon(idOrName) {
-  const normalized = String(idOrName).toLowerCase().trim().replace(/\s+/g, '-');
+  const normalized = normalizePokemonLookupName(idOrName);
   if (!/^[a-z0-9-]+$/.test(normalized)) return null;
 
   try {
@@ -475,9 +553,32 @@ async function getPokemon(idOrName) {
     return officialResult;
   }
 
-  // 6. Fallback padrão se não encontrar
-  const id = !isNaN(numId) ? numId : 25;
-  const fallbackName = typeof idOrName === 'string' && isNaN(idOrName) ? cleanKey : `pokemon-${id}`;
+  // 6. Quando a busca exata falha, consulta o índice oficial por um nome
+  // parecido (ex.: "regigas" -> "regigigas") e só então carrega o registro.
+  if (isNaN(numId)) {
+    const matchedName = await findOfficialPokemonName(cleanKey);
+    if (matchedName) {
+      const matchedResult = await fetchOfficialPokemon(matchedName);
+      if (matchedResult) {
+        const resolvedResult = {
+          ...matchedResult,
+          isFuzzyMatch: true,
+          originalQuery: String(idOrName)
+        };
+        if (pokeMemoryCache.size > 2000) pokeMemoryCache.clear();
+        pokeMemoryCache.set(cleanKey, resolvedResult);
+        return resolvedResult;
+      }
+    }
+
+    // Não existe correspondência verificável: devolvemos null para o comando
+    // informar que não encontrou, em vez de mostrar um Pikachu com outro nome.
+    return null;
+  }
+
+  // 7. IDs numéricos desconhecidos preservam o fallback histórico de dados.
+  const id = numId;
+  const fallbackName = `pokemon-${id}`;
   const fallbackResult = {
     id,
     name: fallbackName,
