@@ -57,6 +57,7 @@ def main():
     required_files = (
         app / 'dados' / 'src' / 'index.js',
         app / 'dados' / 'src' / 'funcs' / 'pokemon' / 'core' / 'pokeapi.js',
+        app / 'dadospokeapi' / 'index.js',
     )
     if any(not file.exists() for file in required_files):
         print('Repairing incomplete Git release checkout...', flush=True)

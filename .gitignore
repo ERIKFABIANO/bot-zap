@@ -25,7 +25,9 @@ start/dados/database/
 # Midias pesadas restauradas automaticamente do Cloudflare R2
 start/dados/media/
 start/dados/midias/
-start/dadospokeapi/
+# O cliente é código do runtime; os 1+ GB de dados continuam no R2.
+start/dadospokeapi/*
+!start/dadospokeapi/index.js
 start/biomapokemon/*.png
 start/biomapokemon/*.jpg
 start/biomapokemon/*.jpeg
