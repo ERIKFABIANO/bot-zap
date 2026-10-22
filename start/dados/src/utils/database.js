@@ -914,6 +914,8 @@ const isSubdono = userId => {
   const userIdBase = userId.replace(/@s\.whatsapp\.net|@lid/g, '');
   
   return currentSubdonos.some(subdonoId => {
+    // Dados antigos podem conter valores vazios; eles não representam dono.
+    if (typeof subdonoId !== 'string' || !subdonoId) return false;
     const subdonoBase = subdonoId.replace(/@s\.whatsapp\.net|@lid/g, '');
     return subdonoId === userId || subdonoBase === userIdBase;
   });
