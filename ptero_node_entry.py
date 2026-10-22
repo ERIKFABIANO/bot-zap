@@ -20,6 +20,12 @@ def main():
         folder.mkdir(parents=True, exist_ok=True)
         folder.chmod(0o700)
 
+    # Pterodactyl runs this container as an unmapped numeric UID.  Git invokes
+    # SSH, which requires that UID to have a process-local identity; reuse the
+    # existing shim rather than changing system users or permissions.
+    import ptero_services
+    ptero_services.postgres_identity()
+
     key = HOME / '.gameverse-production' / 'deploy-key-fixed'
     if not key.exists():
         raise RuntimeError('Dedicated deploy key is missing')
@@ -27,7 +33,7 @@ def main():
     known_hosts = STATE / 'known_hosts'
     known_hosts.write_text(PIN)
     ssh = shutil.which('ssh') or str(HOME / '.gameverse-production/tools/usr/bin/ssh')
-    env = dict(os.environ)
+    env = ptero_services.PG_ENV or dict(os.environ)
     env['GIT_TERMINAL_PROMPT'] = '0'
     env['GIT_SSH_COMMAND'] = f'{ssh} -i {key} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile={known_hosts} -o HostKeyAlgorithms=ssh-ed25519'
 
