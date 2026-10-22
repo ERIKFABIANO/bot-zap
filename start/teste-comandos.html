@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gameverse — Testes de comandos</title>
+  <style>
+    body { background: #10131c; color: #e8ecf7; font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 32px; }
+    main { max-width: 880px; margin: auto; }
+    section { background: #1b2030; border: 1px solid #35405c; border-radius: 12px; margin: 16px 0; padding: 20px; }
+    code { background: #0c0f17; border-radius: 5px; color: #85d8ff; display: block; margin: 8px 0; padding: 9px 12px; }
+    .ok { color: #7ce39c; } .warn { color: #ffd46b; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🧪 Gameverse — roteiro de testes</h1>
+    <p>Atualizado: seleção manual e paginada da síntese Pokémon.</p>
+
+    <section>
+      <h2>🧬 Síntese com seleção manual</h2>
+      <p class="ok">Esperado: o comando abre a lista de excedentes elegíveis; nenhum Pokémon é consumido antes da confirmação.</p>
+      <code>!sintese</code>
+      <p>Escolha uma raridade. O menu deve mostrar somente duplicados não favoritados e fora do mercado, em páginas de 10.</p>
+      <ul>
+        <li>Marque exatamente 10 comuns, ou 5 de qualquer outra raridade.</li>
+        <li>Use <strong>⬅️/➡️ PÁG</strong>; a seleção marcada deve continuar visível.</li>
+        <li>Toque em um item marcado outra vez para removê-lo.</li>
+        <li>O botão <strong>✅ CONFIRMAR</strong> só deve aparecer com a quantidade exata.</li>
+      </ul>
+      <p class="warn">Teste de proteção: favorite um duplicado ou coloque-o no mercado. Ele não pode aparecer como opção para síntese.</p>
+      <code>!sintese comum escolher 1 -</code>
+      <code>!sintese comum confirmar ID1,ID2,ID3,ID4,ID5,ID6,ID7,ID8,ID9,ID10</code>
+    </section>
+  </main>
+</body>
+</html>
