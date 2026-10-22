@@ -311,6 +311,48 @@ function findUserBattle(userId, groupId = null, status = 'active') {
     .get(userId, userId, status) || null;
 }
 
+/** Retorna uma reserva viva sem alterar o líder salvo do treinador. */
+function getNextUsablePartyPokemon(userId, groupId, faintedPokemonId) {
+  return getParty(userId, groupId).find((pokemon) => (
+    String(pokemon.id) !== String(faintedPokemonId)
+    && Number(pokemon.current_hp) > 0
+  )) || null;
+}
+
+/**
+ * Mantém a batalha ativa após um desmaio quando ainda há reserva no time.
+ * O treinador que perdeu o Pokémon recebe o próximo turno.
+ */
+function autoSwitchFaintedPokemon(battle, parsedBattle, userId, isChallenger, battleLog = [], turnTimeMs = 5 * 60 * 1000) {
+  const activePokemon = isChallenger ? parsedBattle.challengerPokemon : parsedBattle.defenderPokemon;
+  const replacement = getNextUsablePartyPokemon(userId, battle.group_id, activePokemon.id);
+  if (!replacement) return null;
+
+  const db = getDB();
+  const trainer = getOrCreateTrainer(userId, battle.group_id);
+  const trainerName = trainer?.name || userId.split('@')[0];
+  const replacementName = formatPokemonName(replacement.species_name);
+  const switchMessage = `🔄 *TROCA AUTOMÁTICA!* *@${trainerName}* enviou *${replacementName}* para o campo!`;
+  // Persistir ambos os lados evita perder PP, HP ou status do golpe anterior.
+  const challengerPokemon = isChallenger ? replacement : parsedBattle.challengerPokemon;
+  const defenderPokemon = isChallenger ? parsedBattle.defenderPokemon : replacement;
+  const expiresAt = Date.now() + turnTimeMs;
+  const logs = [...parsedBattle.battleLog, ...battleLog, switchMessage];
+
+  db.prepare(`
+    UPDATE battles
+    SET challenger_pokemon = ?, defender_pokemon = ?, current_turn = ?, turn = turn + 1,
+        last_action = ?, expires_at = ?, battle_log = ?
+    WHERE id = ?
+  `).run(
+    JSON.stringify(challengerPokemon), JSON.stringify(defenderPokemon), userId,
+    Date.now(), expiresAt, JSON.stringify(logs), battle.id
+  );
+
+  const updatedBattle = db.prepare('SELECT * FROM battles WHERE id = ?').get(battle.id);
+  return { battle: parseBattle(updatedBattle), replacement, message: switchMessage };
+}
+
 /**
  * Aceita uma batalha PvP pendente
  */
@@ -416,6 +458,28 @@ async function executeAttack(userId, groupId, moveName) {
 
   if (statusResult.message) battleLog.push(statusResult.message);
 
+  // Queimadura/veneno podem derrubar o ativo antes do golpe.
+  if (Number(myPokemon.current_hp) <= 0) {
+    const isNpcBattle = battle.type === 'npc' || (typeof battle.defender_id === 'string' && battle.defender_id.startsWith('npc_'));
+    const replacement = autoSwitchFaintedPokemon(
+      battle, parsedBattle, userId, isChallenger, battleLog,
+      isNpcBattle ? 15 * 60 * 1000 : 5 * 60 * 1000
+    );
+    if (replacement) {
+      return {
+        success: true,
+        message: `${battleLog.join('\n\n')}\n\n${replacement.message}`,
+        nextTurn: userId,
+        battle: replacement.battle,
+        attackerPokemon: replacement.replacement,
+        defenderPokemon: opponentPokemon
+      };
+    }
+    const winnerId = isChallenger ? battle.defender_id : battle.challenger_id;
+    const endResult = await handleBattleEnd(battle, winnerId, !isChallenger, battleLog, null, opponentPokemon);
+    return { ...endResult, battleEnded: true, attackerPokemon: myPokemon, defenderPokemon: opponentPokemon };
+  }
+
   if (statusResult.skipTurn) {
     const isNpcBattle = battle.type === 'npc' || (typeof battle.defender_id === 'string' && battle.defender_id.startsWith('npc_'));
     if (isNpcBattle) {
@@ -425,6 +489,19 @@ async function executeAttack(userId, groupId, moveName) {
       }
 
       if (counterRes?.isPlayerFainted) {
+        const replacement = autoSwitchFaintedPokemon(
+          battle, parsedBattle, userId, true, battleLog, 15 * 60 * 1000
+        );
+        if (replacement) {
+          return {
+            success: true,
+            message: `${battleLog.join('\n\n')}\n\n${replacement.message}`,
+            nextTurn: userId,
+            battle: replacement.battle,
+            attackerPokemon: replacement.replacement,
+            defenderPokemon: opponentPokemon
+          };
+        }
         const npcEndRes = await finalizeNpcBattle(battle, battle.defender_id);
         return {
           success: true,
@@ -496,6 +573,19 @@ async function executeAttack(userId, groupId, moveName) {
       }
 
       if (counterRes?.isPlayerFainted) {
+        const replacement = autoSwitchFaintedPokemon(
+          battle, parsedBattle, userId, true, battleLog, 15 * 60 * 1000
+        );
+        if (replacement) {
+          return {
+            success: true,
+            message: `${battleLog.join('\n\n')}\n\n${replacement.message}`,
+            nextTurn: userId,
+            battle: replacement.battle,
+            attackerPokemon: replacement.replacement,
+            defenderPokemon: opponentPokemon
+          };
+        }
         const npcEndRes = await finalizeNpcBattle(battle, battle.defender_id);
         return {
           success: true,
@@ -610,6 +700,26 @@ async function executeAttack(userId, groupId, moveName) {
 
   // Verificar se o oponente foi derrotado
   if (newOpponentHp <= 0) {
+    const isNpcBattle = battle.type === 'npc' || (typeof battle.defender_id === 'string' && battle.defender_id.startsWith('npc_'));
+    // NPCs usam um único Pokémon; em PvP a luta termina apenas sem reservas.
+    if (!isNpcBattle) {
+      const faintedUserId = isChallenger ? battle.defender_id : battle.challenger_id;
+      const replacement = autoSwitchFaintedPokemon(
+        battle, parsedBattle, faintedUserId, !isChallenger, battleLog, 5 * 60 * 1000
+      );
+      if (replacement) {
+        return {
+          success: true,
+          message: `${battleLog.join('\n\n')}\n\n${replacement.message}`,
+          damage: damageResult.damage,
+          opponentHp: 0,
+          nextTurn: faintedUserId,
+          battle: replacement.battle,
+          attackerPokemon: myPokemon,
+          defenderPokemon: replacement.replacement
+        };
+      }
+    }
     const endResult = await handleBattleEnd(battle, userId, isChallenger, battleLog, damageResult, myPokemon);
     return {
       ...endResult,
@@ -630,7 +740,20 @@ async function executeAttack(userId, groupId, moveName) {
     }
 
     if (counterRes?.isPlayerFainted) {
-      // O jogador foi derrotado pelo contra-ataque do NPC
+      const replacement = autoSwitchFaintedPokemon(
+        battle, parsedBattle, userId, true, battleLog, 15 * 60 * 1000
+      );
+      if (replacement) {
+        return {
+          success: true,
+          message: `${battleLog.join('\n\n')}\n\n${replacement.message}`,
+          nextTurn: userId,
+          battle: replacement.battle,
+          attackerPokemon: replacement.replacement,
+          defenderPokemon: opponentPokemon
+        };
+      }
+      // O jogador não possui reserva viva.
       const npcEndRes = await finalizeNpcBattle(battle, battle.defender_id);
       return {
         success: true,
@@ -897,6 +1020,25 @@ async function switchPokemon(userId, groupId, slot) {
     const counterRes = await executeNpcAiCounterAttack(targetPokemon, opponentPokemon, parsedBattle.weather);
 
     if (counterRes?.isPlayerFainted) {
+      // A reserva recém-escolhida ainda não foi gravada no registro da
+      // batalha; use-a como ativa para permitir voltar ao Pokémon anterior.
+      const battleWithTargetActive = {
+        ...parsedBattle,
+        challengerPokemon: isChallenger ? targetPokemon : parsedBattle.challengerPokemon,
+        defenderPokemon: isChallenger ? parsedBattle.defenderPokemon : targetPokemon
+      };
+      const replacement = autoSwitchFaintedPokemon(
+        battle, battleWithTargetActive, userId, isChallenger,
+        [switchMsg, counterRes.message].filter(Boolean), 15 * 60 * 1000
+      );
+      if (replacement) {
+        return {
+          success: true,
+          message: `${switchMsg}\n\n${counterRes.message}\n\n${replacement.message}`,
+          battle: replacement.battle,
+          nextTurn: userId
+        };
+      }
       const npcEndRes = await finalizeNpcBattle(battle, battle.defender_id);
       return {
         success: true,
@@ -1152,6 +1294,18 @@ async function useBattleItem(userId, groupId, itemKey) {
     const counterRes = await executeNpcAiCounterAttack(myPokemon, opponentPokemon, parsedBattle.weather);
 
     if (counterRes?.isPlayerFainted) {
+      const replacement = autoSwitchFaintedPokemon(
+        battle, parsedBattle, userId, isChallenger,
+        [logMessage, counterRes.message].filter(Boolean), 15 * 60 * 1000
+      );
+      if (replacement) {
+        return {
+          success: true,
+          message: `${logMessage}\n\n${counterRes.message}\n\n${replacement.message}`,
+          nextTurn: userId,
+          battle: replacement.battle
+        };
+      }
       const npcEndRes = await finalizeNpcBattle(battle, battle.defender_id);
       return {
         success: true,

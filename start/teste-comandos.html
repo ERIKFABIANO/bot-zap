@@ -15,7 +15,7 @@
 <body>
   <main>
     <h1>🧪 Gameverse — roteiro de testes</h1>
-    <p>Atualizado: seleção manual da síntese e escala/recompensas da Mega Raid.</p>
+    <p>Atualizado: seleção manual da síntese, escala/recompensas da Mega Raid e Combate 2.0.</p>
 
     <section>
       <h2>🧬 Síntese com seleção manual</h2>
@@ -51,6 +51,20 @@
       <p>Confirme: o card e a legenda devem exibir <strong>#0486 Regigigas</strong>; a legenda deve registrar a correção da busca.</p>
       <code>!dex nome-que-nao-existe</code>
       <p class="warn">Esperado: resposta de Pokémon não encontrado, sem gerar imagem ou dados de outro Pokémon.</p>
+    </section>
+
+    <section>
+      <h2>⚔️ Combate 2.0 — troca automática</h2>
+      <p class="ok">Esperado: a luta não acaba no primeiro desmaio se o treinador ainda tiver outro Pokémon vivo no time.</p>
+      <p>Monte um time com pelo menos dois Pokémon vivos e inicie uma batalha NPC.</p>
+      <code>!pknpc epico</code>
+      <p>Deixe o Pokémon ativo desmaiar com o contra-ataque do NPC.</p>
+      <p>Confirme: o bot informa <strong>🔄 TROCA AUTOMÁTICA</strong>, envia a próxima reserva viva e mantém a batalha ativa no seu turno.</p>
+      <p>Durante o combate, valide a troca manual por posição ou nome:</p>
+      <code>!trocar 2</code>
+      <code>!trocar nome-do-pokemon</code>
+      <p class="warn">Pokémon desmaiado não pode ser escolhido. Em PvP, ao derrubar o ativo adversário, a reserva dele entra automaticamente; a vitória só é concedida quando não restar reserva viva.</p>
+      <p>Também teste <code>!usaritem potion</code>: se o NPC derrubar o ativo depois do item, o sistema deve buscar outra reserva antes de encerrar a luta.</p>
     </section>
   </main>
 </body>
