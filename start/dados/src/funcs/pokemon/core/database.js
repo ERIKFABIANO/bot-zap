@@ -286,6 +286,21 @@ function initDatabase() {
     );
     CREATE INDEX IF NOT EXISTS idx_market_active ON market_listings(status, created_at);
 
+    CREATE TABLE IF NOT EXISTS trade_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id TEXT NOT NULL,
+      proposer_id TEXT NOT NULL,
+      recipient_id TEXT NOT NULL,
+      proposer_pokemon_id INTEGER NOT NULL,
+      recipient_pokemon_id INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      expires_at INTEGER NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      accepted_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_trade_pending ON trade_sessions(status, recipient_id, expires_at);
+
     CREATE TABLE IF NOT EXISTS clans (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL UNIQUE,
@@ -511,6 +526,14 @@ function runMigrations() {
       item_data TEXT DEFAULT '{}',
       UNIQUE(trainer_id, item_id)
     )`,
+    `CREATE TABLE IF NOT EXISTS trade_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT NOT NULL,
+      proposer_id TEXT NOT NULL, recipient_id TEXT NOT NULL,
+      proposer_pokemon_id INTEGER NOT NULL, recipient_pokemon_id INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending', expires_at INTEGER NOT NULL,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, accepted_at INTEGER
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_trade_pending ON trade_sessions(status, recipient_id, expires_at)`,
     `ALTER TABLE trainers ADD COLUMN avatar_url TEXT`,
     `ALTER TABLE trainers ADD COLUMN last_heal INTEGER DEFAULT 0`,
     `ALTER TABLE trainers ADD COLUMN last_raid INTEGER DEFAULT 0`,

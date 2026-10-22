@@ -30,6 +30,7 @@ import { equipPet, unequipPet, giveWater, playWithPet, feedPet, formatPetStatus,
 import { getCosmeticRegistry, getCosmetic, getTrainerCosmetics, giveCosmetic, equipCosmetic, unequipCosmetic, getEquippedCosmetics } from '../core/cosmetics.js';
 import { getSurplusSummary, performSynthesis } from '../core/synthesis.js';
 import { generateSynthesisCard } from '../canvas/synthesisCard.js';
+import { createTradeProposal, acceptTrade, cancelTrade } from '../core/trade.js';
 
 // ═══════════════════════════════════════════════════
 // ANTI-ABUSO E RATE LIMITING
@@ -1868,13 +1869,41 @@ async function cmdBattle(sock, msg, userId, groupId, args, prefix = '!') {
 async function cmdTrade(sock, msg, userId, groupId, args, prefix = '!') {
   const mentioned = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
                     msg.message?.extendedTextMessage?.contextInfo?.participant;
+  const action = String(args[0] || '').toLowerCase();
+  const tradeId = Number(args.find(arg => /^\d+$/.test(arg)));
+
+  if (action === 'aceitar' || action === 'accept') {
+    if (!Number.isInteger(tradeId) || tradeId <= 0) {
+      return await reply(sock, msg, `❌ Informe o número da proposta. Exemplo: *${prefix}pk trocar aceitar 12*`);
+    }
+    const result = acceptTrade(tradeId, userId, groupId);
+    if (!result.success) return await reply(sock, msg, result.message);
+    const offeredName = formatPokemonName(result.proposerPokemon.species_name);
+    const requestedName = formatPokemonName(result.recipientPokemon.species_name);
+    return await reply(sock, msg,
+      `✅ *TROCA CONCLUÍDA!* 🤝\n\n` +
+      `@${result.trade.proposer_id.split('@')[0]} recebeu *${requestedName}* (ID: #${result.recipientPokemon.id}).\n` +
+      `@${result.trade.recipient_id.split('@')[0]} recebeu *${offeredName}* (ID: #${result.proposerPokemon.id}).\n\n` +
+      `📦 Os dois Pokémon foram enviados para a Box com segurança.`,
+      [result.trade.proposer_id, result.trade.recipient_id]
+    );
+  }
+
+  if (action === 'cancelar' || action === 'cancel') {
+    if (!Number.isInteger(tradeId) || tradeId <= 0) {
+      return await reply(sock, msg, `❌ Informe o número da proposta. Exemplo: *${prefix}pk trocar cancelar 12*`);
+    }
+    const result = cancelTrade(tradeId, userId, groupId);
+    return await reply(sock, msg, result.success ? `✅ Proposta de troca #${tradeId} cancelada.` : result.message);
+  }
 
   if (!mentioned) {
     const guideText = `🤝 *TROCAR POKÉMON COM OUTRO TREINADOR* 🤝\n\n` +
-      `Para propor uma troca de Pokémon com alguém no grupo, marque a pessoa!\n\n` +
-      `📌 *Exemplo:* *${prefix}trocar @usuário*\n` +
-      `📌 *Exemplo:* *${prefix}pktrocar @usuário*\n\n` +
-      `💡 *Mercado Global:* Você também pode anunciar Pokémon à venda usando *${prefix}vender [ID] [preço]* e comprar de outros treinadores!`;
+      `Para propor uma troca, marque a pessoa e informe os dois IDs:\n\n` +
+      `📌 *Exemplo:* *${prefix}pk trocar @usuário 123 456*\n` +
+      `• 123 = seu Pokémon\n• 456 = Pokémon do outro treinador\n\n` +
+      `A outra pessoa confirma com *${prefix}pk trocar aceitar [proposta]*.\n` +
+      `A proposta expira em 10 minutos e pode ser cancelada pelos participantes.`;
 
     const buttons = [
       { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏪 MERCADO POKÉMON', id: `${prefix}pk mercado` }) },
@@ -1889,20 +1918,26 @@ async function cmdTrade(sock, msg, userId, groupId, args, prefix = '!') {
     return await reply(sock, msg, '❌ Você não pode trocar com você mesmo!');
   }
 
-  const senderParty = getParty(userId, groupId);
-  const targetParty = getParty(mentioned, groupId);
+  const ids = args.filter(arg => /^\d+$/.test(arg)).map(Number);
+  if (ids.length < 2) {
+    return await reply(sock, msg,
+      `❌ Informe o ID do seu Pokémon e o ID de @${mentioned.split('@')[0]}.\n\n` +
+      `Exemplo: *${prefix}pk trocar @${mentioned.split('@')[0]} 123 456*`
+    );
+  }
 
-  if (senderParty.length === 0) return await reply(sock, msg, '❌ Seu time está vazio! Capture Pokémon para poder trocar.');
-  if (targetParty.length === 0) return await reply(sock, msg, `❌ O time de @${mentioned.split('@')[0]} está vazio!`);
+  const result = createTradeProposal(userId, mentioned, groupId, ids[0], ids[1]);
+  if (!result.success) return await reply(sock, msg, result.message);
 
-  const text = `🤝 *PROPOSTA DE TROCA DE POKÉMON!* 🤝\n\n` +
-    `Treinador @${userId.split('@')[0]} quer iniciar uma troca de Pokémon com @${mentioned.split('@')[0]}!\n\n` +
-    `👉 Toque no botão do *🏪 MERCADO GLOBAL* para ver anúncios ativos ou navegue pela sua box de trocas!`;
+  const text = `🤝 *PROPOSTA DE TROCA #${result.trade.id}* 🤝\n\n` +
+    `@${userId.split('@')[0]} oferece *${formatPokemonName(result.proposerPokemon.species_name)}* (ID: #${result.proposerPokemon.id})\n` +
+    `em troca de *${formatPokemonName(result.recipientPokemon.species_name)}* (ID: #${result.recipientPokemon.id}) de @${mentioned.split('@')[0]}.\n\n` +
+    `⏳ Válida por 10 minutos. Apenas @${mentioned.split('@')[0]} pode aceitar.`;
 
   const buttons = [
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏪 MERCADO GLOBAL', id: `${prefix}pk mercado` }) },
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📦 MINHA BOX', id: `${prefix}pk box` }) },
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚡ VER TIME', id: `${prefix}pk time` }) }
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '✅ ACEITAR TROCA', id: `${prefix}pk trocar aceitar ${result.trade.id}` }) },
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '❌ CANCELAR', id: `${prefix}pk trocar cancelar ${result.trade.id}` }) },
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📦 MINHA BOX', id: `${prefix}pk box` }) }
   ];
 
   return await sendInteractiveMessage(sock, msg.key.remoteJid, '🤝 SOLICITAÇÃO DE TROCA', text, 'Trocas entre Treinadores', buttons, msg);
