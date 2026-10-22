@@ -32,8 +32,9 @@ def main():
     key.chmod(0o600)
     known_hosts = STATE / 'known_hosts'
     known_hosts.write_text(PIN)
+    ssh = shutil.which('ssh') or str(HOME / '.gameverse-production' / 'tools/usr/bin/ssh')
     env['GIT_SSH_COMMAND'] = (
-        f'ssh -i {key} -o IdentitiesOnly=yes -o BatchMode=yes '
+        f'{ssh} -i {key} -o IdentitiesOnly=yes -o BatchMode=yes '
         f'-o StrictHostKeyChecking=yes -o UserKnownHostsFile={known_hosts} '
         '-o HostKeyAlgorithms=ssh-ed25519'
     )
