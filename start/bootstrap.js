@@ -9,8 +9,47 @@ console.log(`
 ================================================================
 `);
 
+function copyMissingFiles(sourceDir, destinationDir) {
+  for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
+    const source = path.join(sourceDir, entry.name);
+    const destination = path.join(destinationDir, entry.name);
+
+    if (entry.isDirectory()) {
+      fs.mkdirSync(destination, { recursive: true });
+      copyMissingFiles(source, destination);
+    } else if (entry.isFile() && !fs.existsSync(destination)) {
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.copyFileSync(source, destination);
+    }
+  }
+}
+
+function persistLegacyDatabase() {
+  const persistentDatabase = process.env.DATABASE_PATH;
+  const releaseDatabase = path.join(process.cwd(), 'dados', 'database');
+
+  if (!persistentDatabase || path.resolve(persistentDatabase) === path.resolve(releaseDatabase)) {
+    return;
+  }
+
+  fs.mkdirSync(persistentDatabase, { recursive: true });
+  if (fs.existsSync(releaseDatabase) && fs.lstatSync(releaseDatabase).isSymbolicLink()) {
+    return;
+  }
+
+  // Releases are disposable. Preserve preloaded defaults only when the
+  // persistent counterpart does not exist; never overwrite live bot data.
+  if (fs.existsSync(releaseDatabase)) {
+    copyMissingFiles(releaseDatabase, persistentDatabase);
+    fs.rmSync(releaseDatabase, { recursive: true, force: true });
+  }
+  fs.symlinkSync(persistentDatabase, releaseDatabase, 'dir');
+  console.log('✅ Banco legado redirecionado para o armazenamento persistente.');
+}
+
 async function main() {
   try {
+    persistLegacyDatabase();
     await syncR2Assets();
   } catch (error) {
     // Assets are restored from R2 opportunistically. A transient R2 failure
