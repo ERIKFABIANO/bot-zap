@@ -12,7 +12,7 @@ const aliases = [
   ['pkcurar', 'curar'], ['pkheal', 'heal'], ['centropokemon', 'centropokemon'], ['pkcentro', 'centropokemon'],
   ['pkbox', 'box'], ['equipar', 'equipar'], ['colocar', 'equipar'], ['pkequipar', 'equipar'], ['guardar', 'guardar'], ['remover', 'guardar'], ['pkguardar', 'guardar'], ['lider', 'lider'], ['lead', 'lider'], ['pklider', 'lider'], ['pokedex', 'pokedex'], ['dex', 'pokedex'], ['pkdex', 'pokedex'], ['pkinfo', 'pkinfo'],
   ['pkcatch', 'catch'], ['pkcapturar', 'capturar'], ['capturar', 'capturar'], ['catch', 'catch'], ['pkberry', 'berry'], ['berry', 'berry'], ['pkusar', 'usar'], ['pkusaritem', 'usaritem'],
-  ['pkbatalhar', 'batalhar'], ['pkbattle', 'battle'], ['batalhar', 'batalhar'], ['desafiar', 'batalhar'], ['pkaceitar', 'aceitar'], ['pkaccept', 'accept'], ['pkatacar', 'atacar'], ['pkattack', 'attack'], ['pktrocar', 'trocar'], ['pkswitch', 'switch'], ['pkdoar', 'doar'], ['pkrun', 'run'], ['pkfugir', 'fugir'],
+  ['pkbatalhar', 'batalhar'], ['pkbattle', 'battle'], ['batalhar', 'batalhar'], ['desafiar', 'batalhar'], ['pkaceitar', 'aceitar'], ['pkaccept', 'accept'], ['pkatacar', 'atacar'], ['pkattack', 'attack'], ['atacar', 'atacar'], ['attack', 'attack'], ['pktrocar', 'trocar'], ['pkswitch', 'switch'], ['trocar', 'trocar'], ['switch', 'switch'], ['usaritem', 'usaritem'], ['item', 'item'], ['pkdoar', 'doar'], ['pkrun', 'run'], ['pkfugir', 'fugir'], ['run', 'run'], ['fugir', 'fugir'],
   ['pkginasio', 'ginasio'], ['ginasio', 'ginasio'], ['pkgym', 'gym'], ['pkbadges', 'badges'], ['pkraid', 'raid'], ['joinraid', 'joinraid'], ['pkjoinraid', 'joinraid'], ['raidataque', 'raidataque'], ['pkraidataque', 'raidataque'],
   ['pknpc', 'pknpc'], ['pknpcepico', 'pknpcepico'], ['pknpclendario', 'pknpclendario'], ['npcpk', 'pknpc'], ['batalhanpc', 'pknpc'], ['npcbattle', 'pknpc'], ['npc', 'pknpc'], ['npcepico', 'pknpcepico'], ['npclendario', 'pknpclendario'],
   ['pkevoluir', 'evoluir'], ['pkevolve', 'evolve'], ['pkdaily', 'daily'], ['pkdiario', 'diario'], ['pkshop', 'shop'], ['pkloja', 'loja'], ['pkcomprar', 'comprar'], ['pkbuy', 'buy'], ['pkinventario', 'inventario'], ['pkinv', 'inv'], ['lootbox', 'lootbox'], ['pklootbox', 'lootbox'], ['pkmercado', 'mercado'], ['pkmarket', 'market'], ['pkvender', 'vender'], ['pksell', 'sell'],
@@ -29,7 +29,7 @@ export const POKEMON_COMMAND_ALIASES = new Map(aliases);
 const POKEMON_EXCLUSIVE_COMMANDS = new Set([
   'pokemon', 'pk', 'pkperfil', 'perfilpk', 'pktime', 'timepk', 'pkparty', 'pkcurar', 'pkheal', 'centropokemon', 'pkcentro', 'pkbox', 'pkequipar',
   'pkcolocar', 'pkguardar', 'pkremover', 'pklider', 'pklead', 'pokedex', 'dex', 'pkdex', 'pkinfo', 'pkcatch', 'pkcapturar', 'pkberry', 'pkusar', 'pkusaritem',
-  'pkbatalhar', 'pkbattle', 'pkaceitar', 'pkaccept', 'pkatacar', 'pkattack', 'pktrocar', 'pkswitch', 'pkdoar', 'pkrun', 'pkfugir', 'pkginasio', 'pkgym',
+  'pkbatalhar', 'pkbattle', 'pkaceitar', 'pkaccept', 'pkatacar', 'pkattack', 'atacar', 'attack', 'pktrocar', 'pkswitch', 'trocar', 'switch', 'pkusaritem', 'usaritem', 'item', 'pkdoar', 'pkrun', 'pkfugir', 'run', 'fugir', 'pkginasio', 'pkgym',
   'pkbadges', 'pkraid', 'pkjoinraid', 'pkraidataque', 'pkevoluir', 'pkevolve', 'pkdaily', 'pkdiario', 'pkshop', 'pkloja', 'pkcomprar', 'pkbuy', 'pkinventario',
   'pkinv', 'lootbox', 'pklootbox', 'pkmercado', 'pkmarket', 'pkvender', 'pksell', 'comprarpm', 'buypm', 'pkcomprarpm', 'pkbuypm', 'lance', 'bid', 'pklance',
   'pkbid', 'pkcancelar', 'pkcancel', 'pkclan', 'pkconquistas', 'pkachievements', 'pkmissoes', 'pkquests', 'pkranking', 'pktoptreinadores', 'pkrankglobal',

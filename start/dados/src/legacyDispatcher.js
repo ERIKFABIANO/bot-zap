@@ -1874,7 +1874,9 @@ async function GameverseBotExec(nazu, info, store, messagesCache, rentalExpirati
         try {
           const params = typeof nativeFlow.paramsJson === 'string' ? JSON.parse(nativeFlow.paramsJson) : nativeFlow.paramsJson;
           if (typeof params === 'string') return params.trim();
-          return params.id || params.command || params.selected_id || params.selected_row_id || params.row_id || params.reference_id || null;
+          return params.id || params.command || params.selected_id || params.selected_row_id || params.row_id ||
+            params.reference_id || params.selectedRowId || params.selectedButtonId ||
+            params.selected_row?.id || params.selectedRow?.id || params.response?.id || null;
         } catch (error) {
           if (typeof nativeFlow.paramsJson === 'string') {
             return nativeFlow.paramsJson.trim();
@@ -1930,7 +1932,7 @@ async function GameverseBotExec(nazu, info, store, messagesCache, rentalExpirati
              '';
     };
 
-    const body = getMessageText(info.message) || info?.text || '';
+    let body = getMessageText(info.message) || info?.text || '';
 
     let args = body.trim().split(/ +/).slice(1);
     let q = args.join(' ');
@@ -2211,6 +2213,20 @@ async function GameverseBotExec(nazu, info, store, messagesCache, rentalExpirati
       return removed;
     };
     const groupPrefix = groupData.customPrefix || prefixo;
+
+    // Alguns clientes WhatsApp respondem a uma lista Native Flow somente com o
+    // texto que apareceu na tela (ex.: "❄️ Ice Punch\nPP: 20/20"), omitindo o
+    // id da linha. Reconhecemos esse retorno específico como ataque para que a
+    // batalha não fique travada nesses aparelhos.
+    if (isButtonMessage && !body.trim().startsWith(groupPrefix)) {
+      const selectedMoveMatch = String(body)
+        .replace(/\r/g, '')
+        .match(/^\s*(?:[^\p{L}\p{N}]\s*)?(.+?)\s*(?:\n|\s)+PP\s*:\s*\d+\s*\/\s*\d+\s*$/iu);
+      if (selectedMoveMatch?.[1]) {
+        const selectedMove = selectedMoveMatch[1].replace(/^[^\p{L}\p{N}]+/u, '').trim();
+        body = `${groupPrefix}pk atacar ${selectedMove}`;
+      }
+    }
     var isCmd = body.trim().startsWith(groupPrefix);
     
     // Suporte para "! comando" (com espaço após o prefixo)

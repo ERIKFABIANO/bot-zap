@@ -753,56 +753,33 @@ async function generateBattleScreen(myPokemon, opponentPokemon, weather = 'none'
   const defenderSwitches = options.defenderSwitches ?? 0;
   const maxSwitches = options.maxSwitches ?? 2;
 
-  // Fundo de batalha: Usar arenacampeonato.png se for Modo Campeonato, senão arena.png
-  const bgFilename = isChampionship ? 'arenacampeonato.png' : 'arena.png';
-  const midiasBiomeDir = join(process.cwd(), 'dados', 'midias', 'pokemon', 'biomapokemon');
-  const arenaBgPath = join(midiasBiomeDir, bgFilename);
-  const altBgPath = join(__dirname, '../../../../../biomapokemon', bgFilename);
+  // Combate 2.0: a arena agora é desenhada no card. Assim ela não depende do
+  // arquivo legado arena.png e sempre acompanha o layout novo enviado pelo bot.
+  const palette = isChampionship
+    ? { edge: '#c084fc', accent: '#a855f7', glow: 'rgba(168, 85, 247, 0.30)', top: '#241138', bottom: '#0d1020' }
+    : { edge: '#4ade80', accent: '#f8d65d', glow: 'rgba(74, 222, 128, 0.20)', top: '#1e2536', bottom: '#101827' };
+  const arenaGradient = ctx.createLinearGradient(0, 0, width, height);
+  arenaGradient.addColorStop(0, palette.top);
+  arenaGradient.addColorStop(0.56, '#171c2b');
+  arenaGradient.addColorStop(1, palette.bottom);
+  ctx.fillStyle = arenaGradient;
+  ctx.fillRect(0, 0, width, height);
 
-  let arenaImg = null;
-  if (existsSync(arenaBgPath)) {
-    try { arenaImg = await loadImage(arenaBgPath); } catch (e) {}
-  }
-  if (!arenaImg && existsSync(altBgPath)) {
-    try { arenaImg = await loadImage(altBgPath); } catch (e) {}
-  }
+  const leftGlow = ctx.createRadialGradient(110, 300, 8, 110, 300, 210);
+  leftGlow.addColorStop(0, palette.glow);
+  leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = leftGlow;
+  ctx.fillRect(0, 0, width, height);
 
-  if (arenaImg) {
-    ctx.drawImage(arenaImg, 0, 0, width, height);
-  } else {
-    // Fallback gradiente
-    const gradient = ctx.createLinearGradient(0, 0, width, height);
-    if (isChampionship) {
-      gradient.addColorStop(0, '#190a28');
-      gradient.addColorStop(0.5, '#3b1259');
-      gradient.addColorStop(1, '#190a28');
-    } else if (weather === 'chuva') {
-      gradient.addColorStop(0, '#102040');
-      gradient.addColorStop(1, '#204060');
-    } else if (weather === 'sol') {
-      gradient.addColorStop(0, '#604010');
-      gradient.addColorStop(1, '#a08040');
-    } else {
-      gradient.addColorStop(0, '#1a3a1a');
-      gradient.addColorStop(0.5, '#2d4a2d');
-      gradient.addColorStop(1, '#1a3a1a');
-    }
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
-  }
+  const rightGlow = ctx.createRadialGradient(465, 155, 8, 465, 155, 180);
+  rightGlow.addColorStop(0, isMyTurn ? 'rgba(244, 114, 182, 0.10)' : palette.glow);
+  rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = rightGlow;
+  ctx.fillRect(0, 0, width, height);
 
-  // Se for Modo Campeonato, adicionar moldura roxa e brilho especial
-  if (isChampionship) {
-    ctx.save();
-    ctx.strokeStyle = '#A855F7';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, width - 8, height - 8);
-
-    ctx.strokeStyle = 'rgba(168, 85, 247, 0.4)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(8, 8, width - 16, height - 16);
-    ctx.restore();
-  }
+  drawRoundRectHelper(ctx, 7, 7, width - 14, height - 14, 16, null, palette.edge, 3);
+  drawRoundRectHelper(ctx, 17, 49, 270, 260, 16, 'rgba(9, 14, 27, 0.50)', 'rgba(142, 156, 184, 0.32)', 1);
+  drawRoundRectHelper(ctx, 313, 49, 270, 215, 16, 'rgba(9, 14, 27, 0.50)', 'rgba(142, 156, 184, 0.32)', 1);
 
   // Banner Superior: Nick VS Nick + Banner de Campeonato
   if (challengerName || defenderName || isChampionship) {
@@ -848,58 +825,27 @@ async function generateBattleScreen(myPokemon, opponentPokemon, weather = 'none'
     ctx.restore();
   }
 
-  // Plataformas abaixo dos pés do Pokémon (círculos/elipses)
-  if (isChampionship) {
-    // Plataforma oponente (topo direita) - Círculo pequeno e roxo
+  // Plataformas em camadas deixam os sprites legíveis sem reproduzir a arena legada.
+  const drawPlatform = (x, y, radiusX, radiusY, active) => {
     ctx.save();
-    ctx.fillStyle = 'rgba(126, 34, 206, 0.85)';
-    ctx.strokeStyle = '#C084FC';
-    ctx.lineWidth = 2;
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = '#A855F7';
+    ctx.shadowBlur = active ? 22 : 8;
+    ctx.shadowColor = active ? palette.accent : 'rgba(0, 0, 0, 0.7)';
+    ctx.fillStyle = active ? 'rgba(40, 54, 83, 0.92)' : 'rgba(26, 35, 55, 0.92)';
+    ctx.strokeStyle = active ? palette.accent : 'rgba(184, 196, 220, 0.45)';
+    ctx.lineWidth = active ? 2.5 : 1.5;
     ctx.beginPath();
-    ctx.ellipse(450, 215, 65, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
-
-    // Plataforma minha (baixo esquerda) - Círculo pequeno e roxo
-    ctx.save();
-    ctx.fillStyle = 'rgba(126, 34, 206, 0.85)';
-    ctx.strokeStyle = '#C084FC';
-    ctx.lineWidth = 2;
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = '#A855F7';
-    ctx.beginPath();
-    ctx.ellipse(150, 345, 80, 20, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  } else {
-    // Modo Normal (plataformas convencionais)
-    const platformColor = '#5a3a1a';
-    const highlightColor = '#FFD700';
-
-    ctx.fillStyle = platformColor;
-    if (!isMyTurn) {
-      ctx.shadowBlur = 20;
-      ctx.shadowColor = highlightColor;
-    }
-    ctx.beginPath();
-    ctx.ellipse(450, 200, 120, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
     ctx.shadowBlur = 0;
-
-    ctx.fillStyle = platformColor;
-    if (isMyTurn) {
-      ctx.shadowBlur = 20;
-      ctx.shadowColor = highlightColor;
-    }
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.beginPath();
-    ctx.ellipse(150, 320, 150, 40, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y - 5, radiusX * 0.70, radiusY * 0.38, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
-  }
+    ctx.restore();
+  };
+  drawPlatform(450, 200, 92, 24, !isMyTurn);
+  drawPlatform(150, 320, 112, 30, isMyTurn);
 
   // Sprites
   const mySprite = await loadImageSafe(getSpriteUrl(myPokemon.species_id, myPokemon.is_shiny));
