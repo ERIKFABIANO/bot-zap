@@ -22,7 +22,11 @@ comparado com a implementação atual e só então o próximo domínio é movido
 | --- | --- | --- |
 | Roteamento Pokémon | `start/dados/src/domains/pokemon/router.js` | Em uso pelo `index.js`; 184 aliases conferidos contra o mapa legado. |
 | Persistência JSON atômica | `start/dados/src/persistence/atomicJsonFile.js` | Em uso pelo `index.js`; mantém a mesma assinatura de escrita síncrona e assíncrona. |
-| Pokémon (regras) | `start/dados/src/funcs/pokemon/` | Já era modular; será reorganizado por camada, sem migrar regras ainda. |
+| Pokémon (regras) | `start/dados/src/funcs/pokemon/` | Modular por camadas: `core/`, `battle/`, `economy/`, `social/`, `canvas/` e `commands/`. |
+| Trocas Pokémon | `start/dados/src/funcs/pokemon/core/trade.js` | Sessões persistentes e confirmação transacional. |
+| PokéPet | `start/dados/src/funcs/pokemon/core/pet.js` | Estado, alimentação e XP isolados do handler. |
+| Síntese Pokémon | `start/dados/src/funcs/pokemon/core/synthesis.js` | Proteção de excedentes e consumo com compensação. |
+| Aluguel | `start/dados/src/utils/aluguelManager.js` + `rentalExpirationManager.js` | Módulo canônico em uso por `connect.js`; a cópia compatível em `funcs/utils/` ainda será removida quando todos os imports forem migrados. |
 | RPG/economia antiga | `start/dados/src/index.js` + `utils/database.js` | Próxima extração. |
 | Mídia/downloads | `start/dados/src/funcs/downloads/` e `funcs/utils/` | Próxima extração. |
 | Menus | `start/dados/src/menus/` | Já separado; será chamado por adaptadores de domínio. |
@@ -42,6 +46,13 @@ As primeiras fronteiras explícitas de domínio ficam em:
 - `domains/social/`
 - `domains/ai/`
 - `domains/media/`
+
+O MMORPG não depende mais de blocos de regra dentro do dispatcher: o handler
+atua como adaptador de comandos e os módulos de `funcs/pokemon/` concentram o
+estado, banco, batalha, economia, imagens e novas trocas. Já os domínios fora
+de Pokémon ainda têm trechos no `legacyDispatcher.js`; esse arquivo não deve
+ser apagado até que cada bloco tenha sido extraído e comparado em produção de
+teste.
 
 Esses módulos agregam as implementações existentes; a próxima etapa é mover os
 blocos correspondentes do dispatcher para handlers que recebam um contexto
