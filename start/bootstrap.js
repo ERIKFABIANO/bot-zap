@@ -10,7 +10,13 @@ console.log(`
 `);
 
 async function main() {
-  await syncR2Assets();
+  try {
+    await syncR2Assets();
+  } catch (error) {
+    // Assets are restored from R2 opportunistically. A transient R2 failure
+    // must never prevent the command gateway from coming online.
+    console.warn(`⚠️ Não foi possível sincronizar o R2 agora: ${error.message}`);
+  }
 
   const connectScript = path.join(process.cwd(), 'dados', 'src', 'connect.js');
   if (!fs.existsSync(connectScript)) {

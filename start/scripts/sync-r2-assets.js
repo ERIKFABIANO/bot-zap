@@ -32,17 +32,17 @@ function safeDestination(root, relativePath) {
   return destination;
 }
 
-async function downloadIfNeeded(client, bucket, key, destination, expectedSize) {
+async function downloadIfNeeded(client, bucket, key, destination, expectedSize, signal) {
   if (fs.existsSync(destination) && fs.statSync(destination).size === expectedSize) return false;
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   const temporary = `${destination}.download`;
-  const response = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-  await pipeline(response.Body, fs.createWriteStream(temporary));
+  const response = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: signal });
+  await pipeline(response.Body, fs.createWriteStream(temporary), { signal });
   fs.renameSync(temporary, destination);
   return true;
 }
 
-export async function syncR2Assets() {
+export async function syncR2Assets({ timeoutMs = 45_000 } = {}) {
   const configured = makeClient();
   if (!configured) {
     console.warn('⚠️ R2 nao configurado; mantendo somente os assets locais existentes.');
@@ -50,6 +50,8 @@ export async function syncR2Assets() {
   }
 
   const { client, bucket } = configured;
+  const abortController = new AbortController();
+  const timeout = setTimeout(() => abortController.abort(), timeoutMs);
   const repositoryRoot = path.resolve(process.cwd(), '..');
   let downloaded = 0;
   let continuationToken;
@@ -61,25 +63,36 @@ export async function syncR2Assets() {
         Bucket: bucket,
         Prefix: prefix,
         ContinuationToken: continuationToken,
-      }));
+      }), { abortSignal: abortController.signal });
       for (const object of page.Contents || []) {
         if (!object.Key || object.Size == null) continue;
         const relativePath = object.Key.slice(prefix.length);
         if (!relativePath) continue;
         const destination = safeDestination(repositoryRoot, relativePath);
-        if (await downloadIfNeeded(client, bucket, object.Key, destination, object.Size)) downloaded += 1;
+        if (await downloadIfNeeded(client, bucket, object.Key, destination, object.Size, abortController.signal)) downloaded += 1;
       }
       continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
     } while (continuationToken);
   }
 
-  console.log('☁️ Verificando midias do Gameverse no Cloudflare R2...');
-  await restorePrefix(MEDIA_PREFIX);
-  await restorePrefix(DATA_PREFIX);
+  try {
+    console.log('☁️ Verificando midias do Gameverse no Cloudflare R2...');
+    await restorePrefix(MEDIA_PREFIX);
+    await restorePrefix(DATA_PREFIX);
 
-  const pokeapiDestination = safeDestination(repositoryRoot, 'start/dadospokeapi/database/pokeapi.db');
-  const pokeapi = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: POKEAPI_KEY }));
-  if (await downloadIfNeeded(client, bucket, POKEAPI_KEY, pokeapiDestination, pokeapi.ContentLength)) downloaded += 1;
+    const pokeapiDestination = safeDestination(repositoryRoot, 'start/dadospokeapi/database/pokeapi.db');
+    const pokeapi = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: POKEAPI_KEY }), { abortSignal: abortController.signal });
+    if (await downloadIfNeeded(client, bucket, POKEAPI_KEY, pokeapiDestination, pokeapi.ContentLength, abortController.signal)) downloaded += 1;
 
-  console.log(`✅ Assets R2 verificados; ${downloaded} arquivo(s) restaurado(s).`);
+    console.log(`✅ Assets R2 verificados; ${downloaded} arquivo(s) restaurado(s).`);
+    return { complete: true, downloaded };
+  } catch (error) {
+    if (abortController.signal.aborted) {
+      console.warn(`⚠️ Sincronização R2 limitada a ${Math.round(timeoutMs / 1000)}s; o bot continuará e a mídia restante será buscada depois.`);
+      return { complete: false, downloaded };
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
