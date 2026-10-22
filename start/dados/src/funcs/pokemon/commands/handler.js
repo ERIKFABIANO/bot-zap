@@ -28,7 +28,7 @@ import menuPokemon from '../../../menus/menuPokemon.js';
 import { getOrCreateFarm, plantCrop, plantAllCrops, harvestCrops, harvestAll, harvestActivity, expandFarm, getPlotCost, formatFarmStatus, FARM_PRODUCTS, sellFarmProduct, sellAllFarmProducts } from '../core/farm.js';
 import { equipPet, unequipPet, giveWater, playWithPet, feedPet, formatPetStatus, updatePetState } from '../core/pet.js';
 import { getCosmeticRegistry, getCosmetic, getTrainerCosmetics, giveCosmetic, equipCosmetic, unequipCosmetic, getEquippedCosmetics } from '../core/cosmetics.js';
-import { getSurplusSummary, performSynthesis } from '../core/synthesis.js';
+import { SYNTHESIS_REQUIREMENTS, getSurplusPokemonByRarity, getSurplusSummary, performSynthesis } from '../core/synthesis.js';
 import { generateSynthesisCard } from '../canvas/synthesisCard.js';
 import { createTradeProposal, acceptTrade, cancelTrade } from '../core/trade.js';
 
@@ -5106,6 +5106,91 @@ async function cmdBackup(sock, msg, userId, groupId, args, prefix = '!', isOwner
   }
 }
 
+const SYNTHESIS_PICKER_PAGE_SIZE = 10;
+
+function parseSynthesisSelection(rawIds) {
+  if (!rawIds || rawIds === '-') return [];
+  return [...new Set(String(rawIds)
+    .split(',')
+    .map(id => Number.parseInt(id, 10))
+    .filter(Number.isInteger))];
+}
+
+async function sendSynthesisPicker(sock, msg, userId, rarity, page, selectedIds, prefix) {
+  const requiredCount = SYNTHESIS_REQUIREMENTS[rarity];
+  const eligible = getSurplusPokemonByRarity(userId, rarity);
+  const validIds = new Set(eligible.map(pokemon => pokemon.id));
+  const selected = selectedIds.filter(id => validIds.has(id)).slice(0, requiredCount);
+  const totalPages = Math.max(1, Math.ceil(eligible.length / SYNTHESIS_PICKER_PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pagePokemon = eligible.slice(
+    (safePage - 1) * SYNTHESIS_PICKER_PAGE_SIZE,
+    safePage * SYNTHESIS_PICKER_PAGE_SIZE
+  );
+  const selectionToken = selected.join(',') || '-';
+
+  let text = `🧬 *_\`SELECIONAR POKÉMON PARA SÍNTESE\`_* 🧬\n\n`;
+  text += `${RARITY_EMOJI[rarity] || '⚪'} *Raridade:* ${rarity.toUpperCase()}\n`;
+  text += `📌 *Seleção:* ${selected.length}/${requiredCount}\n`;
+  text += `📦 *Elegíveis:* ${eligible.length} excedente(s) · Página ${safePage}/${totalPages}\n\n`;
+  text += `✅ Somente duplicados elegíveis aparecem aqui. Favoritos, o melhor de cada espécie e itens no mercado ficam protegidos.\n\n`;
+
+  if (selected.length) {
+    text += `*Marcados:* ${selected.map(id => `#${id}`).join(', ')}\n\n`;
+  }
+
+  if (!pagePokemon.length) {
+    text += '❌ Não há excedentes elegíveis desta raridade neste momento.';
+  } else {
+    text += 'Escolha um Pokémon pelo menu abaixo. Tocar novamente em um marcado o remove da seleção.';
+  }
+
+  const rows = pagePokemon.map(pokemon => {
+    const isSelected = selected.includes(pokemon.id);
+    const name = formatPokemonName(pokemon.species_name);
+    return {
+      header: `${isSelected ? '✅' : '➕'} #${pokemon.id} ${name} Nv.${pokemon.level}`,
+      title: `${isSelected ? 'Remover' : 'Selecionar'} ${name}`,
+      description: `${RARITY_EMOJI[pokemon.rarity] || '⚪'} ${pokemon.rarity.toUpperCase()}${pokemon.is_shiny ? ' · ✨ Shiny' : ''}`,
+      id: `${prefix}sintese ${rarity} escolher ${safePage} ${selectionToken} alternar ${pokemon.id}`
+    };
+  });
+
+  const buttons = [];
+  if (rows.length) {
+    buttons.push({
+      name: 'single_select',
+      buttonParamsJson: JSON.stringify({
+        title: `🧬 ESCOLHER POKÉMON (${selected.length}/${requiredCount})`,
+        sections: [{ title: `Excedentes elegíveis · Página ${safePage}/${totalPages}`, rows }]
+      })
+    });
+  }
+  if (safePage > 1) {
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `⬅️ PÁG ${safePage - 1}`, id: `${prefix}sintese ${rarity} escolher ${safePage - 1} ${selectionToken}` }) });
+  }
+  if (safePage < totalPages) {
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `➡️ PÁG ${safePage + 1}`, id: `${prefix}sintese ${rarity} escolher ${safePage + 1} ${selectionToken}` }) });
+  }
+  if (selected.length) {
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🗑️ LIMPAR SELEÇÃO', id: `${prefix}sintese ${rarity} escolher 1 -` }) });
+  }
+  if (selected.length === requiredCount) {
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `✅ CONFIRMAR (${requiredCount})`, id: `${prefix}sintese ${rarity} confirmar ${selectionToken}` }) });
+  }
+  buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '↩️ MENU SÍNTESE', id: `${prefix}sintese` }) });
+
+  return await sendInteractiveMessage(
+    sock,
+    msg.key.remoteJid,
+    null,
+    text,
+    'Selecione os Pokémon que deseja consumir',
+    buttons,
+    msg
+  );
+}
+
 async function cmdSintese(sock, msg, userId, groupId, args = [], prefix = '!') {
   const trainer = getOrCreateTrainer(userId, groupId);
   const argRarity = args[0] ? args[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : null;
@@ -5134,25 +5219,25 @@ async function cmdSintese(sock, msg, userId, groupId, args = [], prefix = '!') {
         header: `⚪ Síntese Comum (10x)`,
         title: `⚪ Fundir 10 Comuns (${summary.comum.available}/${summary.comum.required})`,
         description: `🟢 Incomum  ·  🔵 Raro  ·  🟣 Épico`,
-        id: `${prefix}sintese comum`
+        id: `${prefix}sintese comum escolher 1 -`
       },
       {
         header: `🟢 Síntese Incomum (5x)`,
         title: `🟢 Fundir 5 Incomuns (${summary.incomum.available}/${summary.incomum.required})`,
         description: `🔵 Raro  ·  🟣 Épico  ·  🟠 Ultra Raro`,
-        id: `${prefix}sintese incomum`
+        id: `${prefix}sintese incomum escolher 1 -`
       },
       {
         header: `🔵 Síntese Rara (5x)`,
         title: `🔵 Fundir 5 Raros (${summary.raro.available}/${summary.raro.required})`,
         description: `🟣 Épico  ·  🟠 Ultra Raro`,
-        id: `${prefix}sintese raro`
+        id: `${prefix}sintese raro escolher 1 -`
       },
       {
         header: `🟣 Síntese Épica (5x)`,
         title: `🟣 Fundir 5 Épicos (${summary.epico.available}/${summary.epico.required})`,
         description: `🟠 Ultra Raro  ·  ⭐ Lendário`,
-        id: `${prefix}sintese epico`
+        id: `${prefix}sintese epico escolher 1 -`
       }
     ];
 
@@ -5166,11 +5251,11 @@ async function cmdSintese(sock, msg, userId, groupId, args = [], prefix = '!') {
       },
       {
         name: 'quick_reply',
-        buttonParamsJson: JSON.stringify({ display_text: '⚪ FUSÃO COMUM (10x)', id: `${prefix}sintese comum` })
+        buttonParamsJson: JSON.stringify({ display_text: '⚪ FUSÃO COMUM (10x)', id: `${prefix}sintese comum escolher 1 -` })
       },
       {
         name: 'quick_reply',
-        buttonParamsJson: JSON.stringify({ display_text: '🟢 FUSÃO INCOMUM (5x)', id: `${prefix}sintese incomum` })
+        buttonParamsJson: JSON.stringify({ display_text: '🟢 FUSÃO INCOMUM (5x)', id: `${prefix}sintese incomum escolher 1 -` })
       },
       {
         name: 'quick_reply',
@@ -5189,8 +5274,23 @@ async function cmdSintese(sock, msg, userId, groupId, args = [], prefix = '!') {
     );
   }
 
-  // Executar Síntese
-  const result = await performSynthesis(userId, groupId, argRarity);
+  const action = String(args[1] || '').toLowerCase();
+  if (action !== 'confirmar') {
+    const page = Math.max(1, Number.parseInt(args[2], 10) || 1);
+    let selectedIds = parseSynthesisSelection(args[3]);
+    if (action === 'escolher' && args[4] === 'alternar') {
+      const pokemonId = Number.parseInt(args[5], 10);
+      if (Number.isInteger(pokemonId)) {
+        selectedIds = selectedIds.includes(pokemonId)
+          ? selectedIds.filter(id => id !== pokemonId)
+          : [...selectedIds, pokemonId];
+      }
+    }
+    return await sendSynthesisPicker(sock, msg, userId, argRarity, page, selectedIds, prefix);
+  }
+
+  const selectedIds = parseSynthesisSelection(args[2]);
+  const result = await performSynthesis(userId, groupId, argRarity, selectedIds);
   if (!result.success) {
     return await reply(sock, msg, result.message);
   }

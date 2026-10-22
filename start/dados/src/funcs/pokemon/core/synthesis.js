@@ -128,7 +128,7 @@ function getSurplusSummary(ownerId) {
 /**
  * Executa a síntese de Pokémon para a raridade especificada
  */
-async function performSynthesis(ownerId, groupId, inputRarity) {
+async function performSynthesis(ownerId, groupId, inputRarity, selectedIds = null) {
   const normRarity = String(inputRarity).toLowerCase();
   const requiredCount = SYNTHESIS_REQUIREMENTS[normRarity];
 
@@ -148,8 +148,34 @@ async function performSynthesis(ownerId, groupId, inputRarity) {
     };
   }
 
-  // Selecionar os Pokémon que serão fundidos (os 'requiredCount' primeiros de menor nível)
-  const consumedPokemons = surplusList.slice(0, requiredCount);
+  let consumedPokemons;
+  if (selectedIds !== null) {
+    const normalizedIds = [...new Set(
+      (Array.isArray(selectedIds) ? selectedIds : [selectedIds])
+        .map(id => Number.parseInt(id, 10))
+        .filter(Number.isInteger)
+    )];
+
+    if (normalizedIds.length !== requiredCount) {
+      return {
+        success: false,
+        message: `❌ Selecione exatamente *${requiredCount}* Pokémon ${normRarity.toUpperCase()}s para a síntese.`
+      };
+    }
+
+    const eligibleById = new Map(surplusList.map(pokemon => [pokemon.id, pokemon]));
+    consumedPokemons = normalizedIds.map(id => eligibleById.get(id));
+    if (consumedPokemons.some(pokemon => !pokemon)) {
+      return {
+        success: false,
+        message: '⚠️ Um dos Pokémon escolhidos não está mais elegível para síntese. Ele pode ter sido favoritado, colocado no mercado ou deixado de ser excedente. Escolha novamente.'
+      };
+    }
+  } else {
+    // Compatibilidade para chamadas internas antigas sem seleção explícita.
+    consumedPokemons = surplusList.slice(0, requiredCount);
+  }
+
   const consumedIds = consumedPokemons.map(p => p.id);
 
   // Calcular a média de nível dos Pokémon consumidos + bônus de síntese (+1 a +5)
