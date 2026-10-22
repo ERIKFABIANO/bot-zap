@@ -343,6 +343,28 @@ const pokeMemoryCache = new Map();
 const speciesMemoryCache = new Map();
 
 /**
+ * Última rede de segurança quando a cópia offline ainda não foi restaurada.
+ * O servidor continua preferindo SQLite/R2; esta consulta impede que um nome
+ * válido seja convertido silenciosamente no fallback histórico (Pikachu/25).
+ */
+async function fetchOfficialPokemon(idOrName) {
+  const normalized = String(idOrName).toLowerCase().trim().replace(/\s+/g, '-');
+  if (!/^[a-z0-9-]+$/.test(normalized)) return null;
+
+  try {
+    const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${encodeURIComponent(normalized)}`, {
+      signal: AbortSignal.timeout(6000),
+      headers: { accept: 'application/json' }
+    });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (error) {
+    console.warn(`[PokeAPI] Fallback remoto indisponível para "${normalized}": ${error.message}`);
+    return null;
+  }
+}
+
+/**
  * Busca dados completos de um Pokémon pelo ID ou nome
  */
 async function getPokemon(idOrName) {
@@ -443,7 +465,17 @@ async function getPokemon(idOrName) {
     }
   }
 
-  // 5. Fallback padrão se não encontrar
+  // 5. Se a base offline foi perdida/está sendo restaurada, busca a fonte
+  // oficial antes de usar qualquer dado sintético. Isto é especialmente
+  // importante para comandos administrativos como `spawnpoke mewtwo 100`.
+  const officialResult = await fetchOfficialPokemon(cleanKey);
+  if (officialResult) {
+    if (pokeMemoryCache.size > 2000) pokeMemoryCache.clear();
+    pokeMemoryCache.set(cleanKey, officialResult);
+    return officialResult;
+  }
+
+  // 6. Fallback padrão se não encontrar
   const id = !isNaN(numId) ? numId : 25;
   const fallbackName = typeof idOrName === 'string' && isNaN(idOrName) ? cleanKey : `pokemon-${id}`;
   const fallbackResult = {
