@@ -1350,16 +1350,16 @@ async function generateTeamCard(trainer, party = []) {
  * Gera card visual do Box do treinador (grid de Pokémon armazenados)
  */
 async function generateBoxCard(trainer, boxList = [], page = 1, totalPages = 1, search = '') {
-  const width = 700;
-  const height = 460;
+  // Mesmo grid arejado usado no Pokeplex: 15 Pokémon legíveis por página.
+  const width = 1080;
+  const height = 820;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
 
   // Fundo com gradiente azul cyan dark
   const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, '#091526');
-  gradient.addColorStop(0.5, '#0f243a');
-  gradient.addColorStop(1, '#07101d');
+  gradient.addColorStop(0, '#192E4A');
+  gradient.addColorStop(1, '#0A111E');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
@@ -1370,45 +1370,30 @@ async function generateBoxCard(trainer, boxList = [], page = 1, totalPages = 1, 
   ctx.lineWidth = 4;
   ctx.strokeRect(4, 4, width - 8, height - 8);
 
-  // Header Banner
-  const headerGrad = ctx.createLinearGradient(0, 0, width, 0);
-  headerGrad.addColorStop(0, 'rgba(0, 188, 212, 0.1)');
-  headerGrad.addColorStop(0.5, 'rgba(0, 188, 212, 0.35)');
-  headerGrad.addColorStop(1, 'rgba(0, 188, 212, 0.1)');
-  ctx.fillStyle = headerGrad;
-  ctx.fillRect(15, 12, width - 30, 48);
-
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 22px Arial';
-  ctx.textAlign = 'center';
-  ctx.shadowColor = '#00BCD4';
-  ctx.shadowBlur = 10;
+  ctx.font = 'bold 36px Arial';
+  ctx.textAlign = 'left';
   const rawTrainerName = trainer.name || trainer.id?.split('@')[0] || 'Treinador';
   const searchText = String(search || '').trim();
-  ctx.fillText(`📦 POKÉMON BOX • PÁGINA ${page}/${totalPages} (${rawTrainerName.toUpperCase()}) 📦`, width / 2, 43);
-  ctx.shadowBlur = 0;
-
-  ctx.strokeStyle = '#00BCD4';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(30, 64);
-  ctx.lineTo(width - 30, 64);
-  ctx.stroke();
+  ctx.fillText('POKÉMON BOX', 30, 58);
+  ctx.fillStyle = '#A8C4ED';
+  ctx.font = '16px Arial';
+  ctx.fillText(`${rawTrainerName} • Página ${page}/${totalPages} • ${boxList.length} nesta página`, 30, 88);
 
   if (searchText) {
     ctx.fillStyle = '#A5F3FC';
-    ctx.font = '11px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(`Busca: ${searchText}`, width / 2, 76);
+    ctx.font = '16px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Busca: ${searchText}`, 30, 118);
   }
 
-  // Grid 3 linhas x 5 colunas = 15 slots
-  const cardW = 124;
-  const cardH = 110;
-  const startX = 22;
-  const startY = searchText ? 88 : 78;
-  const gapX = 10;
-  const gapY = 10;
+  // Grid 3 × 5. Cada slot oferece contexto suficiente para decisão rápida.
+  const cardW = 196;
+  const cardH = 206;
+  const startX = 20;
+  const startY = searchText ? 150 : 135;
+  const gapX = 14;
+  const gapY = 14;
 
   for (let i = 0; i < 15; i++) {
     const col = i % 5;
@@ -1420,61 +1405,58 @@ async function generateBoxCard(trainer, boxList = [], page = 1, totalPages = 1, 
     if (p) {
       const primaryType = p.types?.[0] || 'normal';
       const typeColor = TYPE_COLORS[primaryType] || '#888888';
+      const rarityColor = RARITY_COLORS[p.rarity] || '#9E9E9E';
 
-      // Card do Pokémon
-      drawRoundRectHelper(ctx, x, y, cardW, cardH, 6, 'rgba(15, 23, 42, 0.9)', typeColor + '88', 1.5);
+      drawRoundRectHelper(ctx, x, y, cardW, cardH, 12, '#202C44', rarityColor, 3);
 
       // Sprite do Pokémon
       const spriteUrl = getSpriteUrl(p.species_id, p.is_shiny);
       const sprite = await loadImageSafe(spriteUrl);
       if (sprite) {
-        ctx.drawImage(sprite, x + (cardW / 2) - 28, y + 6, 56, 56);
+        ctx.drawImage(sprite, x + 48, y + 18, 100, 100);
       } else {
         ctx.fillStyle = '#333333';
-        ctx.fillRect(x + (cardW / 2) - 28, y + 6, 56, 56);
+        ctx.fillRect(x + 48, y + 18, 100, 100);
       }
 
-      // ID Badge top right
-      ctx.fillStyle = '#64748B';
-      ctx.font = '9px Arial';
+      // ID e nome nunca se cruzam: ocupam faixas próprias.
+      ctx.fillStyle = rarityColor;
+      ctx.font = '15px Arial';
       ctx.textAlign = 'right';
-      ctx.fillText(`#${p.id}`, x + cardW - 6, y + 14);
+      ctx.fillText(`#${p.id}`, x + cardW - 10, y + 22);
 
-      // Nome do Pokémon
       const pName = formatPokemonName(p.species_name);
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 11px Arial';
-      ctx.textAlign = 'center';
-      const shortName = pName.length > 10 ? pName.substring(0, 9) + '.' : pName;
-      ctx.fillText(`${shortName}${p.is_shiny ? '✨' : ''}${p.is_favorite ? ' ⭐' : ''}`, x + (cardW / 2), y + 74);
+      ctx.font = 'bold 19px Arial';
+      ctx.textAlign = 'left';
+      const shortName = pName.length > 17 ? `${pName.slice(0, 15)}…` : pName;
+      ctx.fillText(`${shortName}${p.is_shiny ? ' ✨' : ''}`, x + 10, y + 142);
+      ctx.fillStyle = '#BAD0ED';
+      ctx.font = '16px Arial';
+      ctx.fillText(`Nv.${p.level || 1}${p.is_favorite ? ' • FAVORITO' : ''}`, x + 10, y + 168);
+      ctx.fillStyle = rarityColor;
+      ctx.font = '14px Arial';
+      ctx.fillText((p.rarity || 'comum').replace('_', ' ').toUpperCase(), x + 10, y + 189);
 
-      // Level
-      ctx.fillStyle = '#00BCD4';
-      ctx.font = 'bold 10px Arial';
-      ctx.fillText(`Nv.${p.level}`, x + (cardW / 2), y + 88);
-
-      // HP Bar
-      const hpPercent = Math.max(0, p.current_hp / p.stat_hp);
+      const hpPercent = Math.max(0, Math.min(1, Number(p.current_hp || 0) / Math.max(1, Number(p.stat_hp || 0))));
       const hpColor = hpPercent > 0.5 ? '#4CAF50' : hpPercent > 0.25 ? '#FF9800' : '#F44336';
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(x + 8, y + 96, cardW - 16, 5);
+      ctx.fillStyle = '#101727';
+      ctx.fillRect(x + 10, y + 194, cardW - 20, 5);
       ctx.fillStyle = hpColor;
-      ctx.fillRect(x + 8, y + 96, (cardW - 16) * hpPercent, 5);
+      if (hpPercent) ctx.fillRect(x + 10, y + 194, (cardW - 20) * hpPercent, 5);
     } else {
-      // Cell Vazia
-      drawRoundRectHelper(ctx, x, y, cardW, cardH, 6, 'rgba(10, 15, 25, 0.4)', 'rgba(255, 255, 255, 0.05)', 1);
-      ctx.fillStyle = '#334155';
-      ctx.font = '18px Arial';
+      drawRoundRectHelper(ctx, x, y, cardW, cardH, 12, '#142039', '#304865', 2);
+      ctx.fillStyle = '#B2BED0';
+      ctx.font = '15px Arial';
       ctx.textAlign = 'center';
-      ctx.fillText('📦', x + (cardW / 2), y + (cardH / 2) + 6);
+      ctx.fillText(`Slot ${i + 1} vazio`, x + (cardW / 2), y + (cardH / 2));
     }
   }
 
-  // Footer
-  ctx.fillStyle = '#64748B';
-  ctx.font = '11px Arial';
+  ctx.fillStyle = '#C3CEE0';
+  ctx.font = '14px Arial';
   ctx.textAlign = 'center';
-  ctx.fillText(`🎮 MMORPG Pokémon • Use !pk equipar [id] para mover do box para o time`, width / 2, height - 12);
+  ctx.fillText('Gerencie seu time com !pk equipar <id> ou !pk guardar <id>', width / 2, height - 18);
 
   await drawTrainerBorder(ctx, width, height, trainer);
 
