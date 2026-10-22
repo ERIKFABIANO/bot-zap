@@ -61,10 +61,20 @@ def main():
     if not any(auth.iterdir()) and source.is_dir():
         for credential in source.glob('*.json'):
             shutil.copy2(credential, auth / credential.name)
+
+    # Repository releases are immutable.  Keep operator configuration outside
+    # Git, copy it into each release at boot, and load the private R2 env file.
+    persistent_config = STATE / 'database' / 'config.json'
+    if not persistent_config.exists():
+        raise RuntimeError('Persistent bot config is missing')
+    shutil.copy2(persistent_config, app / 'dados' / 'src' / 'config.json')
+    runtime_env = STATE / '.env'
+    if not runtime_env.exists():
+        raise RuntimeError('Persistent R2 environment file is missing')
     env['DATABASE_PATH'] = str(STATE / 'database')
     print(f'DEPLOY ACTIVE: {sha}; Gameverse Node runtime; persistent state preserved', flush=True)
     os.chdir(app)
-    os.execvpe('node', ['node', 'bootstrap.js'], env)
+    os.execvpe('node', ['node', f'--env-file={runtime_env}', 'bootstrap.js'], env)
 
 
 if __name__ == '__main__':
