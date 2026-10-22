@@ -9,7 +9,11 @@ import os from 'os';
 
 const CONFIG_PATH = path.join(process.cwd(), 'dados', 'src', 'config.json');
 const NODE_MODULES_PATH = path.join(process.cwd(), 'node_modules');
-const QR_CODE_DIR = path.join(process.cwd(), 'dados', 'database', 'qr-code');
+// In production the database (including Baileys credentials) lives outside
+// immutable Git releases. Keep this launcher on the same persistent path as
+// connect.js so it detects the transferred WhatsApp session.
+const DATABASE_PATH = process.env.DATABASE_PATH || path.join(process.cwd(), 'dados', 'database');
+const QR_CODE_DIR = path.join(DATABASE_PATH, 'qr-code');
 const CONNECT_FILE = path.join(process.cwd(), 'dados', 'src', 'connect.js');
 const isWindows = os.platform() === 'win32';
 const isTermux = fsSync.existsSync('/data/data/com.termux');
@@ -272,8 +276,11 @@ async function main() {
       mensagem('📷 Sessão de QR Code detectada. Conectando automaticamente...');
       startBot(false);
     } else {
-      const { method } = await promptConnectionMethod();
-      startBot(method === 'code');
+      // A server boot must never block waiting for terminal input. If the
+      // credentials are genuinely absent, connect.js will expose the normal
+      // QR flow instead of asking for a telephone number/pairing code.
+      aviso('⚠️ Sessão WhatsApp não localizada; iniciando fluxo de QR Code.');
+      startBot(false);
     }
   } catch (error) {
     aviso(`❌ Erro inesperado: ${error.message}`);
