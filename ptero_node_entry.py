@@ -26,7 +26,7 @@ def main():
     ptero_services.postgres_identity()
     env = ptero_services.PG_ENV or dict(os.environ)
     env['GIT_TERMINAL_PROMPT'] = '0'
-    key = STATE / 'deploy-key'
+    key = STATE / 'gameversebotnovo-pterodactyl-deploy'
     if not key.exists():
         raise RuntimeError('Repository deploy key is missing')
     key.chmod(0o600)
