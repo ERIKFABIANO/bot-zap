@@ -6,9 +6,8 @@ import subprocess
 
 HOME = Path('/home/container')
 STATE = HOME / '.gameverse-node-production'
-# The production source repository is public.  HTTPS keeps this boot path
-# independent of a Pterodactyl UID, an SSH key, and ssh.github.com routing.
-REPO = 'https://github.com/ERIKFABIANO/gameversebotnovo.git'
+REPO = 'ssh://git@ssh.github.com:443/ERIKFABIANO/gameversebotnovo.git'
+PIN = '[ssh.github.com]:443 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n'
 
 
 def run(args, **kwargs):
@@ -21,8 +20,23 @@ def main():
         folder.mkdir(parents=True, exist_ok=True)
         folder.chmod(0o700)
 
-    env = dict(os.environ)
+    # The Pterodactyl container UID has no passwd entry.  Supply its name only
+    # for child processes, so OpenSSH can run without modifying the host.
+    import ptero_services
+    ptero_services.postgres_identity()
+    env = ptero_services.PG_ENV or dict(os.environ)
     env['GIT_TERMINAL_PROMPT'] = '0'
+    key = STATE / 'deploy-key'
+    if not key.exists():
+        raise RuntimeError('Repository deploy key is missing')
+    key.chmod(0o600)
+    known_hosts = STATE / 'known_hosts'
+    known_hosts.write_text(PIN)
+    env['GIT_SSH_COMMAND'] = (
+        f'ssh -i {key} -o IdentitiesOnly=yes -o BatchMode=yes '
+        f'-o StrictHostKeyChecking=yes -o UserKnownHostsFile={known_hosts} '
+        '-o HostKeyAlgorithms=ssh-ed25519'
+    )
 
     mirror = STATE / 'repository.git'
     if not mirror.exists():
