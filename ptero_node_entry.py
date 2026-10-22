@@ -52,6 +52,18 @@ def main():
     app = release / 'start'
     if not (app / 'package.json').exists():
         raise RuntimeError('Invalid release: start/package.json is missing')
+    # A failed/partial checkout must never enter the restart loop.  Rehydrate
+    # tracked files in-place before running Node (node_modules stays intact).
+    required_files = (
+        app / 'dados' / 'src' / 'index.js',
+        app / 'dados' / 'src' / 'funcs' / 'pokemon' / 'core' / 'pokeapi.js',
+    )
+    if any(not file.exists() for file in required_files):
+        print('Repairing incomplete Git release checkout...', flush=True)
+        run(['git', '-C', release, 'reset', '--hard', sha], env=env)
+    missing_files = [str(file.relative_to(app)) for file in required_files if not file.exists()]
+    if missing_files:
+        raise RuntimeError(f'Invalid release: required files are missing: {", ".join(missing_files)}')
     if not (app / 'node_modules').exists():
         run(['npm', 'ci', '--omit=dev', '--no-audit', '--no-fund'], cwd=app, env=env)
 
