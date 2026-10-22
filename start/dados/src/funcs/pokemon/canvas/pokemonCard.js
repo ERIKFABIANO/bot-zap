@@ -113,164 +113,132 @@ async function loadImageSafe(url, fallbackColor = '#888888') {
 async function generatePokemonCard(pokemon, trainerName = 'Treinador', trainer = null) {
   const trainerId = trainer?.id || pokemon?.owner_id;
   const cosmetics = getEquippedCosmetics(trainerId);
-  const cacheKey = `card_${pokemon.id}_${pokemon.is_shiny ? 'shiny' : 'normal'}_${cosmetics.fundoId || 'nobg'}_${cosmetics.bordaId || 'noborder'}.png`;
+  // A versão torna inválidos os cards do layout legado já presentes no disco.
+  const cacheKey = `card_v2_${pokemon.id}_${pokemon.is_shiny ? 'shiny' : 'normal'}_${cosmetics.fundoId || 'nobg'}_${cosmetics.bordaId || 'noborder'}.png`;
   const cachePath = join(CACHE_DIR, cacheKey);
 
   const width = 480;
-  // Espaço extra evita que stats, IVs e moves se sobreponham e deixa o card
-  // individual com o mesmo nível de detalhe do card do Pokeplex.
-  const height = 390;
+  const height = 600;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
 
-  // Tipo principal para cor de fundo
   const primaryType = pokemon.types?.[0] || 'normal';
   const typeColor = TYPE_COLORS[primaryType] || '#888888';
   const rarityColor = RARITY_COLORS[pokemon.rarity] || '#9E9E9E';
+  const displayName = formatPokemonName(pokemon.nickname || pokemon.species_name);
+  const statValue = key => Number(pokemon[`stat_${key}`] || 0);
+  const ivValue = key => Math.max(0, Math.min(31, Number(pokemon[`iv_${key}`] || 0)));
+  const totalIV = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'].reduce((sum, key) => sum + ivValue(key), 0);
 
-  // Fundo gradiente
-  const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, typeColor + 'CC');
-  gradient.addColorStop(0.5, '#1a1a2e');
-  gradient.addColorStop(1, '#16213e');
-  ctx.fillStyle = gradient;
+  // Layout compatível com o card vertical do Pokeplex: leitura de cima para baixo.
+  ctx.fillStyle = '#242427';
   ctx.fillRect(0, 0, width, height);
-
   await drawTrainerBackground(ctx, width, height, trainerId);
 
-  // Borda de raridade
   ctx.strokeStyle = rarityColor;
   ctx.lineWidth = 4;
   ctx.strokeRect(4, 4, width - 8, height - 8);
-
-  // Brilho shiny
   if (pokemon.is_shiny) {
     ctx.strokeStyle = '#FFD700';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(8, 8, width - 16, height - 16);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(9, 9, width - 18, height - 18);
   }
 
-  // Sprite do Pokémon
-  const spriteUrl = getSpriteUrl(pokemon.species_id, pokemon.is_shiny);
-  const sprite = await loadImageSafe(spriteUrl);
-  if (sprite) {
-    // Sombra do sprite
-    ctx.shadowColor = pokemon.is_shiny ? '#FFD700' : typeColor;
-    ctx.shadowBlur = 20;
-    ctx.drawImage(sprite, 20, 40, 180, 180);
-    ctx.shadowBlur = 0;
-  } else {
-    // Placeholder
-    ctx.fillStyle = typeColor + '44';
-    ctx.fillRect(20, 40, 180, 180);
-    ctx.fillStyle = '#ffffff88';
-    ctx.font = 'bold 80px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('?', 110, 160);
-  }
-
-  // Nome do Pokémon
+  // Painel de identidade.
+  drawRoundRectHelper(ctx, 14, 20, width - 28, 270, 16, '#2B2B2E', null, 0);
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 26px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${displayName}${pokemon.is_shiny ? ' ✨' : ''}${pokemon.is_alpha ? ' 🔴' : ''}`, width / 2, 50);
+
   ctx.textAlign = 'left';
-  const displayName = formatPokemonName(pokemon.species_name);
-  ctx.fillText(`${displayName}${pokemon.is_shiny ? ' ✨' : ''}${pokemon.is_alpha ? ' 🔴' : ''}`, 220, 60);
-
-  // Nível
-  ctx.fillStyle = rarityColor;
+  ctx.fillStyle = '#E5E7EB';
   ctx.font = 'bold 18px Arial';
-  ctx.fillText(`Nv. ${pokemon.level}`, 220, 90);
-
-  // Raridade
+  ctx.fillText(`Nv. ${pokemon.level || 1}`, 28, 88);
+  ctx.font = 'bold 17px Arial';
+  ctx.fillText(`ID #${pokemon.species_id || '?'}`, 28, 112);
   ctx.fillStyle = rarityColor;
-  ctx.font = '16px Arial';
-  ctx.fillText(`${RARITY_EMOJI[pokemon.rarity] || '⚪'} ${pokemon.rarity?.replace('_', ' ').toUpperCase()}`, 220, 115);
-
-  // Gênero e natureza
-  ctx.fillStyle = '#CCCCCC';
-  ctx.font = '14px Arial';
-  const genderSymbol = pokemon.gender === 'male' ? '♂' : pokemon.gender === 'female' ? '♀' : '⚲';
-  ctx.fillText(`${genderSymbol} | ${NATURE_PT[pokemon.nature] || pokemon.nature}`, 220, 140);
-
-  // Habilidade
-  ctx.fillStyle = '#AAAAAA';
   ctx.font = '13px Arial';
-  ctx.fillText(`Hab: ${pokemon.ability}${pokemon.hidden_ability ? ' (Oculta)' : ''}`, 220, 162);
+  ctx.fillText((pokemon.rarity || 'comum').replace('_', ' ').toUpperCase(), 28, 145);
 
-  // Stats bar
-  const stats = [
-    { label: 'HP', value: pokemon.stat_hp, max: 400, color: '#FF5252' },
-    { label: 'ATK', value: pokemon.stat_atk, max: 300, color: '#FF9800' },
-    { label: 'DEF', value: pokemon.stat_def, max: 300, color: '#2196F3' },
-    { label: 'SPA', value: pokemon.stat_spa, max: 300, color: '#9C27B0' },
-    { label: 'SPD', value: pokemon.stat_spd, max: 300, color: '#00BCD4' },
-    { label: 'SPE', value: pokemon.stat_spe, max: 300, color: '#4CAF50' }
-  ];
+  ctx.fillStyle = '#B7B7BE';
+  ctx.font = '13px Arial';
+  ctx.fillText('Natureza', 346, 87);
+  ctx.fillStyle = '#F4F4F5';
+  ctx.font = '13px Arial';
+  ctx.fillText(NATURE_PT[pokemon.nature] || pokemon.nature || 'Neutra', 346, 108);
+  ctx.fillStyle = '#B7B7BE';
+  ctx.font = '13px Arial';
+  ctx.fillText('Habilidade', 346, 143);
+  ctx.fillStyle = '#F4F4F5';
+  ctx.font = '13px Arial';
+  ctx.fillText(formatPokemonName(pokemon.ability || 'Nenhuma'), 346, 164);
 
-  let statY = 185;
-  for (const stat of stats) {
-    ctx.fillStyle = '#888888';
-    ctx.font = 'bold 11px Arial';
-    ctx.textAlign = 'left';
-    ctx.fillText(stat.label, 220, statY);
-
-    // Barra de stat
-    const barX = 255;
-    const barWidth = 180;
-    const barHeight = 8;
-    const fillWidth = Math.min(barWidth, (stat.value / stat.max) * barWidth);
-
-    ctx.fillStyle = '#333333';
-    ctx.fillRect(barX, statY - 8, barWidth, barHeight);
-    ctx.fillStyle = stat.color;
-    ctx.fillRect(barX, statY - 8, fillWidth, barHeight);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '11px Arial';
-    ctx.textAlign = 'right';
-    ctx.fillText(stat.value, 445, statY);
-
-    statY += 18;
+  // A arte oficial ocupa o centro e mantém o sprite como fallback.
+  const artwork = await loadImageSafe(getOfficialArtUrl(pokemon.species_id, pokemon.is_shiny))
+    || await loadImageSafe(getSpriteUrl(pokemon.species_id, pokemon.is_shiny));
+  if (artwork) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(240, 158, 94, 0, Math.PI * 2);
+    ctx.fillStyle = '#3A3A3F';
+    ctx.fill();
+    ctx.clip();
+    ctx.drawImage(artwork, 140, 62, 200, 200);
+    ctx.restore();
   }
 
-  // IVs totais e por atributo (informação do Pokémon individual, não da espécie)
-  const totalIV = pokemon.iv_hp + pokemon.iv_atk + pokemon.iv_def + pokemon.iv_spa + pokemon.iv_spd + pokemon.iv_spe;
-  ctx.fillStyle = '#FFD700';
+  const moves = (pokemon.moves || []).slice(0, 4).map(move => formatPokemonName(move.name || move)).join(' | ');
+  ctx.fillStyle = '#D1D5DB';
+  ctx.font = '12px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Golpes: ${moves || 'Nenhum golpe cadastrado'}`, 28, 278);
+
+  // Painel de status separado, com leitura idêntica ao cartão moderno do Pokeplex.
+  drawRoundRectHelper(ctx, 14, 301, width - 28, 275, 16, '#2B2B2E', null, 0);
+  ctx.fillStyle = '#FACC15';
+  ctx.font = 'bold 17px Arial';
+  ctx.fillText('STATUS', 28, 326);
+
+  const stats = [
+    { label: 'HP', key: 'hp', max: 400, color: '#FF5A67' },
+    { label: 'ATK', key: 'atk', max: 300, color: '#FF9800' },
+    { label: 'DEF', key: 'def', max: 300, color: '#2E9BF0' },
+    { label: 'SPA', key: 'spa', max: 300, color: '#AF2CC4' },
+    { label: 'SPD', key: 'spd', max: 300, color: '#18C3C8' },
+    { label: 'SPE', key: 'spe', max: 300, color: '#55B954' }
+  ];
+  let statY = 354;
+  for (const stat of stats) {
+    const value = statValue(stat.key);
+    const iv = ivValue(stat.key);
+    ctx.fillStyle = '#E5E7EB';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(stat.label, 28, statY);
+    ctx.fillStyle = '#35405B';
+    ctx.fillRect(74, statY - 12, 317, 10);
+    ctx.fillStyle = stat.color;
+    ctx.fillRect(74, statY - 12, Math.min(317, Math.max(3, value / stat.max * 317)), 10);
+    ctx.fillStyle = '#F4F4F5';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(value), 446, statY);
+    ctx.fillStyle = '#A9A9B1';
+    ctx.font = '10px Arial';
+    ctx.fillText(`IV ${iv}/31`, 446, statY + 15);
+    statY += 37;
+  }
+
+  ctx.fillStyle = '#FDE047';
   ctx.font = 'bold 12px Arial';
   ctx.textAlign = 'left';
-  ctx.fillText(`IVs: ${totalIV}/186`, 220, statY + 5);
+  ctx.fillText(`IVs totais: ${totalIV}/186`, 28, 568);
 
-  ctx.fillStyle = '#D1D5DB';
+  ctx.fillStyle = '#9898A3';
   ctx.font = '10px Arial';
-  ctx.fillText(`HP ${pokemon.iv_hp}/31 • ATK ${pokemon.iv_atk}/31 • DEF ${pokemon.iv_def}/31`, 20, 322);
-  ctx.fillText(`SPA ${pokemon.iv_spa}/31 • SPD ${pokemon.iv_spd}/31 • SPE ${pokemon.iv_spe}/31`, 20, 337);
-
-  // Movimentos
-  const moves = pokemon.moves || [];
-  ctx.fillStyle = '#AAAAAA';
-  ctx.font = '11px Arial';
-  ctx.textAlign = 'left';
-  const moveText = moves.slice(0, 4).map(m => formatPokemonName(m.name)).join(' | ');
-  ctx.fillText(`Moves: ${moveText || 'Nenhum'}`, 20, 354);
-
-  // Treinador
-  ctx.fillStyle = '#888888';
-  ctx.font = '11px Arial';
-  ctx.fillText(`Treinador: ${trainerName}`, 20, 374);
-
-  // ID
-  ctx.fillStyle = '#666666';
-  ctx.font = '10px Arial';
-  ctx.textAlign = 'right';
-  ctx.fillText(`#${String(pokemon.species_id).padStart(4, '0')} | ID: ${pokemon.id}`, width - 20, 374);
-
-  // Linha decorativa
-  ctx.strokeStyle = typeColor + '88';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(20, 305);
-  ctx.lineTo(width - 20, 305);
-  ctx.stroke();
+  const genderSymbol = pokemon.gender === 'male' ? '♂' : pokemon.gender === 'female' ? '♀' : '⚲';
+  ctx.fillText(`Treinador: ${trainerName}  •  ${genderSymbol}  •  #${String(pokemon.id || '').padStart(4, '0')}`, 28, 588);
 
   await drawTrainerBorder(ctx, width, height, trainerId);
 
