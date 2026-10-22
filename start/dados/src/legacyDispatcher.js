@@ -128,7 +128,7 @@ import { generatePingImageBuffer } from './utils/pingHelper.js';
 import { ia, astra, generateAstraVoice } from './domains/ai/index.js';
 import userContextDB from './utils/userContextDB.js';
 import * as vipCommandsManager from './utils/vipCommandsManager.js';
-import { gdriveGetInfo, mediafireGetInfo, twitterGetInfo, search, searchNews, removeBg, upscale, getAllMedia, downloadMedia, spotifyModule } from './domains/media/index.js';
+import { mediafireGetInfo, twitterGetInfo, search, searchNews, removeBg, upscale, getAllMedia, downloadMedia, spotifyModule } from './domains/media/index.js';
 import captchaIndex, { initCaptchaIndex, addCaptcha, removeCaptcha, getCaptcha, hasPendingCaptcha } from './utils/captchaIndex.js';
 import { handlePokemonCommand, initPokemon, startAutoSpawn, initAllGroupSpawns, setPokemonSocket } from './funcs/pokemon/index.js';
 import { getDB, getSystemSetting, setSystemSetting } from './funcs/pokemon/core/database.js';
@@ -21256,90 +21256,7 @@ case 'facebookdl':
       case 'googledrive':
       case 'drive':
       case 'gd':
-        try {
-          if (!q) return reply(`📁 *Google Drive Download*\n\n❌ Por favor, envie o link do arquivo do Google Drive.\n\n📝 *Uso:* ${prefix}${command} <link>\n\n📌 *Formatos suportados:*\n• https://drive.google.com/file/d/ID/view\n• https://drive.google.com/open?id=ID\n• https://drive.google.com/uc?id=ID`);
-          
-          // Validar se é um link do Google Drive
-          const gdriveRegex = /(?:https?:\/\/)?(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)|docs\.google\.com\/(?:document|spreadsheets|presentation)\/d\/)([a-zA-Z0-9_-]+)/i;
-          if (!gdriveRegex.test(q)) {
-            return reply('❌ Link inválido! Por favor, envie um link válido do Google Drive.');
-          }
-          
-          await reply('⏳ Buscando informações do arquivo...');
-          
-          // Usar implementação local do gdrive
-          const gdriveResult = await gdriveGetInfo(q);
-          
-          if (!gdriveResult.ok) {
-            return reply(`❌ ${gdriveResult.msg || 'Erro ao obter informações do arquivo'}`);
-          }
-          
-          const { fileName, fileSize, fileSizeBytes, downloadUrl, mimetype } = gdriveResult;
-          
-          // Verificar tamanho do arquivo (limite de 100MB para envio no WhatsApp)
-          const maxSize = 100 * 1024 * 1024; // 100MB
-          if (fileSizeBytes > maxSize) {
-            const shortLinkGdrive = await axios.post("https://spoo.me/api/v1/shorten", { 
-              long_url: downloadUrl, 
-              alias: `gameverse_${Math.floor(10000 + Math.random() * 90000)}` 
-            });
-            return reply(`📁 *Arquivo encontrado!*\n\n📄 *Nome:* ${fileName}\n📊 *Tamanho:* ${fileSize}\n📋 *Tipo:* ${mimetype}\n\n⚠️ *Arquivo muito grande para enviar!*\nO limite do WhatsApp é 100MB.\n\n🔗 *Link direto:*\n${shortLinkGdrive.data.short_url}`);
-          }
-          
-          await reply(`📁 *Baixando arquivo...*\n\n📄 *Nome:* ${fileName}\n📊 *Tamanho:* ${fileSize}\n📋 *Tipo:* ${mimetype}`);
-          
-          // Baixar o arquivo
-          const fileResponse = await axios.get(downloadUrl, {
-            responseType: 'arraybuffer',
-            timeout: 120000,
-            maxContentLength: maxSize,
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-            }
-          });
-          
-          const fileBuffer = Buffer.from(fileResponse.data);
-          
-          // Determinar o tipo de mídia e enviar
-          if (mimetype.startsWith('image/')) {
-            await nazu.sendMessage(from, {
-              image: fileBuffer,
-              caption: `📁 *${fileName}*\n📊 Tamanho: ${fileSize}`,
-              mimetype: mimetype
-            }, { quoted: info });
-          } else if (mimetype.startsWith('video/')) {
-            await nazu.sendMessage(from, {
-              video: fileBuffer,
-              caption: `📁 *${fileName}*\n📊 Tamanho: ${fileSize}`,
-              mimetype: mimetype
-            }, { quoted: info });
-          } else if (mimetype.startsWith('audio/')) {
-            await nazu.sendMessage(from, {
-              audio: fileBuffer,
-              mimetype: mimetype,
-              ptt: false
-            }, { quoted: info });
-          } else {
-            // Enviar como documento para outros tipos
-            await nazu.sendMessage(from, {
-              document: fileBuffer,
-              fileName: fileName,
-              mimetype: mimetype,
-              caption: `📁 *Google Drive Download*\n📊 Tamanho: ${fileSize}`
-            }, { quoted: info });
-          }
-          
-          reply('✅ Download concluído!');
-        } catch (e) {
-          console.error('Erro no comando gdrive:', e);
-          
-          if (e.code === 'ECONNABORTED' || e.message?.includes('timeout')) {
-            return reply('⏰ Tempo esgotado! O arquivo pode ser muito grande ou a conexão está lenta.');
-          }
-          
-          reply('❌ Ocorreu um erro ao baixar o arquivo. Verifique se o link está correto e tente novamente.');
-        }
-        break;
+        return reply('⚠️ O suporte ao Google Drive foi removido deste bot. Use outra fonte de arquivo.');
       case 'mediafire':
       case 'mf':
         try {

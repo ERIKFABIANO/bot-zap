@@ -52,7 +52,6 @@ ${middleBorder}${menuItemIcon}${prefix}tiktok
 ${middleBorder}${menuItemIcon}${prefix}instagram
 ${middleBorder}${menuItemIcon}${prefix}igstory
 ${middleBorder}${menuItemIcon}${prefix}facebook
-${middleBorder}${menuItemIcon}${prefix}gdrive
 ${middleBorder}${menuItemIcon}${prefix}mediafire
 ${middleBorder}${menuItemIcon}${prefix}twitter
 ${bottomBorder}

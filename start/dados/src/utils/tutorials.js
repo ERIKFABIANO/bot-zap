@@ -992,10 +992,6 @@ const TUTORIALS_BASE = {
         "usage": "!instagram",
         "desc": "Baixa vídeos, fotos ou reels do Instagram."
     },
-    "gdrive": {
-        "usage": "!gdrive",
-        "desc": "mediafire"
-    },
     "mediafire": {
         "usage": "!mediafire",
         "desc": "Comando para funcionalidade: mediafire. Use !help ou !menu para mais detalhes."
@@ -2721,9 +2717,6 @@ const ALIASES = {
     "ig": "instagram",
     "instavideo": "instagram",
     "igstory": "instagram",
-    "googledrive": "gdrive",
-    "drive": "gdrive",
-    "gd": "gdrive",
     "mf": "mediafire",
     "twitterdl": "twitter",
     "twt": "twitter",

@@ -123,8 +123,6 @@ async function loadModules() {
             calculatorMod,
             audioEditMod,
             transmissaoMod,
-            // Novos módulos de serviços
-            gdriveMod,
             mediafireMod,
             twitterMod,
             searchMod,
@@ -150,8 +148,6 @@ async function loadModules() {
             import('./utils/calculator.js'),
             import('./utils/audioEdit.js'),
             import('./utils/transmissao.js'),
-            // Novos módulos de serviços
-            import('./utils/gdrive.js'),
             import('./utils/mediafire.js'),
             import('./utils/twitter.js'),
             import('./utils/search.js'),
@@ -183,7 +179,6 @@ async function loadModules() {
         modules.transmissao = transmissaoMod.default ?? transmissaoMod;
         
         // Novos módulos de serviços (implementações locais sem cog.api.br)
-        modules.gdrive = gdriveMod.default ?? gdriveMod;
         modules.mediafire = mediafireMod.default ?? mediafireMod;
         modules.twitter = twitterMod.default ?? twitterMod;
         modules.search = searchMod.default ?? searchMod;

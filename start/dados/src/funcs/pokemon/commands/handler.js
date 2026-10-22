@@ -5084,7 +5084,7 @@ async function cmdBackup(sock, msg, userId, groupId, args, prefix = '!', isOwner
     return await reply(sock, msg, '❌ Apenas o dono do bot pode executar o backup manual!');
   }
 
-  await reply(sock, msg, '📦 Iniciando geração e envio de backup...');
+  await reply(sock, msg, '📦 Iniciando geração e envio do backup para R2...');
   const result = await performDatabaseBackup({ manualTrigger: true });
 
   if (result.success) {
@@ -5094,10 +5094,10 @@ async function cmdBackup(sock, msg, userId, groupId, args, prefix = '!', isOwner
     text += `🕒 *Data/Hora:* ${new Date(result.timestamp).toLocaleString('pt-BR')}\n`;
     text += `📂 *Pasta Local:* \`dados/database/backups/\`\n\n`;
 
-    if (result.driveResult?.success) {
-      text += `☁️ *Google Drive:* Upload realizado com sucesso!\n🔗 ID no Drive: \`${result.driveResult.fileId}\``;
+    if (result.r2Result?.success) {
+      text += `☁️ *Cloudflare R2:* Upload realizado com sucesso!\n🗂️ Chave: \`${result.r2Result.key}\``;
     } else {
-      text += `☁️ *Google Drive:* ${result.driveResult?.reason || 'Sem upload no Drive'}`;
+      text += `☁️ *Cloudflare R2:* ${result.r2Result?.reason || 'Sem upload remoto'}`;
     }
 
     return await reply(sock, msg, text);
