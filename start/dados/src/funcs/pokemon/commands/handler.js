@@ -5166,6 +5166,20 @@ async function sendSynthesisPicker(sock, msg, userId, rarity, page, selectedIds,
       })
     });
   }
+  const remainingSlots = requiredCount - selected.length;
+  const visibleUnselectedIds = pagePokemon
+    .filter(pokemon => !selected.includes(pokemon.id))
+    .slice(0, Math.max(0, remainingSlots))
+    .map(pokemon => pokemon.id);
+  if (visibleUnselectedIds.length) {
+    buttons.push({
+      name: 'quick_reply',
+      buttonParamsJson: JSON.stringify({
+        display_text: `✅ MARCAR ${visibleUnselectedIds.length} VISÍVEL${visibleUnselectedIds.length === 1 ? '' : 'EIS'}`,
+        id: `${prefix}sintese ${rarity} escolher ${safePage} ${selectionToken} marcarlote ${visibleUnselectedIds.join(',')}`
+      })
+    });
+  }
   if (safePage > 1) {
     buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `⬅️ PÁG ${safePage - 1}`, id: `${prefix}sintese ${rarity} escolher ${safePage - 1} ${selectionToken}` }) });
   }
@@ -5285,6 +5299,10 @@ async function cmdSintese(sock, msg, userId, groupId, args = [], prefix = '!') {
           ? selectedIds.filter(id => id !== pokemonId)
           : [...selectedIds, pokemonId];
       }
+    }
+    if (action === 'escolher' && args[4] === 'marcarlote') {
+      const bulkIds = parseSynthesisSelection(args[5]);
+      selectedIds = [...new Set([...selectedIds, ...bulkIds])];
     }
     return await sendSynthesisPicker(sock, msg, userId, argRarity, page, selectedIds, prefix);
   }
