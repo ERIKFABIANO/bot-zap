@@ -9,7 +9,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import shutil
-import signal
 import subprocess
 import sys
 import time
@@ -138,14 +137,12 @@ def main():
     for directory in (STATE, STATE / "releases", STATE / "database", STATE / "logs"):
         directory.mkdir(parents=True, exist_ok=True)
         directory.chmod(0o700)
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
     env = git_environment()
     sha = fetch(env)
     release = prepare(sha, env)
     migrate_session_once()
     package_dir = release / "start"
-    print("DEPLOY ACTIVE:", sha, "; Gameverse Node runtime; persistent state preserved", flush=True)
+    print("DEPLOY ACTIVE:", sha, "; Gameverse application process; persistent state preserved", flush=True)
     child = subprocess.Popen(["node", "bootstrap.js"], cwd=package_dir, env=runtime_environment(release))
     return child.wait()
 
