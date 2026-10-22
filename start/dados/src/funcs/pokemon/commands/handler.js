@@ -5139,6 +5139,8 @@ async function sendSynthesisPicker(sock, msg, userId, rarity, page, selectedIds,
     text += `*Marcados:* ${selected.map(id => `#${id}`).join(', ')}\n\n`;
   }
 
+  text += `💡 *Marcação múltipla manual:* envie \`${prefix}sintese ${rarity} marcar 12,34,56\` com os IDs que você quer consumir.\n\n`;
+
   if (!pagePokemon.length) {
     text += '❌ Não há excedentes elegíveis desta raridade neste momento.';
   } else {
@@ -5291,7 +5293,9 @@ async function cmdSintese(sock, msg, userId, groupId, args = [], prefix = '!') {
   const action = String(args[1] || '').toLowerCase();
   if (action !== 'confirmar') {
     const page = Math.max(1, Number.parseInt(args[2], 10) || 1);
-    let selectedIds = parseSynthesisSelection(args[3]);
+    let selectedIds = action === 'marcar'
+      ? parseSynthesisSelection(args.slice(2).join(','))
+      : parseSynthesisSelection(args[3]);
     if (action === 'escolher' && args[4] === 'alternar') {
       const pokemonId = Number.parseInt(args[5], 10);
       if (Number.isInteger(pokemonId)) {
