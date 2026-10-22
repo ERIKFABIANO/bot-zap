@@ -43,7 +43,7 @@ somente uma fachada de compatibilidade; o dispatcher legado foi isolado em
 `start/dados/src/persistence/atomicJsonFile.js`.
 
 O primeiro lote fora de Pokémon também já está separado: as respostas de ajuda
-do Social/Tinder estão em `domains/social/helpCommands.js` e os seis comandos
+do Social/Tinder estão em `domains/social/helpCommands.js` e os sete comandos
 Social/Tinder em `domains/social/commandHandler.js`; os 32 comandos e
 aliases MLBB/Draft (mais 11 respostas de ajuda) passam por
 `domains/mlbb/commandHandler.js` e `domains/mlbb/helpCommands.js`. O dispatcher

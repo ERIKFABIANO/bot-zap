@@ -30,7 +30,7 @@ comparado com a implementação atual e só então o próximo domínio é movido
 | RPG/economia antiga | `start/dados/src/index.js` + `utils/database.js` | Próxima extração. |
 | Mídia/downloads | `start/dados/src/funcs/downloads/` e `funcs/utils/` | Próxima extração. |
 | Menus | `start/dados/src/menus/` | Já separado; será chamado por adaptadores de domínio. |
-| Social/Tinder | `start/dados/src/domains/social/commandHandler.js` + `helpCommands.js` | Em uso; concentra 6 comandos e 9 respostas históricas de ajuda, sem alterar texto ou permissão. |
+| Social/Tinder | `start/dados/src/domains/social/commandHandler.js` + `helpCommands.js` | Em uso; concentra os 7 comandos operacionais e 9 respostas históricas de ajuda, sem alterar texto ou permissão. |
 | MLBB (encaminhamento e ajuda) | `start/dados/src/domains/mlbb/commandHandler.js` + `helpCommands.js` | Em uso; concentra 32 comandos/aliases MLBB/Draft e 11 respostas de ajuda, preservando assinatura e texto legados. |
 
 ## Entrada da aplicação

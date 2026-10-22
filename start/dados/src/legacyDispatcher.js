@@ -100,7 +100,7 @@ import crypto from 'crypto';
 import cron from 'node-cron';
 import { fileURLToPath } from 'url';
 
-import { perfilT, handleSocialHelpCommand, handleSocialCommand } from './domains/social/index.js'
+import { handleSocialHelpCommand, handleSocialCommand } from './domains/social/index.js'
 import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domains/mlbb/index.js'
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -6602,14 +6602,9 @@ Entre em contato com o dono do bot:
         }
         break;
       }
-      case 'perfil': {
-        try {
-            await perfilT(nazu, info, sender, args, downloadContentFromMessage);
-        } catch (err) {
-            console.error('Erro no perfilT:', err);
-        }
+      case 'perfil':
+        await handleSocialCommand(command, { nazu, info, sender, args, isOwner, downloadContentFromMessage });
         break;
-      }
 
       // --- COMANDOS MLBB ---
       case 'mlbbperfil':
