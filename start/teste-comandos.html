@@ -15,7 +15,7 @@
 <body>
   <main>
     <h1>🧪 Gameverse — roteiro de testes</h1>
-    <p>Atualizado: seleção manual e paginada da síntese Pokémon.</p>
+    <p>Atualizado: seleção manual da síntese e escala/recompensas da Mega Raid.</p>
 
     <section>
       <h2>🧬 Síntese com seleção manual</h2>
@@ -33,6 +33,15 @@
       <p class="warn">Teste de proteção: favorite um duplicado ou coloque-o no mercado. Ele não pode aparecer como opção para síntese.</p>
       <code>!sintese comum escolher 1 -</code>
       <code>!sintese comum confirmar ID1,ID2,ID3,ID4,ID5,ID6,ID7,ID8,ID9,ID10</code>
+    </section>
+
+    <section>
+      <h2>⚡ Mega Raid — HP e MVP</h2>
+      <p class="ok">Esperado: uma Mega Raid padrão inicia no Nv.150 com 80.000 HP. A cada nível acima disso, soma 1.000 HP.</p>
+      <code>!pokedono megaraid</code>
+      <p>Confirme: Nv.150, 80.000 HP e texto do bônus de MVP na mensagem inicial.</p>
+      <code>!pokedono megaraid 200</code>
+      <p>Confirme: Nv.200 e 130.000 HP. Ao vencer, quem causou mais dano recebe o bônus MVP: PokéCoins, XP e 1 Master Ball garantida; todos os participantes mantêm os drops normais da Mega Raid.</p>
     </section>
   </main>
 </body>

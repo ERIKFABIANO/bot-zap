@@ -666,7 +666,8 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
     case 'megaraidspawn':
     case 'criarmegaraid': {
       const gId = msg.key.remoteJid;
-      const result = await createRaid(gId, userId, null, true);
+      const requestedLevel = Number.parseInt(args[1], 10);
+      const result = await createRaid(gId, userId, null, true, Number.isFinite(requestedLevel) ? requestedLevel : null);
       if (!result.success) {
         return await reply(sock, msg, result.message || '❌ Erro ao criar Mega Raid.');
       }

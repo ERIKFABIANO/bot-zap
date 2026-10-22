@@ -85,6 +85,17 @@ export const EPIC_DROP_IDS = [
   149, 248, 289, 373, 376, 445, 448, 468, 635, 637, 706, 784, 887, 143, 131, 59, 130, 65, 94, 68, 212
 ];
 
+// A Mega Raid começa no Nv.150 com 80 mil de HP. Cada nível adicional deixa
+// a dificuldade previsível para o grupo e aumenta o prêmio do MVP.
+export const MEGA_RAID_BASE_LEVEL = 150;
+export const MEGA_RAID_MAX_LEVEL = 300;
+export const MEGA_RAID_BASE_HP = 80000;
+export const MEGA_RAID_HP_PER_LEVEL = 1000;
+const MEGA_MVP_BASE_COINS = 25000;
+const MEGA_MVP_COINS_PER_LEVEL = 500;
+const MEGA_MVP_BASE_TRAINER_EXP = 10000;
+const MEGA_MVP_EXP_PER_LEVEL = 200;
+
 const RAID_TIER_CONFIG = {
   1: { minPlayers: 1, maxPlayers: 3, hpMultiplier: 1.0, rewardCoins: 1200, rewardExp: 480 },
   2: { minPlayers: 1, maxPlayers: 5, hpMultiplier: 1.5, rewardCoins: 2400, rewardExp: 960 },
@@ -161,7 +172,7 @@ function cleanExpiredRaids(groupId = null) {
 /**
  * Cria uma nova raid (1% de chance de ser Mega Raid ou forçado)
  */
-async function createRaid(groupId, creatorId, bossId = null, forceMega = false) {
+async function createRaid(groupId, creatorId, bossId = null, forceMega = false, requestedBossLevel = null) {
   const db = getDB();
 
   cleanExpiredRaids(groupId);
@@ -191,13 +202,15 @@ async function createRaid(groupId, creatorId, bossId = null, forceMega = false) 
       ? (MEGA_RAID_BOSSES.find(b => b.id === bossId) || MEGA_RAID_BOSSES[Math.floor(Math.random() * MEGA_RAID_BOSSES.length)])
       : MEGA_RAID_BOSSES[Math.floor(Math.random() * MEGA_RAID_BOSSES.length)];
 
-    boss = { id: megaBossObj.id, name: megaBossObj.name, tier: 5, level: 150 };
+    const parsedLevel = Number.parseInt(requestedBossLevel, 10);
+    const megaLevel = Number.isFinite(parsedLevel)
+      ? Math.min(MEGA_RAID_MAX_LEVEL, Math.max(MEGA_RAID_BASE_LEVEL, parsedLevel))
+      : MEGA_RAID_BASE_LEVEL;
+
+    boss = { id: megaBossObj.id, name: megaBossObj.name, tier: 5, level: megaLevel };
     tier = 5;
     tierConfig = { minPlayers: 10, maxPlayers: 20, hpMultiplier: 15.0, rewardCoins: 36000, rewardExp: 16000 };
-
-    const pokeData = await getPokemon(boss.id).catch(() => null);
-    const baseHp = pokeData?.stats?.find(s => s.stat.name === 'hp')?.base_stat || 120;
-    maxHp = Math.floor(((2 * baseHp + 31) * 150) / 100 + 150 + 10) * 25;
+    maxHp = MEGA_RAID_BASE_HP + ((megaLevel - MEGA_RAID_BASE_LEVEL) * MEGA_RAID_HP_PER_LEVEL);
     rewardCoins = tierConfig.rewardCoins;
     rewardExp = tierConfig.rewardExp;
   } else {
@@ -450,6 +463,8 @@ async function handleRaidVictory(raid, participants, groupId) {
   const isMega = raid.is_mega === 1;
   const rewardMessages = [];
   const totalDamage = participants.reduce((sum, p) => sum + p.damage, 0);
+  const topDamager = [...participants].sort((a, b) => b.damage - a.damage)[0];
+  const mvpUserId = topDamager?.userId;
 
   for (const participant of participants) {
     const damagePercent = totalDamage > 0 ? participant.damage / totalDamage : 1 / participants.length;
@@ -551,9 +566,18 @@ async function handleRaidVictory(raid, participants, groupId) {
     }
   }
 
+  if (isMega && mvpUserId) {
+    const levelOverBase = Math.max(0, Number(raid.boss_level || MEGA_RAID_BASE_LEVEL) - MEGA_RAID_BASE_LEVEL);
+    const mvpCoinBonus = MEGA_MVP_BASE_COINS + (levelOverBase * MEGA_MVP_COINS_PER_LEVEL);
+    const mvpExpBonus = MEGA_MVP_BASE_TRAINER_EXP + (levelOverBase * MEGA_MVP_EXP_PER_LEVEL);
+    addCoins(mvpUserId, groupId, mvpCoinBonus);
+    addTrainerExp(mvpUserId, groupId, mvpExpBonus);
+    addMasterBallToTrainer(mvpUserId);
+    rewardMessages.unshift(`🥇 *BÔNUS MVP* @${mvpUserId.split('@')[0]}: +${mvpCoinBonus.toLocaleString()} PokéCoins, +${mvpExpBonus.toLocaleString()} XP e 1x *Master Ball* garantida!`);
+  }
+
   addLog(LOG_TYPES.RAID, { bossId: raid.boss_species_id, participants: participants.length }, groupId);
 
-  const topDamager = participants.sort((a, b) => b.damage - a.damage)[0];
   let victoryMsg = `🏆 *${isMega ? 'MEGARAID' : 'RAID'} CONCLUÍDA!* 🏆\n\n`;
   victoryMsg += `✅ *${formatPokemonName(raid.boss_species_name)}* foi derrotado!\n\n`;
   victoryMsg += `🥇 MVP: @${topDamager.userId.split('@')[0]} (${topDamager.damage} dano)\n\n`;
@@ -605,9 +629,12 @@ export function buildMegaRaidStartMessage(boss, tierConfig, maxHp, raidId) {
 
 ⚡ *_\`UMA MEGARAID APARECEU NO GRUPO!\`_* ⚡
 
-👾 Mega Boss: *${formatPokemonName(boss.name)}* (Nv.150)
+👾 Mega Boss: *${formatPokemonName(boss.name)}* (Nv.${boss.level})
 ❤️ HP: *${maxHp.toLocaleString()}*
 👥 Jogadores Exigidos: *${tierConfig.minPlayers} até ${tierConfig.maxPlayers} Jogadores*
+
+📈 Escala: *+${MEGA_RAID_HP_PER_LEVEL.toLocaleString()} HP* por nível acima do Nv.${MEGA_RAID_BASE_LEVEL}.
+🥇 MVP: PokéCoins e XP extras escaláveis + *1x Master Ball garantida*.
 
 ⚠️ *ESTA MEGARAID NÃO QUEIMA O SEU TR!*
 ⏳ *JOGADORES EM TEMPO DE RECARGA (TR) PODEM PARTICIPAR!*
