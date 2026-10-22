@@ -14,6 +14,35 @@ def run(args, **kwargs):
     return subprocess.run([str(arg) for arg in args], check=True, **kwargs)
 
 
+def persist_release_database(app):
+    """Expose one persistent database path to legacy and modern modules.
+
+    Older modules address ``dados/database`` directly while newer modules use
+    DATABASE_PATH.  A release worktree is disposable, so both must resolve to
+    STATE/database.  Seed files from a new release are copied only when the
+    persistent counterpart does not already exist; existing operator data is
+    never overwritten.
+    """
+    persistent_database = STATE / 'database'
+    release_database = app / 'dados' / 'database'
+
+    if release_database.is_symlink():
+        return
+
+    if release_database.exists():
+        for source in release_database.rglob('*'):
+            relative = source.relative_to(release_database)
+            destination = persistent_database / relative
+            if source.is_dir():
+                destination.mkdir(parents=True, exist_ok=True)
+            elif source.is_file() and not destination.exists():
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+        shutil.rmtree(release_database)
+
+    os.symlink(persistent_database, release_database, target_is_directory=True)
+
+
 def main():
     os.umask(0o077)
     for folder in (STATE, STATE / 'releases', STATE / 'database'):
@@ -67,6 +96,10 @@ def main():
         raise RuntimeError(f'Invalid release: required files are missing: {", ".join(missing_files)}')
     if not (app / 'node_modules').exists():
         run(['npm', 'ci', '--omit=dev', '--no-audit', '--no-fund'], cwd=app, env=env)
+
+    # Make the legacy direct database paths persistent as well.  This is done
+    # before Node starts, so a deploy cannot recreate empty release-local data.
+    persist_release_database(app)
 
     auth = STATE / 'database' / 'qr-code'
     auth.mkdir(parents=True, exist_ok=True)

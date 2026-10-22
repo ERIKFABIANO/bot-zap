@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import cron from 'node-cron';
 import { getGroupRentalPrice } from './aluguelManager.js';
+import { ALUGUEIS_FILE, DONO_DIR, DATABASE_DIR } from './paths.js';
 import axios from 'axios';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,7 +21,8 @@ class RentalExpirationManager {
       cleanupDelayHours: config.cleanupDelayHours || 24,
       enableNotifications: config.enableNotifications !== false,
       enableAutoCleanup: config.enableAutoCleanup !== false,
-      logFile: config.logFile || path.join(__dirname, '../logs/rental_expiration.log'),
+      // Logs e dados precisam sobreviver às releases imutáveis do deploy.
+      logFile: config.logFile || path.join(DATABASE_DIR, 'logs', 'rental_expiration.log'),
       ...config
     };
     
@@ -568,14 +570,12 @@ O prazo de 24 horas após o vencimento do aluguel se encerrou e o bot está se d
 
   async loadRentalData() {
     try {
-      const DONO_DIR = path.join(__dirname, '../../database/dono');
-      const ALUGUEIS_FILE = path.join(DONO_DIR, 'alugueis.json');
-      
+      await fs.mkdir(DONO_DIR, { recursive: true });
       try {
         await fs.access(ALUGUEIS_FILE);
       } catch {
         const defaultData = { globalMode: true, groups: {} };
-        await fs.writeFile(ALUGUEIS_FILE, JSON.stringify(defaultData, null, 2));
+        await fs.writeFile(ALUGUEIS_FILE, JSON.stringify(defaultData, null, 2), 'utf8');
         return defaultData;
       }
 
@@ -589,10 +589,8 @@ O prazo de 24 horas após o vencimento do aluguel se encerrou e o bot está se d
 
   async saveRentalData(data) {
     try {
-      const DONO_DIR = path.join(__dirname, '../../database/dono');
-      const ALUGUEIS_FILE = path.join(DONO_DIR, 'alugueis.json');
-      
-      await fs.writeFile(ALUGUEIS_FILE, JSON.stringify(data, null, 2));
+      await fs.mkdir(DONO_DIR, { recursive: true });
+      await fs.writeFile(ALUGUEIS_FILE, JSON.stringify(data, null, 2), 'utf8');
       return true;
     } catch (error) {
       console.error('❌ Erro ao salvar alugueis.json:', error);
