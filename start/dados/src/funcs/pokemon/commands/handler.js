@@ -1940,9 +1940,20 @@ async function cmdDonate(sock, msg, userId, groupId, args, prefix = '!') {
   }
 
   const db = getDB();
-  db.prepare('UPDATE trainers SET pokecoins = pokecoins - ? WHERE id = ?').run(amount, userId);
+  // Cria o destinatário antes da transferência e move as moedas em uma única
+  // transação. Assim duas doações simultâneas não conseguem gastar o mesmo saldo.
   getOrCreateTrainer(mentioned, groupId);
-  db.prepare('UPDATE trainers SET pokecoins = pokecoins + ? WHERE id = ?').run(amount, mentioned);
+  const transfer = db.transaction(() => {
+    const debit = db.prepare('UPDATE trainers SET pokecoins = pokecoins - ? WHERE id = ? AND pokecoins >= ?')
+      .run(amount, userId, amount);
+    if (debit.changes !== 1) return false;
+    db.prepare('UPDATE trainers SET pokecoins = pokecoins + ? WHERE id = ?').run(amount, mentioned);
+    return true;
+  })();
+
+  if (!transfer) {
+    return await reply(sock, msg, '❌ Seu saldo foi alterado antes da doação ser concluída. Confira o inventário e tente novamente.');
+  }
 
   const text = `🎉 *DOAÇÃO REALIZADA COM SUCESSO!* 🎁\n\n` +
     `@${userId.split('@')[0]} presenteou @${mentioned.split('@')[0]} com *${amount.toLocaleString()} 💰 PokéCoins*!\n\n` +

@@ -118,16 +118,9 @@ class RentalExpirationManager {
         }
       }
 
-      // Adiciona grupos em que o bot é participante que ainda não possuem registro de aluguel
-      for (const [groupId, groupMeta] of Object.entries(participatingGroupsMap)) {
-        if (!rentalData.groups[groupId]) {
-          rentalData.groups[groupId] = {
-            groupName: groupMeta.subject || groupId,
-            lastNotified: null,
-            expiredAtTimestamp: null
-          };
-        }
-      }
+      // Somente grupos registrados pelo administrador participam do ciclo de
+      // cobrança/saída. Grupos sem registro continuam visíveis no relatório de
+      // inicialização, mas nunca podem ser tratados como expirados por acidente.
 
       for (const [groupId, groupInfo] of Object.entries(rentalData.groups)) {
         try {
@@ -227,7 +220,7 @@ class RentalExpirationManager {
         await this.log(`Aviso carinhoso de expiração enviado ao grupo ${groupMetadata.subject} (${hoursLeft}h restantes)`);
       } else {
         // Passaram 24 horas sem renovação -> realiza saída do grupo e limpa a expiração mantendo o preço configurado
-        await this.performAutoCleanup(groupId, groupMetadata);
+        await this.performAutoCleanup(groupId, groupMetadata, groupInfo);
         if (groupInfo.rentalPrice) {
           rentalData.groups[groupId] = {
             rentalPrice: groupInfo.rentalPrice,
@@ -337,7 +330,7 @@ class RentalExpirationManager {
     }
   }
 
-  async performAutoCleanup(groupId, groupMetadata) {
+  async performAutoCleanup(groupId, groupMetadata, groupInfo = {}) {
     try {
       const goodbyeMessage = `
 👋 *ATÉ LOGO, ${groupMetadata.subject.toUpperCase()}!*

@@ -83,7 +83,7 @@ export function getGroupRentalPrice(groupId) {
  */
 export function setGroupRentalPrice(groupId, price) {
   const numPrice = parseFloat(String(price).replace(',', '.'));
-  if (isNaN(numPrice) || numPrice <= 0) {
+  if (!Number.isFinite(numPrice) || numPrice <= 0) {
     return { success: false, error: 'Valor inválido. Insira um número maior que zero.' };
   }
 
@@ -127,6 +127,11 @@ const processedPaymentIds = new Set();
  * @param {string} [source] Opcional: origem da renovação (ex: "PIX #123" ou "Manual")
  */
 export function addGroupRentalDays(groupId, days = 30, groupName = null, source = null) {
+  const normalizedDays = Number(days);
+  if (!Number.isInteger(normalizedDays) || normalizedDays <= 0) {
+    return { success: false, error: 'Quantidade de dias inválida. Informe um número inteiro maior que zero.' };
+  }
+
   const normId = normalizeGroupId(groupId);
   const rawId = String(groupId).replace('@g.us', '');
 
@@ -148,7 +153,7 @@ export function addGroupRentalDays(groupId, days = 30, groupName = null, source 
 
   // Se já tinha expiração futura, soma os dias a ela. Senão, soma a partir de agora.
   const baseDate = currentExpiration || now;
-  const newExpiration = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+  const newExpiration = new Date(baseDate.getTime() + normalizedDays * 24 * 60 * 60 * 1000);
 
   data.groups[normId] = {
     ...existingObj,
@@ -175,7 +180,7 @@ export function addGroupRentalDays(groupId, days = 30, groupName = null, source 
         type: 'renewed',
         groupId: normId,
         groupName: data.groups[normId]?.groupName,
-        durationDays: days,
+        durationDays: normalizedDays,
         newExpiresAt: newExpiration.toISOString(),
         price: data.groups[normId]?.rentalPrice || 20,
         source: source || 'Renovação no sistema'
@@ -186,7 +191,7 @@ export function addGroupRentalDays(groupId, days = 30, groupName = null, source 
   return {
     success: true,
     groupId: normId,
-    daysAdded: days,
+    daysAdded: normalizedDays,
     newExpiration: newExpiration.toISOString()
   };
 }

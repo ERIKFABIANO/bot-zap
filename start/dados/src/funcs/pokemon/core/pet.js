@@ -7,7 +7,7 @@
  */
 
 import { getDB, getSystemSetting } from './database.js';
-import { getOrCreateFarm, saveFarm, FARM_PRODUCTS } from './farm.js';
+import { getOrCreateFarm, FARM_PRODUCTS } from './farm.js';
 import localPokeApi from '../../../../../dadospokeapi/index.js';
 import { formatPokemonName } from './pokeapi.js';
 import { addPokemonExp, getPokemonXpInfo } from './trainer.js';
@@ -75,16 +75,22 @@ export async function updatePetState(trainerId) {
   }
 
   const now = Date.now();
-  const elapsedMinutes = (now - pet.last_tick) / 60000;
+  const lastTick = Number(pet.last_tick);
+  // Um registro antigo/corrompido não pode provocar morte instantânea nem
+  // XP indevido. A próxima interação passa a ser a nova referência de tempo.
+  const elapsedMinutes = Number.isFinite(lastTick) && lastTick > 0
+    ? Math.max(0, (now - lastTick) / 60000)
+    : 0;
 
   if (elapsedMinutes < 1) {
     return { active: true, pet, pokemon, dead: false };
   }
 
   // Decaimento em 2 Fases (15% a cada 30 min até 60%, depois proporcional para falecer em 24h)
-  let newHunger = Math.floor(computeStatDecay(pet.hunger, elapsedMinutes));
-  let newThirst = Math.floor(computeStatDecay(pet.thirst, elapsedMinutes));
-  let newHappiness = Math.floor(computeStatDecay(pet.happiness, elapsedMinutes));
+  const sanitizeStat = (value) => Math.max(0, Math.min(100, Number.isFinite(Number(value)) ? Number(value) : 100));
+  let newHunger = Math.floor(computeStatDecay(sanitizeStat(pet.hunger), elapsedMinutes));
+  let newThirst = Math.floor(computeStatDecay(sanitizeStat(pet.thirst), elapsedMinutes));
+  let newHappiness = Math.floor(computeStatDecay(sanitizeStat(pet.happiness), elapsedMinutes));
 
   // REGRA DO USUÁRIO: A saúde é baseada na média dos 3 fatores (Fome, Sede e Felicidade)
   let newHealth = Math.floor((newHunger + newThirst + newHappiness) / 3);
@@ -92,7 +98,7 @@ export async function updatePetState(trainerId) {
   // 💀 REGRA DE PERMA-DEATH: Se a saúde chegar a 0%, o Pokémon MORRE permanentemente!
   if (newHealth <= 0) {
     // Excluir o Pokémon definitivamente do jogo
-    db.prepare('DELETE FROM pokemon WHERE id = ?').run(pet.pokemon_id);
+    db.prepare('DELETE FROM pokemon WHERE id = ? AND owner_id = ?').run(pet.pokemon_id, trainerId);
     db.prepare('DELETE FROM pokemon_pets WHERE trainer_id = ?').run(trainerId);
 
     return {
@@ -283,16 +289,20 @@ export async function feedPet(trainerId, foodKey) {
   }
 
   // Consumir 1 alimento da fazenda
-  farm.inventory[foodKey]--;
-  saveFarm(trainerId, farm.plots, farm.inventory);
-
   const db = getDB();
   const newHunger = 100;
   const newHealth = Math.floor((newHunger + state.pet.thirst + state.pet.happiness) / 3);
   const now = Date.now();
 
-  db.prepare('UPDATE pokemon_pets SET hunger = ?, health = ?, last_interaction = ? WHERE trainer_id = ?')
-    .run(newHunger, newHealth, now, trainerId);
+  // A comida e o cuidado pertencem ao mesmo banco SQLite. Atualizá-los na
+  // mesma transação evita perder item sem alimentar o pet (ou o contrário).
+  const updatedInventory = { ...farm.inventory, [foodKey]: farm.inventory[foodKey] - 1 };
+  db.transaction(() => {
+    db.prepare('UPDATE pokemon_pets SET hunger = ?, health = ?, last_interaction = ? WHERE trainer_id = ?')
+      .run(newHunger, newHealth, now, trainerId);
+    db.prepare('UPDATE pokemon_farms SET inventory = ?, updated_at = ? WHERE trainer_id = ?')
+      .run(JSON.stringify(updatedInventory), now, trainerId);
+  })();
 
   return {
     success: true,

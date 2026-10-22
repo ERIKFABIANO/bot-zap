@@ -223,18 +223,51 @@ async function performSynthesis(ownerId, groupId, inputRarity) {
     outcomeSpeciesId = pool[Math.floor(Math.random() * pool.length)];
   }
 
-  // Remover os Pokémon consumidos no banco de dados SQLite dentro de uma transação segura
-  const db = getDB();
-  db.transaction(() => {
-    const placeholders = consumedIds.map(() => '?').join(',');
-    db.prepare(`DELETE FROM pokemon WHERE id IN (${placeholders})`).run(...consumedIds);
-  })();
-
-  // Criar o novo Pokémon sintetizado
+  // Cria primeiro a recompensa. O código anterior removia os Pokémon de
+  // entrada antes de qualquer operação assíncrona (dados da PokéAPI/SQLite),
+  // o que podia fazer o jogador perder o time se a criação falhasse.
   const newPokemon = await createPokemon(ownerId, groupId, outcomeSpeciesId, {
     level: finalLevel,
     rarity: outcomeRarity
   });
+
+  // Consome exatamente os excedentes que foram exibidos ao jogador. Se houver
+  // uma corrida (mercado, pet ou outra síntese), desfaz a recompensa criada.
+  const db = getDB();
+  try {
+    const deleted = db.transaction(() => {
+      const placeholders = consumedIds.map(() => '?').join(',');
+      return db.prepare(`DELETE FROM pokemon WHERE owner_id = ? AND id IN (${placeholders})`)
+        .run(ownerId, ...consumedIds);
+    })();
+    if (deleted.changes !== consumedIds.length) {
+      throw new Error('Os Pokémon selecionados foram alterados antes da síntese ser concluída.');
+    }
+  } catch (error) {
+    db.transaction(() => {
+      db.prepare('DELETE FROM pokemon WHERE id = ? AND owner_id = ?').run(newPokemon.id, ownerId);
+      db.prepare(`UPDATE trainers SET
+        total_catches = MAX(0, total_catches - 1),
+        total_shinies = MAX(0, total_shinies - ?),
+        total_legendaries = MAX(0, total_legendaries - ?),
+        updated_at = ?
+        WHERE id = ?`).run(
+        newPokemon.is_shiny ? 1 : 0,
+        ['lendario', 'mitico'].includes(newPokemon.rarity) ? 1 : 0,
+        Date.now(),
+        ownerId
+      );
+      db.prepare(`UPDATE pokedex
+        SET times_caught = MAX(0, times_caught - 1)
+        WHERE trainer_id = ? AND species_id = ?`).run(ownerId, outcomeSpeciesId);
+      db.prepare('DELETE FROM pokedex WHERE trainer_id = ? AND species_id = ? AND times_caught <= 0')
+        .run(ownerId, outcomeSpeciesId);
+    })();
+    return {
+      success: false,
+      message: '⚠️ A síntese foi cancelada porque seu inventário mudou. Nenhum Pokémon foi consumido.'
+    };
+  }
 
   // Log de auditoria
   addLog(LOG_TYPES.POKEMON, {
