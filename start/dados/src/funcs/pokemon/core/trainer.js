@@ -539,7 +539,7 @@ function parsePokemon(p) {
       // 2. Checar se é Pet
       if (!isBusy) {
         try {
-          const isPet = db.prepare('SELECT COUNT(*) as c FROM pokemon_pets WHERE pokemon_id = ? AND is_active = 1')
+          const isPet = db.prepare('SELECT COUNT(*) as c FROM pokemon_pets WHERE pokemon_id = ?')
             .get(p.id)?.c > 0;
           if (isPet) isBusy = true;
         } catch (e) {}

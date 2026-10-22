@@ -7,7 +7,7 @@
 
 import { getDB } from './database.js';
 import { getActiveSpawn, removeActiveSpawn } from './spawn.js';
-import { createPokemon, getOrCreateTrainer, addCoins, addTrainerExp, updateTrainer, getParty, addToParty } from './trainer.js';
+import { createPokemon, getOrCreateTrainer, addCoins, addTrainerExp, updateTrainer } from './trainer.js';
 import { getPokemon, formatPokemonName, RARITY_EMOJI } from './pokeapi.js';
 import { addLog, LOG_TYPES } from './logger.js';
 
@@ -189,6 +189,26 @@ function refundCaptureItem(db, userId, ballType, activeBerryInfo) {
   }
 }
 
+function restoreSpawnAfterCaptureFailure(db, spawnRow) {
+  try {
+    db.prepare(`INSERT OR IGNORE INTO active_spawns (
+      id, group_id, species_id, species_name, level, rarity, is_shiny, is_alpha,
+      is_legendary, is_mythical, current_hp, max_hp, status, biome, weather,
+      spawn_time, flee_time, attempts, data
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        spawnRow.id, spawnRow.group_id, spawnRow.species_id, spawnRow.species_name,
+        spawnRow.level, spawnRow.rarity, spawnRow.is_shiny, spawnRow.is_alpha,
+        spawnRow.is_legendary, spawnRow.is_mythical, spawnRow.current_hp,
+        spawnRow.max_hp, spawnRow.status, spawnRow.biome, spawnRow.weather,
+        spawnRow.spawn_time, spawnRow.flee_time, (spawnRow.attempts || 0) + 1,
+        spawnRow.data
+      );
+  } catch (error) {
+    console.error('[Capture] Falha ao restaurar spawn após erro:', error);
+  }
+}
+
 /**
  * Tenta capturar um Pokémon selvagem
  */
@@ -201,7 +221,7 @@ async function attemptCapture(userId, groupId, ballType = 'pokeball', options = 
   }
 
   // Verificar se o spawn ainda existe fisicamente no banco antes de qualquer desfalque
-  const initialSpawnCheck = db.prepare('SELECT id FROM active_spawns WHERE group_id = ? AND id = ?').get(groupId, spawn.id);
+  const initialSpawnCheck = db.prepare('SELECT * FROM active_spawns WHERE group_id = ? AND id = ?').get(groupId, spawn.id);
   if (!initialSpawnCheck) {
     return {
       success: false,
@@ -314,24 +334,33 @@ async function attemptCapture(userId, groupId, ballType = 'pokeball', options = 
     };
   }
 
-  // Criar o Pokémon no banco de dados
-  const pokemon = await createPokemon(userId, groupId, spawn.speciesId, {
-    level: spawn.level,
-    isShiny: spawn.isShiny,
-    isAlpha: spawn.isAlpha,
-    rarity: spawn.rarity,
-    caughtIn: ballType,
-    caughtBiome: spawn.biome,
-    caughtWeather: spawn.weather
-  });
-
-  // Adicionar à party se tiver espaço
-  const party = getParty(userId, groupId);
-  let addedToParty = false;
-  if (party.length < 6) {
-    addToParty(pokemon.id, userId, groupId);
-    addedToParty = true;
+  // Criar o Pokémon no banco de dados. Se qualquer dependência falhar, o spawn
+  // e os itens voltam para o estado anterior em vez de desaparecerem.
+  let pokemon;
+  try {
+    pokemon = await createPokemon(userId, groupId, spawn.speciesId, {
+      level: spawn.level,
+      isShiny: spawn.isShiny,
+      isAlpha: spawn.isAlpha,
+      rarity: spawn.rarity,
+      caughtIn: ballType,
+      caughtBiome: spawn.biome,
+      caughtWeather: spawn.weather
+    });
+  } catch (error) {
+    restoreSpawnAfterCaptureFailure(db, initialSpawnCheck);
+    refundCaptureItem(db, userId, ballType, activeBerryInfo);
+    console.error('[Capture] Falha ao criar Pokémon capturado:', error);
+    return {
+      success: false,
+      reason: 'capture_processing_error',
+      message: `⚠️ Não foi possível registrar a captura de *${formatPokemonName(spawn.speciesName)}*. O Pokémon continua no grupo e seus itens foram devolvidos.`
+    };
   }
+
+  // createPokemon já decide o slot de time/Box no mesmo INSERT. Consultar o
+  // resultado evita dizer "Box" quando o último slot livre acabou de ser usado.
+  const addedToParty = Boolean(pokemon.in_party);
 
   // Recompensas
   let expReward = spawn.level * 10 * (spawn.isShiny ? 5 : 1) * (spawn.rarity === 'lendario' ? 10 : 1);
@@ -345,12 +374,8 @@ async function attemptCapture(userId, groupId, ballType = 'pokeball', options = 
   addCoins(userId, groupId, coinReward);
   const levelResult = addTrainerExp(userId, groupId, expReward);
 
-  // Atualizar estatísticas
-  db.prepare(`UPDATE trainers SET total_catches = total_catches + 1,
-    total_shinies = total_shinies + ?,
-    total_legendaries = total_legendaries + ?,
-    updated_at = ? WHERE id = ?`)
-    .run(spawn.isShiny ? 1 : 0, (spawn.isLegendary || spawn.isMythical) ? 1 : 0, Date.now(), userId);
+  // createPokemon já atualiza os contadores de captura e a Pokédex. Não repetir
+  // aqui: a versão antiga contabilizava cada captura duas vezes.
 
   // Log
   addLog(LOG_TYPES.CAPTURE, {
