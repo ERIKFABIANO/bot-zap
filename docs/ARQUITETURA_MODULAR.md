@@ -30,6 +30,8 @@ comparado com a implementação atual e só então o próximo domínio é movido
 | RPG/economia antiga | `start/dados/src/index.js` + `utils/database.js` | Próxima extração. |
 | Mídia/downloads | `start/dados/src/funcs/downloads/` e `funcs/utils/` | Próxima extração. |
 | Menus | `start/dados/src/menus/` | Já separado; será chamado por adaptadores de domínio. |
+| Social/Tinder | `start/dados/src/domains/social/commandHandler.js` + `helpCommands.js` | Em uso; concentra 6 comandos e 9 respostas históricas de ajuda, sem alterar texto ou permissão. |
+| MLBB (encaminhamento e ajuda) | `start/dados/src/domains/mlbb/commandHandler.js` + `helpCommands.js` | Em uso; concentra 32 comandos/aliases MLBB/Draft e 11 respostas de ajuda, preservando assinatura e texto legados. |
 
 ## Entrada da aplicação
 
@@ -58,6 +60,13 @@ Esses módulos agregam as implementações existentes; a próxima etapa é mover
 blocos correspondentes do dispatcher para handlers que recebam um contexto
 explícito, um domínio de cada vez. Isso mantém a compatibilidade enquanto
 elimina a dependência direta do arquivo público `index.js`.
+
+### Lote 2026-10-22 — Social e MLBB
+
+O dispatcher deixou de conhecer os textos de ajuda de Tinder/MLBB e as
+assinaturas individuais de Social/Tinder e MLBB. Ele encaminha esses comandos para handlers de
+domínio. Os aliases, chamadas e respostas foram preservados literalmente; não houve
+alteração em Síntese Pokémon, sessão Baileys, banco, permissões ou mídia.
 
 ## Persistência e PostgreSQL
 

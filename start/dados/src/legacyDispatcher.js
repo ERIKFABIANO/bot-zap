@@ -100,14 +100,8 @@ import crypto from 'crypto';
 import cron from 'node-cron';
 import { fileURLToPath } from 'url';
 
-import { perfilT, seguirT, pararSeguirT, topTinderT, meusMatchesT, resetarTinderT, removerPerfilT } from './domains/social/index.js'
-import {
-    mlbbPerfil, mlbbExcluirPerfil, mlbbRegistrar, mlbbEditar, mlbbAdmin, mlbbRank, mlbbRanking, mlbbTopGlobal, mlbbWinrate,
-    mlbbTime, mlbbHeroi, mlbbBuild, mlbbEmblema, mlbbCounter, mlbbDicas, mlbbTier, mlbbReset,
-    mlbbMeta, mlbbTierList, mlbbSorte, mlbbPick, mlbbLane, mlbbDesafio, mlbbCombo, mlbbCampeonato,
-    mlbbGrupo, mlbbDuo, mlbbSquad, mlbbRecrutar, mlbbComunidades,
-    mlbbDraftFacil, mlbbDraftTime, syncMLBBData
-} from './domains/mlbb/index.js'
+import { perfilT, handleSocialHelpCommand, handleSocialCommand } from './domains/social/index.js'
+import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domains/mlbb/index.js'
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
 import {
@@ -6536,83 +6530,39 @@ Entre em contato com o dono do bot:
 
       // --- AJUDA TINDER & MLBB ---
       case 'ajuda_perfilnome':
-        await reply("📝 *COMO ALTERAR SEU NOME NO TINDER:*\n\nPara mudar seu nome de exibição no Tinder do grupo, envie:\n👉 *!perfil editar nome (seu novo nome)*\n\n*Exemplo:*\n!perfil editar nome Lucas Silva");
-        break;
-
       case 'ajuda_perfilidade':
-        await reply("🎂 *COMO ALTERAR SUA IDADE NO TINDER (EXCLUSIVO +18):*\n\nPara atualizar sua idade no perfil, envie:\n👉 *!perfil editar idade (sua idade)*\n\n🔞 *Aviso:* O Tinder é exclusivo para maiores de 18 anos! Digite uma idade igual ou superior a 18.\n\n*Exemplo:*\n!perfil editar idade 22");
-        break;
-
       case 'ajuda_perfilcidade':
-        await reply("📍 *COMO ALTERAR SUA CIDADE NO TINDER:*\n\nPara informar ou mudar sua cidade, envie:\n👉 *!perfil editar cidade (nome da sua cidade)*\n\n*Exemplo:*\n!perfil editar cidade São Paulo - SP");
-        break;
-
       case 'ajuda_perfilbio':
-        await reply("📝 *COMO ALTERAR SUA BIOGRAFIA NO TINDER:*\n\nPara escrever uma descrição sobre você no perfil, envie:\n👉 *!perfil editar bio (seu texto)*\n\n*Exemplo:*\n!perfil editar bio Amante de jogos, música e conversas boas!");
-        break;
-
       case 'ajuda_perfilstatus':
-        await reply("💍 *COMO ALTERAR SEU STATUS DE RELACIONAMENTO:*\n\nPara atualizar seu status de relacionamento, envie:\n👉 *!perfil editar status (solteiro/namorando/etc)*\n\n*Exemplo:*\n!perfil editar status Solteiro(a)");
-        break;
-
       case 'ajuda_perfilfoto':
-        await reply("🖼️ *COMO ALTERAR A FOTO DO SEU PERFIL:*\n\nEnvie ou responda a uma imagem com a legenda:\n👉 *!perfil editar foto*\n\nA foto será definida como imagem oficial do seu perfil no Tinder!");
-        break;
-
       case 'ajuda_seguir':
-        await reply("💘 *COMO DAR CRUSH / SEGUIR ALGUÉM:*\n\nPara dar um Crush ou seguir um membro, você deve marcar a pessoa:\n👉 *!seguir @usuario*\n\n*Exemplo:*\n!seguir @5511999999999\n\n💡 *Dica:* Você também pode responder à mensagem da pessoa digitando apenas *!seguir*");
-        break;
-
       case 'ajuda_pararseguir':
-        await reply("💔 *COMO PARAR DE SEGUIR ALGUÉM:*\n\nPara remover um crush ou deixar de seguir alguém, mencione o membro:\n👉 *!pararseguir @usuario*\n\n*Exemplo:*\n!pararseguir @5511999999999");
-        break;
-
       case 'ajuda_removerperfil':
-        await reply("🚫 *COMO REMOVER UM PERFIL (DONO/ADMIN):*\n\nPara excluir o perfil de um membro específico, mencione a pessoa:\n👉 *!removerperfil @usuario*\n\n*Exemplo:*\n!removerperfil @5511999999999");
+        await handleSocialHelpCommand(command, reply);
         break;
 
       case 'ajuda_mlbbheroi':
-        await reply("🦸 *COMO VER INFORMAÇÕES DE UM HERÓI MLBB:*\n\nPara consultar atributos e habilidades de um herói de Mobile Legends, envie:\n👉 *!mlbbheroi (nome do herói)*\n\n*Exemplo:*\n!mlbbheroi Alucard\n!mlbbheroi Fanny");
-        break;
-
       case 'ajuda_mlbbbuild':
-        await reply("⚔️ *COMO VER BUILDS RECOMENDADAS NO MLBB:*\n\nPara ver a melhor build de itens para um herói, envie:\n👉 *!mlbbbuild (nome do herói)*\n\n*Exemplo:*\n!mlbbbuild Chou\n!mlbbbuild Ling");
-        break;
-
       case 'ajuda_mlbbemblema':
-        await reply("🛡️ *COMO VER EMBLEMAS DE UM HERÓI:*\n\nPara consultar os emblemas e talentos ideais de um herói, envie:\n👉 *!mlbbemblema (nome do herói)*\n\n*Exemplo:*\n!mlbbemblema Gusion");
-        break;
-
       case 'ajuda_mlbbcounter':
-        await reply("💥 *COMO CONSULTAR COUNTERS NO MLBB:*\n\nPara saber quais heróis são fortes contra outro, envie:\n👉 *!mlbbcounter (nome do herói)*\n\n*Exemplo:*\n!mlbbcounter Wanwan");
-        break;
-
       case 'ajuda_mlbbdicas':
-        await reply("💡 *COMO CONSULTAR DICAS DE JOGO NO MLBB:*\n\nPara receber estratégias de rotação e posicionamento, envie:\n👉 *!mlbbdicas (nome do herói ou rota)*\n\n*Exemplo:*\n!mlbbdicas Hayabusa");
-        break;
-
       case 'ajuda_mlbbcombo':
-        await reply("⚡ *COMO CONSULTAR COMBOS DE HABILIDADES:*\n\nPara ver a sequência correta de combos de um herói, envie:\n👉 *!mlbbcombo (nome do herói)*\n\n*Exemplo:*\n!mlbbcombo Kagura");
-        break;
-
       case 'ajuda_draftfacil':
-        await reply("🤖 *COMO USAR O DRAFT FÁCIL IA NO MLBB:*\n\nPara analisar partidas e counters 1v1 com Inteligência Artificial, envie:\n👉 *!draftfacil (herói inimigo vs seu herói)*\n\n*Exemplo:*\n!draftfacil Fanny vs Khufra");
-        break;
-
       case 'ajuda_drafttime':
-        await reply("🤖 *COMO ANALISAR DRAFT DE TIME COMPLETO:*\n\nPara analisar a composição de 5 heróis do seu time, envie:\n👉 *!drafttime (herói1, herói2, herói3, herói4, herói5)*\n\n*Exemplo:*\n!drafttime Tigreal, Granger, Chou, Pharsa, Paquito");
-        break;
-
       case 'ajuda_mlbbrecrutar':
-        await reply("📢 *COMO ANUNCIAR VAGAS / RECRUTAR SQUAD:*\n\nPara divulgar uma vaga de squad no grupo, envie:\n👉 *!mlbbrecrutar (rota desejada + requisitos)*\n\n*Exemplo:*\n!mlbbrecrutar Precisa-se de Jungler Mythic para Squad!");
-        break;
-
       case 'ajuda_mlbbrank':
-        await reply("🎖️ *COMO ATUALIZAR SEU ELO NO MLBB:*\n\nPara atualizar seu elo atual no sistema, envie:\n👉 *!mlbbrank (seu elo atual)*\n\n*Exemplo:*\n!mlbbrank Mítico Glória 50 estrelas");
-        break;
-
       case 'ajuda_mlbbwinrate':
-        await reply("📈 *COMO ATUALIZAR SEU WIN RATE (%):*\n\nPara registrar sua taxa de vitórias no perfil, envie:\n👉 *!mlbbwinrate (sua %)*\n\n*Exemplo:*\n!mlbbwinrate 65%");
+      case 'ajuda_mlbbbuild':
+      case 'ajuda_mlbbemblema':
+      case 'ajuda_mlbbcounter':
+      case 'ajuda_mlbbdicas':
+      case 'ajuda_mlbbcombo':
+      case 'ajuda_draftfacil':
+      case 'ajuda_drafttime':
+      case 'ajuda_mlbbrecrutar':
+      case 'ajuda_mlbbrank':
+      case 'ajuda_mlbbwinrate':
+        await handleMlbbHelpCommand(command, reply);
         break;
 
       
@@ -6663,129 +6613,54 @@ Entre em contato com o dono do bot:
 
       // --- COMANDOS MLBB ---
       case 'mlbbperfil':
-        await mlbbPerfil(nazu, info, sender, args, config);
-        break;
       case 'mlbbexcluirperfil':
-        await mlbbExcluirPerfil(nazu, info, sender);
-        break;
       case 'mlbbadmin':
-        await mlbbAdmin(nazu, info, sender, args, isOwner);
-        break;
       case 'mlbbregistrar':
-        await mlbbRegistrar(nazu, info, sender, args);
-        break;
       case 'mlbbeditar':
-        await mlbbEditar(nazu, info, sender, args);
-        break;
       case 'mlbbrank':
-        await mlbbRank(nazu, info, sender, args);
-        break;
       case 'mlbbranking':
-        await mlbbRanking(nazu, info, sender, args);
-        break;
       case 'mlbbtopglobal':
-        await mlbbTopGlobal(nazu, info, sender, args);
-        break;
       case 'mlbbwinrate':
-        await mlbbWinrate(nazu, info, sender, args);
-        break;
       case 'mlbbtime':
-        await mlbbTime(nazu, info, sender, args);
-        break;
       case 'mlbbheroi':
-        await mlbbHeroi(nazu, info, sender, args);
-        break;
       case 'mlbbbuild':
-        await mlbbBuild(nazu, info, sender, args);
-        break;
       case 'mlbbemblema':
-        await mlbbEmblema(nazu, info, sender, args);
-        break;
       case 'mlbbcounter':
-        await mlbbCounter(nazu, info, sender, args);
-        break;
       case 'mlbbdicas':
-        await mlbbDicas(nazu, info, sender, args);
-        break;
       case 'mlbbtier':
-        await mlbbTier(nazu, info, sender, args);
-        break;
       case 'mlbbreset':
-        await mlbbReset(nazu, info, sender, args);
-        break;
       case 'mlbbmeta':
-        await mlbbMeta(nazu, info, sender, args);
-        break;
       case 'mlbbtierlist':
-        await mlbbTierList(nazu, info, sender, args);
-        break;
       case 'mlbbsorte':
-        await mlbbSorte(nazu, info, sender, args);
-        break;
       case 'mlbbpick':
-        await mlbbPick(nazu, info, sender, args);
-        break;
       case 'mlbblane':
-        await mlbbLane(nazu, info, sender, args);
-        break;
       case 'mlbbdesafio':
-        await mlbbDesafio(nazu, info, sender, args);
-        break;
       case 'mlbbcombo':
-        await mlbbCombo(nazu, info, sender, args);
-        break;
       case 'mlbbcampeonato':
-        await mlbbCampeonato(nazu, info, sender, args);
-        break;
       case 'mlbbgrupo':
-        await mlbbGrupo(nazu, info, sender, args);
-        break;
       case 'mlbbduo':
-        await mlbbDuo(nazu, info, sender, args);
-        break;
       case 'mlbbsquad':
-        await mlbbSquad(nazu, info, sender, args);
-        break;
       case 'mlbbrecrutar':
-        await mlbbRecrutar(nazu, info, sender, args);
-        break;
       case 'mlbbcomunidades':
-        await mlbbComunidades(nazu, info, sender, args);
-        break;
-
-      // ─── DRAFT MLBB ────────────────────────────────────────────────────────
       case 'draftfacil':
       case 'mlbbdraftfacil':
-        await mlbbDraftFacil(nazu, info, sender, args);
-        break;
       case 'drafttime':
       case 'mlbbdrafttime':
-        await mlbbDraftTime(nazu, info, sender, args);
+        await handleMlbbCommand(command, { nazu, info, sender, args, config, isOwner });
         break;
-      // ─────────────────────────────────────────────────────────────────────
 
       case 'seguir':
-        await seguirT(nazu, info, sender)
-        break
-
       case 'pararseguir':
-        await pararSeguirT(nazu, info, sender)
-        break
-
       case 'toptinder':
-        await topTinderT(nazu, info)
-        break
-
       case 'meusmatches':
-        await meusMatchesT(nazu, info, sender)
-        break
-
       case 'resetartinder':
-        await resetarTinderT(nazu, info, sender, args, isOwner)
-        break
-
       case 'removerperfil':
-        await removerPerfilT(nazu, info, sender, isOwner)
+      case 'pararseguir':
+      case 'toptinder':
+      case 'meusmatches':
+      case 'resetartinder':
+      case 'removerperfil':
+        await handleSocialCommand(command, { nazu, info, sender, args, isOwner });
         break
 
       case 'role.criar': {
