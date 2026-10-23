@@ -113,6 +113,7 @@ import { handleCommandNotFoundConfig } from './domains/admin/commandNotFoundConf
 import { handlePingCommand } from './domains/admin/pingHandler.js';
 import { handleStickerConversionCommand } from './domains/media/stickerConversionHandler.js';
 import { handleGroupRulesCommand } from './domains/groups/rulesHandler.js';
+import { handleModeratorCommand } from './domains/groups/moderatorsHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5812,6 +5813,10 @@ Entre em contato com o dono do bot:
     }
 
     if (isCmd && await handleGroupRulesCommand(command, { isGroup, isGroupAdmin, groupData, groupName, groupFile, q, prefix, reply })) {
+      return;
+    }
+
+    if (isCmd && await handleModeratorCommand(command, { isGroup, isGroupAdmin, groupData, groupName, groupFile, menc_os2, q, prefix, reply, getUserName })) {
       return;
     }
 
@@ -32057,123 +32062,6 @@ Motivo: ${reason}`;
         } catch (e) {
           console.error('Erro no comando voltei:', e);
           await reply("Ocorreu um erro ao remover AFK 💔");
-        }
-        break;
-      case 'addmod':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!isGroupAdmin) return reply("Apenas administradores podem adicionar moderadores.");
-          if (!menc_os2) return reply(`Marque o usuário que deseja promover a moderador. Ex: ${prefix}addmod @usuario`);
-          const modToAdd = menc_os2;
-          if (groupData.moderators.includes(modToAdd)) {
-            return reply(`@${getUserName(modToAdd)} já é um moderador.`, {
-              mentions: [modToAdd]
-            });
-          }
-          groupData.moderators.push(modToAdd);
-          fs.writeFileSync(groupFile, JSON.stringify(groupData, null, 2));
-          await reply(`✅ @${getUserName(modToAdd)} foi promovido a moderador do grupo!`, {
-            mentions: [modToAdd]
-          });
-        } catch (e) {
-          console.error('Erro no comando addmod:', e);
-          await reply("Ocorreu um erro ao adicionar moderador 💔");
-        }
-        break;
-      case 'delmod':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!isGroupAdmin) return reply("Apenas administradores podem remover moderadores.");
-          if (!menc_os2) return reply(`Marque o usuário que deseja remover de moderador. Ex: ${prefix}delmod @usuario`);
-          const modToRemove = menc_os2;
-          const modIndex = groupData.moderators.indexOf(modToRemove);
-          if (modIndex === -1) {
-            return reply(`@${getUserName(modToRemove)} não é um moderador.`, {
-              mentions: [modToRemove]
-            });
-          }
-          groupData.moderators.splice(modIndex, 1);
-          fs.writeFileSync(groupFile, JSON.stringify(groupData, null, 2));
-          await reply(`✅ @${getUserName(modToRemove)} não é mais um moderador do grupo.`, {
-            mentions: [modToRemove]
-          });
-        } catch (e) {
-          console.error('Erro no comando delmod:', e);
-          await reply("Ocorreu um erro ao remover moderador 💔");
-        }
-        break;
-      case 'listmods':
-      case 'modlist':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (groupData.moderators.length === 0) {
-            return reply("🛡️ Não há moderadores definidos para este grupo.");
-          }
-          let modsMessage = `🛡️ *Moderadores do Grupo ${groupName}* 🛡️\n\n`;
-          const mentionedUsers = [];
-          groupData.moderators.forEach(modJid => {
-            modsMessage += `➥ @${getUserName(modJid)}\n`;
-            mentionedUsers.push(modJid);
-          });
-          await reply(modsMessage, {
-            mentions: mentionedUsers
-          });
-        } catch (e) {
-          console.error('Erro no comando listmods:', e);
-          await reply("Ocorreu um erro ao listar moderadores 💔");
-        }
-        break;
-      case 'grantmodcmd':
-      case 'addmodcmd':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!isGroupAdmin) return reply("Apenas administradores podem gerenciar permissões de moderador.");
-          if (!q) return reply(`Por favor, especifique o comando para permitir aos moderadores. Ex: ${prefix}grantmodcmd ban`);
-          const cmdToAllow = q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, "").replaceAll(prefix, "");
-          if (groupData.allowedModCommands.includes(cmdToAllow)) {
-            return reply(`Comando "${cmdToAllow}" já está permitido para moderadores.`);
-          }
-          groupData.allowedModCommands.push(cmdToAllow);
-          fs.writeFileSync(groupFile, JSON.stringify(groupData, null, 2));
-          await reply(`✅ Moderadores agora podem usar o comando: ${prefix}${cmdToAllow}`);
-        } catch (e) {
-          console.error('Erro no comando grantmodcmd:', e);
-          await reply("Ocorreu um erro ao permitir comando para moderadores 💔");
-        }
-        break;
-      case 'revokemodcmd':
-      case 'delmodcmd':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!isGroupAdmin) return reply("Apenas administradores podem gerenciar permissões de moderador.");
-          if (!q) return reply(`Por favor, especifique o comando para proibir aos moderadores. Ex: ${prefix}revokemodcmd ban`);
-          const cmdToDeny = q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, "").replaceAll(prefix, "");
-          const cmdIndex = groupData.allowedModCommands.indexOf(cmdToDeny);
-          if (cmdIndex === -1) {
-            return reply(`Comando "${cmdToDeny}" não estava permitido para moderadores.`);
-          }
-          groupData.allowedModCommands.splice(cmdIndex, 1);
-          fs.writeFileSync(groupFile, JSON.stringify(groupData, null, 2));
-          await reply(`✅ Moderadores não podem mais usar o comando: ${prefix}${cmdToDeny}`);
-        } catch (e) {
-          console.error('Erro no comando revokemodcmd:', e);
-          await reply("Ocorreu um erro ao proibir comando para moderadores 💔");
-        }
-        break;
-      case 'listmodcmds':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (groupData.allowedModCommands.length === 0) {
-            return reply("🔧 Nenhum comando específico permitido para moderadores neste grupo.");
-          }
-          let cmdsMessage = `🔧 *Comandos Permitidos para Moderadores em ${groupName}* 🔧\n\n`;
-          groupData.allowedModCommands.forEach(cmd => {
-            cmdsMessage += `➥ ${prefix}${cmd}\n`;
-          });
-          await reply(cmdsMessage);
-        } catch (e) {
-          console.error('Erro no comando listmodcmds:', e);
-          await reply("Ocorreu um erro ao listar comandos de moderadores 💔");
         }
         break;
       
