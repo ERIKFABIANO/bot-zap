@@ -81,9 +81,9 @@ export async function syncR2Assets({ timeoutMs = 45_000 } = {}) {
 
   try {
     console.log('☁️ Verificando midias do Gameverse no Cloudflare R2...');
-    await restorePrefix(MEDIA_PREFIX);
-    await restorePrefix(DATA_PREFIX);
-
+    // The Pokémon catalogue is required by command handlers at startup, while
+    // artwork can be restored progressively. Fetch it before the large media
+    // prefixes so an 8s boot deadline never leaves the game without its data.
     const pokeapiDestination = safeDestination(repositoryRoot, 'start/dadospokeapi/database/pokeapi.db');
     try {
       const pokeapi = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: POKEAPI_KEY }), { abortSignal: abortController.signal });
@@ -92,6 +92,9 @@ export async function syncR2Assets({ timeoutMs = 45_000 } = {}) {
       if (!isObjectMissing(error)) throw error;
       console.warn('⚠️ Catálogo PokéAPI ainda não está no R2; mantendo a cópia local disponível.');
     }
+
+    await restorePrefix(MEDIA_PREFIX);
+    await restorePrefix(DATA_PREFIX);
 
     console.log(`✅ Assets R2 verificados; ${downloaded} arquivo(s) restaurado(s).`);
     return { complete: true, downloaded };
