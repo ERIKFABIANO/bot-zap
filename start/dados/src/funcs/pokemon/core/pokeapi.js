@@ -343,6 +343,21 @@ const pokeMemoryCache = new Map();
 const speciesMemoryCache = new Map();
 let officialPokemonNameIndexPromise = null;
 
+// A PokeAPI armazena o Deoxys base como "deoxys-normal". O jogador, porém,
+// naturalmente procura por "deoxys" (ou escreve as formas em português).
+// Resolver antes da consulta evita que o índice local escolha uma forma aleatória
+// por prefixo e também funciona quando a consulta remota estiver indisponível.
+const POKEMON_LOOKUP_ALIASES = new Map([
+  ['deoxys', '386'],
+  ['deoxys-normal', '386'],
+  ['deoxys ataque', 'deoxys-attack'],
+  ['deoxys-ataque', 'deoxys-attack'],
+  ['deoxys defesa', 'deoxys-defense'],
+  ['deoxys-defesa', 'deoxys-defense'],
+  ['deoxys velocidade', 'deoxys-speed'],
+  ['deoxys-velocidade', 'deoxys-speed']
+]);
+
 function normalizePokemonLookupName(value) {
   return String(value || '')
     .normalize('NFD')
@@ -446,7 +461,8 @@ async function fetchOfficialPokemon(idOrName) {
  * Busca dados completos de um Pokémon pelo ID ou nome
  */
 async function getPokemon(idOrName) {
-  const cleanKey = String(idOrName).toLowerCase().trim();
+  const requestedKey = String(idOrName).toLowerCase().trim();
+  const cleanKey = POKEMON_LOOKUP_ALIASES.get(requestedKey) || requestedKey;
   if (pokeMemoryCache.has(cleanKey)) {
     return pokeMemoryCache.get(cleanKey);
   }
