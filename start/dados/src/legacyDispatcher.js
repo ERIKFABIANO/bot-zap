@@ -114,6 +114,7 @@ import { handlePingCommand } from './domains/admin/pingHandler.js';
 import { handleStickerConversionCommand } from './domains/media/stickerConversionHandler.js';
 import { handleGroupRulesCommand } from './domains/groups/rulesHandler.js';
 import { handleModeratorCommand } from './domains/groups/moderatorsHandler.js';
+import { handleWhitelistCommand } from './domains/groups/whitelistHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5817,6 +5818,10 @@ Entre em contato com o dono do bot:
     }
 
     if (isCmd && await handleModeratorCommand(command, { isGroup, isGroupAdmin, groupData, groupName, groupFile, menc_os2, q, prefix, reply, getUserName })) {
+      return;
+    }
+
+    if (isCmd && await handleWhitelistCommand(command, { isGroup, isGroupAdmin, menc_os2, q, prefix, groupData, sender, persistGroupData, getUserName, reply })) {
       return;
     }
 
@@ -32065,136 +32070,6 @@ Motivo: ${reason}`;
         }
         break;
       
-      case 'wl.add':
-      case 'wladd':
-      case 'addwhitelist':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!isGroupAdmin) return reply("Apenas administradores podem adicionar usuários à whitelist.");
-          
-          if (!menc_os2) {
-            const availableAntis = ['antilink', 'antilinkgp', 'antilinkhard', 'antilinksoft', 'antiporn', 'antistatus', 'antibtn', 'antidoc', 'antiloc', 'antifig'];
-            return reply(`📋 *Uso do comando:*
-${prefix}wl.add @usuario | anti1,anti2,anti3
-
-*Antis disponíveis:*
-${availableAntis.map(a => `• ${a}`).join('\n')}
-
-*Exemplo:*
-${prefix}wl.add @usuario | antilink,antistatus,antiporn`);
-          }
-          
-          const userId = menc_os2;
-          
-          const wlArgs = q.split('|').map(a => a.trim());
-          const antisString = wlArgs.length > 1 ? wlArgs[1] : wlArgs[0];
-          
-          if (!antisString || antisString.length === 0) {
-            return reply(`⚠️ Especifique os antis após o |
-
-*Exemplo:*
-${prefix}wl.add @usuario | antilink,antistatus`);
-          }
-          
-          const antis = antisString.split(',').map(a => a.trim().toLowerCase()).filter(a => a.length > 0 && !a.includes('@'));
-          
-          if (antis.length === 0) {
-            return reply('⚠️ Nenhum anti válido foi especificado. Use o formato: antilink,antistatus,antiporn');
-          }
-          
-          const validAntis = ['antilink', 'antilinkgp', 'antilinkhard', 'antilinksoft', 'antiporn', 'antistatus', 'antibtn', 'antidoc', 'antiloc', 'antifig'];
-          const invalidAntis = antis.filter(a => !validAntis.includes(a));
-          
-          if (invalidAntis.length > 0) {
-            return reply(`❌ Antis inválidos: ${invalidAntis.join(', ')}\n\n*Válidos:* ${validAntis.join(', ')}`);
-          }
-          
-          groupData.adminWhitelist[userId] = {
-            antis: antis,
-            addedBy: sender,
-            addedAt: new Date().toISOString()
-          };
-          
-          persistGroupData();
-          
-          await reply(`✅ @${getUserName(userId)} adicionado à whitelist!\n\n*Antis ignorados:*\n${antis.map(a => `• ${a}`).join('\n')}`, {
-            mentions: [userId]
-          });
-        } catch (e) {
-          console.error('Erro no comando wl.add:', e);
-          await reply("❌ Ocorreu um erro ao adicionar à whitelist.");
-        }
-        break;
-        
-      case 'wl.remove':
-      case 'wlremove':
-      case 'removewhitelist':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!isGroupAdmin) return reply("Apenas administradores podem remover usuários da whitelist.");
-          
-          if (!menc_os2) {
-            return reply(`⚠️ Marque o usuário que deseja remover da whitelist.\n\nEx: ${prefix}wl.remove @usuario`);
-          }
-          
-          const userId = menc_os2;
-          
-          if (!groupData.adminWhitelist[userId]) {
-            return reply(`@${getUserName(userId)} não está na whitelist.`, {
-              mentions: [userId]
-            });
-          }
-          
-          delete groupData.adminWhitelist[userId];
-          persistGroupData();
-          
-          await reply(`✅ @${getUserName(userId)} removido da whitelist!`, {
-            mentions: [userId]
-          });
-        } catch (e) {
-          console.error('Erro no comando wl.remove:', e);
-          await reply("❌ Ocorreu um erro ao remover da whitelist.");
-        }
-        break;
-        
-      case 'wl.lista':
-      case 'wllist':
-      case 'listawhitelist':
-      case 'whitelistlista':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          
-          const whitelistEntries = Object.entries(groupData.adminWhitelist || {});
-          
-          if (whitelistEntries.length === 0) {
-            return reply('📋 Não há usuários na whitelist deste grupo.');
-          }
-          
-          let message = `📋 *Whitelist do Grupo*\n`;
-          message += `═══════════════════\n\n`;
-          
-          const mentions = [];
-          
-          whitelistEntries.forEach(([userId, data], index) => {
-            mentions.push(userId);
-            message += `${index + 1}. @${getUserName(userId)}\n`;
-            message += `   *Antis ignorados:*\n`;
-            data.antis.forEach(anti => {
-              message += `   • ${anti}\n`;
-            });
-            message += `   *Adicionado em:* ${new Date(data.addedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}\n\n`;
-          });
-          
-          message += `═══════════════════\n`;
-          message += `Total: ${whitelistEntries.length} usuário(s)`;
-          
-          await reply(message, { mentions });
-        } catch (e) {
-          console.error('Erro no comando wl.lista:', e);
-          await reply("❌ Ocorreu um erro ao listar whitelist.");
-        }
-        break;
-        
         case 'minmessage':
   try {
     if (!isGroup) return reply("Este comando só funciona em grupos.");
