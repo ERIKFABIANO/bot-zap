@@ -12,6 +12,7 @@ import { updateEloAfterBattle } from '../core/elo.js';
 import { addLog, LOG_TYPES } from '../core/logger.js';
 import { SHOP_ITEMS } from '../economy/shop.js';
 import { executeNpcAiCounterAttack, finalizeNpcBattle, updateNpcCooldown } from './npc.js';
+import { applyBattleVictoryAffinity } from '../core/affinity.js';
 
 // ═══════════════════════════════════════════════════
 // TABELA DE EFICÁCIA DE TIPOS
@@ -883,6 +884,7 @@ async function handleBattleEnd(battle, winnerId, isChallenger, battleLog, damage
   if (winningPokemon && winningPokemon.id) {
     try {
       const expRes = await addPokemonExp(winningPokemon.id, expReward);
+      const affinity = applyBattleVictoryAffinity(winningPokemon.id);
       if (expRes) {
         const pName = formatPokemonName(winningPokemon.species_name);
         if (expRes.leveledUp) {
@@ -890,6 +892,9 @@ async function handleBattleEnd(battle, winnerId, isChallenger, battleLog, damage
         } else {
           pokemonLevelMsg = `\n⭐ *${pName}:* +${expRes.expGained} XP ${expRes.isMaxLevel ? '(MAX)' : `(Faltam ${expRes.remainingExp} XP)`}`;
         }
+      }
+      if (affinity?.friendshipChange) {
+        pokemonLevelMsg += `\n🤝 *Afinidade:* +${affinity.friendshipChange}`;
       }
     } catch (e) { /* ignore */ }
   }

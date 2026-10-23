@@ -10,6 +10,7 @@ import { getActiveSpawn, removeActiveSpawn } from './spawn.js';
 import { createPokemon, getOrCreateTrainer, addCoins, addTrainerExp, updateTrainer } from './trainer.js';
 import { getPokemon, formatPokemonName, RARITY_EMOJI } from './pokeapi.js';
 import { addLog, LOG_TYPES } from './logger.js';
+import { applyCaptureAffinity } from './affinity.js';
 
 // ═══════════════════════════════════════════════════
 // POKÉBOLAS E SUAS PROPRIEDADES
@@ -347,6 +348,10 @@ async function attemptCapture(userId, groupId, ballType = 'pokeball', options = 
       caughtBiome: spawn.biome,
       caughtWeather: spawn.weather
     });
+    const affinity = applyCaptureAffinity(pokemon.id, ball.friendshipBonus);
+    if (affinity) {
+      pokemon = { ...pokemon, happiness: affinity.happiness, friendship: affinity.friendship };
+    }
   } catch (error) {
     restoreSpawnAfterCaptureFailure(db, initialSpawnCheck);
     refundCaptureItem(db, userId, ballType, activeBerryInfo);
@@ -391,7 +396,11 @@ async function attemptCapture(userId, groupId, ballType = 'pokeball', options = 
     coinReward,
     levelResult,
     shakes: 3,
-    message: buildCaptureMessage(spawn, ball, pokemon, addedToParty, expReward, coinReward, levelResult, { doubleCandy, usedBerry: usedBerryData })
+    message: buildCaptureMessage(spawn, ball, pokemon, addedToParty, expReward, coinReward, levelResult, {
+      doubleCandy,
+      usedBerry: usedBerryData,
+      friendshipBonus: ball.friendshipBonus || 0
+    })
   };
 }
 
@@ -412,6 +421,9 @@ function buildCaptureMessage(spawn, ball, pokemon, addedToParty, expReward, coin
   msg += `⚔️ Nível: *${spawn.level}* | ♂/♀: *${pokemon.gender}*\n`;
   msg += `🌿 Natureza: *${pokemon.nature}*\n`;
   msg += `✨ Habilidade: *${pokemon.ability}*\n\n`;
+  if (options.friendshipBonus) {
+    msg += `🤝 *Afinidade:* +${options.friendshipBonus} (Luxury Ball)\n\n`;
+  }
 
   msg += `📊 *Recompensas:*\n`;
   msg += `• +${expReward} XP de Treinador${options.doubleCandy ? ' 🍍 (2x Pinap Bonus!)' : ''}\n`;
