@@ -23,6 +23,7 @@ const repositoryRoot = path.resolve(startRoot, '..');
 const r2Prefix = 'legacy-media/';
 const dryRun = process.argv.includes('--dry-run');
 const force = process.argv.includes('--force');
+const pokeapiOnly = process.argv.includes('--pokeapi-only');
 
 const assetRoots = [
   path.join(startRoot, 'dados', 'midias'),
@@ -100,7 +101,7 @@ async function runPool(items, worker, concurrency = 4) {
 }
 
 async function main() {
-  const assets = assetRoots.flatMap(root => collectFiles(root)).map(filePath => ({
+  const assets = pokeapiOnly ? [] : assetRoots.flatMap(root => collectFiles(root)).map(filePath => ({
     filePath,
     key: getR2Key(filePath),
     contentType: contentTypes.get(path.extname(filePath).toLowerCase()) || 'application/octet-stream',
@@ -115,6 +116,9 @@ async function main() {
       contentType: 'application/vnd.sqlite3',
       cacheControl: 'private, max-age=86400'
     });
+  }
+  if (pokeapiOnly && !fs.existsSync(pokeapiDatabase)) {
+    throw new Error('Catálogo local PokéAPI não encontrado para envio.');
   }
   const totalBytes = assets.reduce((total, asset) => total + fs.statSync(asset.filePath).size, 0);
   console.log(`☁️ R2: ${assets.length} asset(s) encontrados (${(totalBytes / 1024 / 1024).toFixed(1)} MiB).`);
