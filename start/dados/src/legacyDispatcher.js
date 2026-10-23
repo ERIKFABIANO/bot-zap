@@ -103,6 +103,7 @@ import { fileURLToPath } from 'url';
 import { handleSocialHelpCommand, handleSocialCommand } from './domains/social/index.js'
 import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domains/mlbb/index.js'
 import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
+import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
 import {
@@ -5744,6 +5745,14 @@ Entre em contato com o dono do bot:
       return;
     }
 
+    if (isCmd && await handleQuickQuizCommand(command, {
+      isOwner, isSubdono, isGroup, from, nazu, reply,
+      sendMenuWithMedia, menuQuiz, menuQuizDono, spawnQuizQuestion,
+      OWNER_ONLY_MESSAGE
+    })) {
+      return;
+    }
+
     switch (command) {
       // --- SISTEMA DE PAGAMENTO PIX (MERCADO PAGO) ---
       case 'pix':
@@ -6131,49 +6140,6 @@ Entre em contato com o dono do bot:
       // ═══════════════════════════════════════════════════════════════════
       // SISTEMA DE QUIZ GAME AUTOMÁTICO (500.000 QUESTÕES / 50 TÓPICOS)
       // ═══════════════════════════════════════════════════════════════════
-
-      case 'menuquiz':
-      case 'quizmenu': {
-        try {
-          await sendMenuWithMedia('quiz', menuQuiz);
-        } catch (error) {
-          console.error('Erro ao enviar menu de quiz:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de quiz");
-        }
-        break;
-      }
-
-      case 'quizdono': {
-        if (!isOwner && !isSubdono) {
-          await reply(OWNER_ONLY_MESSAGE);
-          break;
-        }
-        try {
-          await sendMenuWithMedia('quizdono', menuQuizDono);
-        } catch (error) {
-          console.error('Erro ao enviar menu quiz dono:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu quiz dono");
-        }
-        break;
-      }
-
-      case 'spawnquiz':
-      case 'quizspawn': {
-        if (!isOwner && !isSubdono) {
-          await reply(OWNER_ONLY_MESSAGE);
-          break;
-        }
-        if (!isGroup) {
-          await reply('❌ Este comando deve ser executado dentro de um grupo.');
-          break;
-        }
-        await reply('⏳ *Forçando spawn da pergunta de Quiz no grupo...*');
-        const res = await spawnQuizQuestion(from, nazu, true);
-        if (!res.success) {
-          await reply(`❌ Erro ao forçar spawn: ${res.reason}`);
-        }
-        break;
-      }
 
       case 'quizrank':
       case 'quiztop':
