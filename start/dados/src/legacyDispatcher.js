@@ -106,6 +106,7 @@ import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
 import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
 import { handleRpgMenuCommand } from './domains/rpg/menuHandler.js';
 import { handleCategoryMenuCommand } from './domains/menus/categoryMenuHandler.js';
+import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
 import {
@@ -5768,6 +5769,13 @@ Entre em contato com o dono do bot:
       return;
     }
 
+    if (isCmd && await handleReminderCommand(command, {
+      q, prefix, sender, from, pushname, reply, parseReminderInput,
+      loadReminders, saveReminders, tzFormat, optimizer
+    })) {
+      return;
+    }
+
     switch (command) {
       // --- SISTEMA DE PAGAMENTO PIX (MERCADO PAGO) ---
       case 'pix':
@@ -7087,105 +7095,6 @@ Entre em contato com o dono do bot:
         } catch (e) {
           console.error('Erro em role.info:', e);
           await reply('❌ Ocorreu um erro ao buscar informações do rolê.');
-        }
-        break;
-      }
-
-      case 'lembrete':
-      case 'lembrar': {
-        try {
-          if (!q) return reply(`📅 *Como usar o comando lembrete:*\n\n💡 *Exemplos:*\n• ${prefix}lembrete em 30m beber água\n• ${prefix}lembrete 15/09 18:30 reunião\n• ${prefix}lembrete amanhã 08:00 acordar`);
-          const parsed = parseReminderInput(q);
-          if (!parsed) return reply('❌ Não consegui entender a data/hora. Exemplos:\n- em 10m tomar remédio\n- 25/12 09:00 ligar para a família\n- hoje 21:15 estudar');
-          const { at, message } = parsed;
-          const minDelay = 10 * 1000;
-          if (at - Date.now() < minDelay) return reply('⏳ Escolha um horário pelo menos 10 segundos à frente.');
-          const newReminder = {
-            id: (() => {
-              try {
-                return crypto.randomBytes(6).toString('hex');
-              } catch (error) {
-                return Math.random().toString(16).substring(2, 14);
-              }
-            })(),
-            userId: sender,
-            chatId: from,
-            createdByName: pushname || '',
-            createdAt: new Date().toISOString(),
-            at,
-            message: message,
-            status: 'pending'
-          };
-          // Otimização: Cache de reminders
-          const list = await optimizer.memoize(
-            'reminders:all',
-            () => Promise.resolve(loadReminders()),
-            5000 // 5 segundos
-          );
-          list.push(newReminder);
-          saveReminders(list);
-          // Invalida cache após salvar
-          optimizer.clearStatic('reminders:all');
-          // Invalida cache após salvar
-          optimizer.clearStatic('reminders:all');
-          await reply(`✅ Lembrete agendado para ${tzFormat(at)}.\n📝 Mensagem: ${message}`);
-        } catch (e) {
-          console.error('Erro ao agendar lembrete:', e);
-          await reply('❌ Ocorreu um erro ao agendar seu lembrete.');
-        }
-        break;
-      }
-      case 'meuslembretes':
-      case 'listalembretes': {
-        try {
-          // Otimização: Cache de reminders
-          const allReminders = await optimizer.memoize(
-            'reminders:all',
-            () => Promise.resolve(loadReminders()),
-            5000 // 5 segundos
-          );
-          const list = allReminders.filter(r => r.userId === sender && r.status !== 'sent');
-          if (!list.length) return reply('📭 Você não tem lembretes pendentes.');
-          const lines = list
-            .sort((a,b)=>a.at-b.at)
-            .map((r,i)=>`${i+1}. [${r.id.slice(0,6)}] ${tzFormat(r.at)} — ${r.message}`);
-          await reply(`🗓️ Seus lembretes pendentes:\n\n${lines.join('\n')}`);
-        } catch (e) {
-          console.error('Erro ao listar lembretes:', e);
-          await reply('❌ Ocorreu um erro ao listar seus lembretes.');
-        }
-        break;
-      }
-      case 'apagalembrete':
-      case 'removerlembrete': {
-        try {
-          const idArg = (q||'').trim();
-          if (!idArg) return reply(`🗑️ *Uso do comando apagalembrete:*\n\n📝 *Formato:* ${prefix}apagalembrete <id|tudo>\n\n💡 *Exemplos:*\n• ${prefix}apagalembrete 123456\n• ${prefix}apagalembrete tudo`);
-          // Otimização: Cache de reminders
-          let list = await optimizer.memoize(
-            'reminders:all',
-            () => Promise.resolve(loadReminders()),
-            5000 // 5 segundos
-          );
-          if (['tudo','todos','all'].includes(idArg.toLowerCase())) {
-            const before = list.length;
-            list = list.filter(r => !(r.userId === sender && r.status !== 'sent'));
-            const removed = before - list.length;
-            saveReminders(list);
-          // Invalida cache após salvar
-          optimizer.clearStatic('reminders:all');
-            return reply(`🗑️ Removidos ${removed} lembrete(s) pendente(s).`);
-          }
-          const idx = list.findIndex(r => r.id.startsWith(idArg) && r.userId === sender && r.status !== 'sent');
-          if (idx === -1) return reply('❌ Lembrete não encontrado ou já enviado. Dica: use o ID mostrado em "meuslembretes".');
-          const removed = list.splice(idx,1)[0];
-          saveReminders(list);
-          // Invalida cache após salvar
-          optimizer.clearStatic('reminders:all');
-          await reply(`🗑️ Lembrete removido: ${removed.message}`);
-        } catch (e) {
-          console.error('Erro ao apagar lembrete:', e);
-          await reply('❌ Ocorreu um erro ao remover seu lembrete.');
         }
         break;
       }
