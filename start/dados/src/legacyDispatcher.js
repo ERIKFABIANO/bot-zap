@@ -5764,7 +5764,9 @@ Entre em contato com o dono do bot:
 
     if (isCmd && await handleCategoryMenuCommand(command, {
       sendMenuWithMedia, reply, menuAlterador, menuIa, menumlbb, menutinder,
-      menudown, menuFerramentas, menuPokemon, menuadm, menuMembros
+      menudown, menuFerramentas, menuPokemon, menuadm, menuMembros,
+      getMenuDesignWithDefaults, nomebot, pushname, menubn, prefix, isModoLite,
+      isOwner, menuDono, menuSticker
     })) {
       return;
     }
@@ -21546,19 +21548,6 @@ case 'facebookdl':
           await reply(`${menuText}\n\n⚠️ *Nota*: Ocorreu um erro ao carregar a mídia do menu.`);
         }
         break;
-      case 'menubn':
-      case 'menubrincadeira':
-      case 'menubrincadeiras':
-      case 'gamemenu':
-        try {
-          const customDesign = getMenuDesignWithDefaults(nomebot, pushname);
-          let menuContent = await menubn(prefix, nomebot, pushname, isModoLite, customDesign);
-          await sendMenuWithMedia('brincadeiras', async () => menuContent);
-        } catch (error) {
-          console.error('Erro ao enviar menu de brincadeiras:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de brincadeiras");
-        }
-        break;
       case 'configcmdnotfound':
       case 'setcmdmsg':
         if (!isOwner) return reply(OWNER_ONLY_MESSAGE);
@@ -22268,29 +22257,6 @@ Precisa de ajuda? Entre em contato:
         }
         break;
         
-      case 'menudono':
-      case 'ownermenu':
-        try {
-          if (!isOwner) {
-            await reply("⚠️ Este menu é exclusivo para o dono do bot.");
-            return;
-          }
-          await sendMenuWithMedia('dono', menuDono);
-        } catch (error) {
-          console.error('Erro ao enviar menu do dono:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu do dono");
-        }
-        break;
-      case 'stickermenu':
-      case 'menusticker':
-      case 'menufig':
-        try {
-          await sendMenuWithMedia('stickers', menuSticker);
-        } catch (error) {
-          console.error('Erro ao enviar menu de stickers:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de stickers");
-        }
-        break;
         async function sendMenuWithMedia(menuType, menuFunction) {
           // Verifica se o grupo tem personalização
           let customBotName = nomebot;

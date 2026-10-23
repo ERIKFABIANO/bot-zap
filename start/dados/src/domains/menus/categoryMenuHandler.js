@@ -10,11 +10,51 @@ const MENU_DEFINITIONS = [
   { aliases: ['menumembros', 'menumemb', 'menugeral', 'membmenu', 'membermenu'], key: 'membros', factory: 'menuMembros', label: 'membros' }
 ];
 
+const GAME_MENU_ALIASES = new Set(['menubn', 'menubrincadeira', 'menubrincadeiras', 'gamemenu']);
+const OWNER_MENU_ALIASES = new Set(['menudono', 'ownermenu']);
+const STICKER_MENU_ALIASES = new Set(['stickermenu', 'menusticker', 'menufig']);
+
 export async function handleCategoryMenuCommand(command, context) {
+  const { sendMenuWithMedia, reply } = context;
+
+  if (GAME_MENU_ALIASES.has(command)) {
+    try {
+      const customDesign = context.getMenuDesignWithDefaults(context.nomebot, context.pushname);
+      const menuContent = await context.menubn(context.prefix, context.nomebot, context.pushname, context.isModoLite, customDesign);
+      await sendMenuWithMedia('brincadeiras', async () => menuContent);
+    } catch (error) {
+      console.error('Erro ao enviar menu de brincadeiras:', error);
+      await reply('❌ Ocorreu um erro ao carregar o menu de brincadeiras');
+    }
+    return true;
+  }
+
+  if (OWNER_MENU_ALIASES.has(command)) {
+    if (!context.isOwner) {
+      await reply('⚠️ Este menu é exclusivo para o dono do bot.');
+      return true;
+    }
+    try {
+      await sendMenuWithMedia('dono', context.menuDono);
+    } catch (error) {
+      console.error('Erro ao enviar menu do dono:', error);
+      await reply('❌ Ocorreu um erro ao carregar o menu do dono');
+    }
+    return true;
+  }
+
+  if (STICKER_MENU_ALIASES.has(command)) {
+    try {
+      await sendMenuWithMedia('stickers', context.menuSticker);
+    } catch (error) {
+      console.error('Erro ao enviar menu de stickers:', error);
+      await reply('❌ Ocorreu um erro ao carregar o menu de stickers');
+    }
+    return true;
+  }
+
   const definition = MENU_DEFINITIONS.find(({ aliases }) => aliases.includes(command));
   if (!definition) return false;
-
-  const { sendMenuWithMedia, reply } = context;
   try {
     await sendMenuWithMedia(definition.key, context[definition.factory]);
   } catch (error) {
@@ -24,4 +64,4 @@ export async function handleCategoryMenuCommand(command, context) {
   return true;
 }
 
-export { MENU_DEFINITIONS };
+export { GAME_MENU_ALIASES, MENU_DEFINITIONS, OWNER_MENU_ALIASES, STICKER_MENU_ALIASES };
