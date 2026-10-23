@@ -110,6 +110,7 @@ import { handleCategoryMenuCommand } from './domains/menus/categoryMenuHandler.j
 import { handleReadMoreMenuCommand } from './domains/menus/readMoreHandler.js';
 import { handleMenuAudioCommand } from './domains/menus/audioMenuHandler.js';
 import { handleCommandNotFoundConfig } from './domains/admin/commandNotFoundConfigHandler.js';
+import { handlePingCommand } from './domains/admin/pingHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5797,6 +5798,10 @@ Entre em contato com o dono do bot:
       args, prefix, prefixo, nomebot, pushname, sender, getUserName,
       validateMessageTemplate, formatMessageWithFallback
     })) {
+      return;
+    }
+
+    if (isCmd && await handlePingCommand(command, { info, nazu, from, reply, formatUptime, generatePingImageBuffer })) {
       return;
     }
 
@@ -25265,64 +25270,6 @@ ${prefix}togglecmdvip premium_ia off`);
         break;
       }
       
-      case 'ping':
-        try {
-          const timestamp = Date.now();
-          const msgTimestampMs = info.messageTimestamp ? info.messageTimestamp * 1000 : timestamp;
-          const pingMs = Math.max(1, Math.round(timestamp - msgTimestampMs));
-          const speedConverted = (pingMs / 1000).toFixed(3);
-          const uptimeBot = formatUptime(process.uptime());
-          
-          let statusEmoji = '🟢';
-          let statusTexto = 'Excelente';
-          let statusCor = '🟩';
-          if (pingMs > 1000) {
-            statusEmoji = '🟡';
-            statusTexto = 'Bom';
-            statusCor = '🟨';
-          }
-          if (pingMs > 3000) {
-            statusEmoji = '🟠';
-            statusTexto = 'Médio';
-            statusCor = '🟧';
-          }
-          if (pingMs > 5000) {
-            statusEmoji = '🔴';
-            statusTexto = 'Ruim';
-            statusCor = '🟥';
-          }
-          
-          const pingText = `${pingMs}ms`;
-          const imageBuffer = await generatePingImageBuffer(pingText);
-          
-          const captionText = `╭━━━⊱ ⚡ *STATUS DA CONEXÃO* ⚡ ━━━╮
-│
-│ 📡 *Informações de Latência*
-│ ├─ ${statusEmoji} Velocidade: *${pingMs}ms* (${speedConverted}s)
-│ ├─ ${statusCor} Qualidade: *${statusTexto}*
-│ └─ 📊 Status: *${pingMs <= 1000 ? 'Ótima' : pingMs <= 3000 ? 'Boa' : pingMs <= 5000 ? 'Regular' : 'Precisa Melhorar'}*
-│
-│ ⏱️ *Informações do Sistema*
-│ ├─ 🟢 Tempo Online: *${uptimeBot}*
-│ ├─ 📈 Resposta: *${pingMs <= 500 ? 'Instantânea' : pingMs <= 2000 ? 'Rápida' : 'Lenta'}*
-│ └─ 🌐 Servidor: *Online*
-│
-╰━━━━━━━━━━━━━━━━━━━━━━━━╯`;
-
-          if (imageBuffer) {
-            await nazu.sendMessage(from, {
-              image: imageBuffer,
-              mimetype: 'image/png',
-              caption: captionText
-            }, { quoted: info });
-          } else {
-            await reply(captionText);
-          }
-        } catch (e) {
-          console.error("Erro no comando ping:", e);
-          await reply("❌ Ocorreu um erro ao processar o comando ping");
-        }
-        break;
       case 'toimg':
         if (!isQuotedSticker) return reply(`╭━━━⊱ 🖼️ *CONVERTER* 🖼️ ⊱━━━╮
 │
