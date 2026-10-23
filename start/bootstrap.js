@@ -48,9 +48,13 @@ function persistLegacyDatabase() {
 }
 
 async function main() {
+  let r2SyncResult = null;
   try {
     persistLegacyDatabase();
-    await syncR2Assets();
+    // O bot não deve ficar indisponível aguardando uma restauração grande de
+    // mídia. O primeiro passe recupera o que for rápido; o restante continua
+    // depois que a conexão WhatsApp já estiver iniciando.
+    r2SyncResult = await syncR2Assets({ timeoutMs: Number(process.env.R2_BOOT_TIMEOUT_MS || 8000) });
   } catch (error) {
     // Assets are restored from R2 opportunistically. A transient R2 failure
     // must never prevent the command gateway from coming online.
@@ -69,6 +73,13 @@ async function main() {
   const target = fs.existsSync(startScript) ? startScript : connectScript;
   const child = spawn('node', [target], { stdio: 'inherit', cwd: process.cwd() });
   child.on('exit', (code) => process.exit(code || 0));
+
+  if (r2SyncResult && !r2SyncResult.complete) {
+    console.log('☁️ Continuando a restauração de mídias em segundo plano.');
+    void syncR2Assets({ timeoutMs: 300000 })
+      .then(result => console.log(`✅ Restauração R2 em segundo plano concluída (${result.downloaded} arquivo(s)).`))
+      .catch(error => console.warn(`⚠️ Restauração R2 em segundo plano falhou: ${error.message}`));
+  }
 }
 
 main().catch((error) => {

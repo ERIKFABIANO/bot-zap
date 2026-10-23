@@ -28,3 +28,21 @@ O bucket deve permanecer privado. O bot envia um `.tar.gz` contendo o SQLite e o
 - Antes de compactar, o SQLite executa `wal_checkpoint(PASSIVE)` para reduzir risco de snapshot inconsistente sem interromper o bot.
 
 O histórico antigo do Google Drive não é apagado automaticamente por este código. Se houver arquivos antigos na conta, eles podem ser apagados manualmente depois de confirmar o primeiro backup no R2.
+
+## Mídias estáticas
+
+GIFs, imagens, vídeos, áudios, arenas e sprites locais são separados dos backups
+de dados. O carregamento do bot restaura os assets que já existem em
+`legacy-media/` no R2. Para fazer a primeira carga ou incluir novos assets,
+execute no diretório `start/` com as variáveis R2 configuradas:
+
+```powershell
+npm run r2:media:check   # lista o que seria enviado, sem alterar o bucket
+npm run r2:media:upload  # envia somente arquivos ausentes ou alterados
+```
+
+O envio cobre exclusivamente `dados/midias/`, `biomapokemon/` e
+`dadospokeapi/images/`. Não envia `dados/database/`, QR/session do WhatsApp,
+logs ou arquivos `.env`. É idempotente: arquivos com o mesmo tamanho no R2
+são ignorados; use `node scripts/upload-r2-media.js --force` somente para
+reenviar deliberadamente todos os assets.

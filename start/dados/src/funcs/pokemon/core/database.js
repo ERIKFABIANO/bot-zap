@@ -669,6 +669,17 @@ function getDB() {
   return db;
 }
 
+function checkpointPokemonDatabase() {
+  if (!db) return false;
+  try {
+    db.pragma('wal_checkpoint(TRUNCATE)');
+    return true;
+  } catch (error) {
+    console.error(`[POKEMON DB] Falha ao consolidar WAL no desligamento: ${error.message}`);
+    return false;
+  }
+}
+
 function resetPokemonDatabase() {
   const dbInstance = getDB();
   dbInstance.pragma('foreign_keys = OFF');
@@ -701,6 +712,6 @@ function resetPokemonDatabase() {
   return true;
 }
 
-export { initDatabase, initDatabase as initPokemonDB, getDB, getSystemSetting, setSystemSetting, resetPokemonDatabase };
+export { initDatabase, initDatabase as initPokemonDB, getDB, getSystemSetting, setSystemSetting, resetPokemonDatabase, checkpointPokemonDatabase };
 export default getDB;
 

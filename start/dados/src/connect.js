@@ -21,6 +21,7 @@ import { loadMsgBotOn, getGroupRentalStatus } from './utils/database.js';
 import { buildUserId } from './utils/helpers.js';
 import indexModule from './index.js';
 import { initBackupScheduler } from './funcs/pokemon/core/backup.js';
+import { checkpointPokemonDatabase } from './funcs/pokemon/core/database.js';
 import { recordBotMessage } from './utils/botMessageTracker.js';
 import referralManager from './utils/referralManager.js';
 
@@ -35,6 +36,7 @@ class MessageQueue {
         this.messagesPerBatch = messagesPerBatch;
         this.activeWorkers = 0;
         this.isProcessing = false;
+        this.acceptingMessages = true;
         this.processingInterval = null;
         this.errorHandler = null;
         this.stats = {
@@ -53,6 +55,9 @@ class MessageQueue {
     }
 
     async add(message, processor) {
+        if (!this.acceptingMessages) {
+            throw new Error('MessageQueue is shutting down');
+        }
         return new Promise((resolve, reject) => {
             this.queue.push({
                 message,
@@ -152,7 +157,7 @@ class MessageQueue {
 
     async processItem(item) {
         const { message, processor, resolve, reject } = item;
-        
+        this.activeWorkers += 1;
         try {
             const result = await processor(message);
             resolve(result);
@@ -161,6 +166,8 @@ class MessageQueue {
             await this.handleProcessingError(item, error);
             reject(error);
             throw error;
+        } finally {
+            this.activeWorkers = Math.max(0, this.activeWorkers - 1);
         }
     }
 
@@ -229,24 +236,27 @@ class MessageQueue {
         this.stopProcessing();
     }
 
-    async shutdown() {
-        console.log('🛑 Finalizando MessageQueue...');
-        this.stopProcessing();
-        
-        // Aguarda workers ativos terminarem (timeout de 10s)
-        const shutdownTimeout = 10000;
+    async shutdown({ timeoutMs = 12000 } = {}) {
+        console.log('🛑 Fechando entrada e drenando MessageQueue...');
+        this.acceptingMessages = false;
+
+        // Não descarta comandos já recebidos: deixa a fila e os workers ativos
+        // terminarem dentro do prazo antes de encerrar o processo.
+        if (this.queue.length > 0 && !this.isProcessing) this.startProcessing();
+        const shutdownTimeout = timeoutMs;
         const startTime = Date.now();
-        
-        while (this.activeWorkers > 0 && (Date.now() - startTime) < shutdownTimeout) {
+
+        while ((this.queue.length > 0 || this.activeWorkers > 0) && (Date.now() - startTime) < shutdownTimeout) {
             await new Promise(resolve => setTimeout(resolve, 100));
         }
-        
-        if (this.activeWorkers > 0) {
-            console.warn(`⚠️ ${this.activeWorkers} workers ainda ativos após timeout de shutdown`);
+
+        if (this.queue.length > 0 || this.activeWorkers > 0) {
+            console.warn(`⚠️ Encerrando ${this.queue.length} mensagem(ns) pendente(s) e ${this.activeWorkers} worker(s) após o prazo de shutdown`);
+            this.clear();
+        } else {
+            this.stopProcessing();
         }
-        
-        this.clear();
-        console.log('✅ MessageQueue finalizado');
+        console.log('✅ MessageQueue drenado');
     }
 }
 
@@ -255,6 +265,7 @@ const messageQueue = new MessageQueue(16, 20, 4); // 16 workers, 20 lotes, 4 men
 const configPath = path.join(__dirname, "config.json");
 let config;
 let DEBUG_MODE = false; // Modo debug para logs detalhados
+let isShuttingDown = false;
 
 // Validação de configuração
 try {
@@ -1773,6 +1784,11 @@ async function startNazu() {
  * Função unificada para desligamento gracioso
  */
 async function gracefulShutdown(signal) {
+    if (isShuttingDown) {
+        console.log(`ℹ️ ${signal} recebido enquanto o desligamento já está em andamento.`);
+        return;
+    }
+    isShuttingDown = true;
     const signalName = signal === 'SIGTERM' ? 'SIGTERM' : 'SIGINT';
     console.log(`📡 ${signalName} recebido, parando bot graciosamente...`);
     
@@ -1785,11 +1801,12 @@ async function gracefulShutdown(signal) {
     
     let shutdownTimeout;
     
-    // Timeout de segurança para forçar saída após 15 segundos
+    // Dá tempo para a fila drenar e o SQLite consolidar o WAL. O limite evita
+    // que o painel fique preso indefinidamente em uma reinicialização.
     shutdownTimeout = setTimeout(() => {
         console.error('⚠️ Timeout de shutdown, forçando saída...');
         process.exit(1);
-    }, 15000);
+    }, 20000);
     
     try {
         // Desconecta sub-bots
@@ -1809,8 +1826,13 @@ async function gracefulShutdown(signal) {
         }
         
         // Finaliza fila de mensagens
-        await messageQueue.shutdown();
+        await messageQueue.shutdown({ timeoutMs: 12000 });
         console.log('✅ MessageQueue finalizado');
+
+        // O checkpoint após a drenagem reduz a janela em que dados recentes
+        // ficariam apenas no arquivo WAL do SQLite durante um redeploy.
+        checkpointPokemonDatabase();
+        console.log('✅ Snapshot SQLite consolidado');
         
         // Finaliza otimizador
         await performanceOptimizer.shutdown();
