@@ -102,6 +102,7 @@ import { fileURLToPath } from 'url';
 
 import { handleSocialHelpCommand, handleSocialCommand } from './domains/social/index.js'
 import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domains/mlbb/index.js'
+import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
 import {
@@ -5739,6 +5740,10 @@ Entre em contato com o dono do bot:
       }
     }
 
+    if (isCmd && await handleOwnerContactCommand(command, { config, reply })) {
+      return;
+    }
+
     switch (command) {
       // --- SISTEMA DE PAGAMENTO PIX (MERCADO PAGO) ---
       case 'pix':
@@ -6120,23 +6125,6 @@ Entre em contato com o dono do bot:
           console.error('❌ Erro ao gerar PIX do aluguel:', errPixAlg);
           await reply("❌ Erro interno ao gerar PIX do aluguel.");
         }
-        break;
-      }
-
-      case 'falarcomdono':
-      case 'donobot':
-      case 'contatodono': {
-        const ownerNumber = config.numerodono || '5516993563248';
-        const ownerName = config.nomedono || 'Dono do Bot';
-        const cleanNum = ownerNumber.replace(/[^\d]/g, '');
-
-        let ownerMsg = `📞 *CONTATO DO DONO DO BOT* 📞\n\n` +
-          `👤 *Nome:* ${ownerName}\n` +
-          `📱 *Número:* +${cleanNum}\n` +
-          `💬 *Link Direto WhatsApp:* https://wa.me/${cleanNum}\n\n` +
-          `💖 Qualquer dúvida ou suporte para renovação manual, entre em contato pelo link acima!`;
-
-        await reply(ownerMsg);
         break;
       }
 
