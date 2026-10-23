@@ -5768,7 +5768,7 @@ Entre em contato com o dono do bot:
       sendMenuWithMedia, reply, menuAlterador, menuIa, menumlbb, menutinder,
       menudown, menuFerramentas, menuPokemon, menuadm, menuMembros,
       getMenuDesignWithDefaults, nomebot, pushname, menubn, prefix, isModoLite,
-      isOwner, menuDono, menuSticker
+      isOwner, menuDono, menuSticker, menuVIP
     })) {
       return;
     }
@@ -23766,32 +23766,6 @@ Precisa de ajuda? Entre em contato:
         break;
       
       // ============= SISTEMA DE COMANDOS VIP =============
-      case 'menuvip':
-      case 'vip':
-      case 'vipmenu':
-        try {
-          await sendMenuWithMedia('vip', async () => {
-            const customDesign = getMenuDesignWithDefaults(nomebot, pushname);
-            return await menuVIP(prefix, nomebot, pushname, customDesign);
-          });
-        } catch (error) {
-          console.error('Erro ao enviar menu VIP:', error);
-          await reply(`❌ Erro ao carregar menu VIP. Use ${prefix}infovip para mais informações.`);
-        }
-        break;
-
-      case 'infovip':
-      case 'vipinfo':
-        try {
-          const customDesign = getMenuDesignWithDefaults(nomebot, pushname);
-          const infoText = await menuVIP(prefix, nomebot, pushname, customDesign);
-          await reply(infoText);
-        } catch (error) {
-          console.error('Erro ao enviar info VIP:', error);
-          await reply('❌ Erro ao carregar informações VIP.');
-        }
-        break;
-
       case 'addcmdvip':
       case 'addvipcommand':
       case 'adicionarcmdvip':

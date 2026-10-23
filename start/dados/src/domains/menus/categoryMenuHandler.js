@@ -13,6 +13,8 @@ const MENU_DEFINITIONS = [
 const GAME_MENU_ALIASES = new Set(['menubn', 'menubrincadeira', 'menubrincadeiras', 'gamemenu']);
 const OWNER_MENU_ALIASES = new Set(['menudono', 'ownermenu']);
 const STICKER_MENU_ALIASES = new Set(['stickermenu', 'menusticker', 'menufig']);
+const VIP_MENU_ALIASES = new Set(['menuvip', 'vip', 'vipmenu']);
+const VIP_INFO_ALIASES = new Set(['infovip', 'vipinfo']);
 
 export async function handleCategoryMenuCommand(command, context) {
   const { sendMenuWithMedia, reply } = context;
@@ -53,6 +55,31 @@ export async function handleCategoryMenuCommand(command, context) {
     return true;
   }
 
+  if (VIP_MENU_ALIASES.has(command)) {
+    try {
+      await sendMenuWithMedia('vip', async () => {
+        const customDesign = context.getMenuDesignWithDefaults(context.nomebot, context.pushname);
+        return context.menuVIP(context.prefix, context.nomebot, context.pushname, customDesign);
+      });
+    } catch (error) {
+      console.error('Erro ao enviar menu VIP:', error);
+      await reply(`❌ Erro ao carregar menu VIP. Use ${context.prefix}infovip para mais informações.`);
+    }
+    return true;
+  }
+
+  if (VIP_INFO_ALIASES.has(command)) {
+    try {
+      const customDesign = context.getMenuDesignWithDefaults(context.nomebot, context.pushname);
+      const infoText = await context.menuVIP(context.prefix, context.nomebot, context.pushname, customDesign);
+      await reply(infoText);
+    } catch (error) {
+      console.error('Erro ao enviar info VIP:', error);
+      await reply('❌ Erro ao carregar informações VIP.');
+    }
+    return true;
+  }
+
   const definition = MENU_DEFINITIONS.find(({ aliases }) => aliases.includes(command));
   if (!definition) return false;
   try {
@@ -64,4 +91,4 @@ export async function handleCategoryMenuCommand(command, context) {
   return true;
 }
 
-export { GAME_MENU_ALIASES, MENU_DEFINITIONS, OWNER_MENU_ALIASES, STICKER_MENU_ALIASES };
+export { GAME_MENU_ALIASES, MENU_DEFINITIONS, OWNER_MENU_ALIASES, STICKER_MENU_ALIASES, VIP_INFO_ALIASES, VIP_MENU_ALIASES };
