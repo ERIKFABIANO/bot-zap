@@ -112,6 +112,7 @@ import { handleMenuAudioCommand } from './domains/menus/audioMenuHandler.js';
 import { handleCommandNotFoundConfig } from './domains/admin/commandNotFoundConfigHandler.js';
 import { handlePingCommand } from './domains/admin/pingHandler.js';
 import { handleStickerConversionCommand } from './domains/media/stickerConversionHandler.js';
+import { handleGroupRulesCommand } from './domains/groups/rulesHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5807,6 +5808,10 @@ Entre em contato com o dono do bot:
     }
 
     if (isCmd && await handleStickerConversionCommand(command, { isQuotedSticker, prefix, reply, getFileBuffer, info, nazu, from })) {
+      return;
+    }
+
+    if (isCmd && await handleGroupRulesCommand(command, { isGroup, isGroupAdmin, groupData, groupName, groupFile, q, prefix, reply })) {
       return;
     }
 
@@ -32052,62 +32057,6 @@ Motivo: ${reason}`;
         } catch (e) {
           console.error('Erro no comando voltei:', e);
           await reply("Ocorreu um erro ao remover AFK 💔");
-        }
-        break;
-      case 'regras':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!groupData.rules || groupData.rules.length === 0) {
-            return reply("📜 Nenhuma regra definida para este grupo ainda.");
-          }
-          let rulesMessage = `📜 *Regras do Grupo ${groupName}* 📜
-
-`;
-          groupData.rules.forEach((rule, index) => {
-            rulesMessage += `${index + 1}. ${rule}
-`;
-          });
-          await reply(rulesMessage);
-        } catch (e) {
-          console.error('Erro no comando regras:', e);
-          await reply("Ocorreu um erro ao buscar as regras 💔");
-        }
-        break;
-      case 'addregra':
-      case 'addrule':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!isGroupAdmin) return reply("Apenas administradores podem adicionar regras.");
-          if (!q) return reply(`📝 Por favor, forneça o texto da regra. Ex: ${prefix}addregra Proibido spam.`);
-          
-          groupData.rules = groupData.rules || [];
-          groupData.rules.push(q);
-          fs.writeFileSync(groupFile, JSON.stringify(groupData, null, 2));
-          await reply(`✅ Regra adicionada com sucesso!
-${groupData.rules.length}. ${q}`);
-        } catch (e) {
-          console.error('Erro no comando addregra:', e);
-          await reply("Ocorreu um erro ao adicionar a regra 💔");
-        }
-        break;
-      case 'delregra':
-      case 'delrule':
-        try {
-          if (!isGroup) return reply("Este comando só funciona em grupos.");
-          if (!isGroupAdmin) return reply("Apenas administradores podem remover regras.");
-          if (!q || isNaN(parseInt(q))) return reply(`🔢 Por favor, forneça o número da regra a ser removida. Ex: ${prefix}delregra 3`);
-          
-          groupData.rules = groupData.rules || [];
-          const ruleNumber = parseInt(q);
-          if (ruleNumber < 1 || ruleNumber > groupData.rules.length) {
-            return reply(`❌ Número de regra inválido. Use ${prefix}regras para ver a lista. Atualmente existem ${groupData.rules.length} regras.`);
-          }
-          const removedRule = groupData.rules.splice(ruleNumber - 1, 1);
-          fs.writeFileSync(groupFile, JSON.stringify(groupData, null, 2));
-          await reply(`🗑️ Regra "${removedRule}" removida com sucesso!`);
-        } catch (e) {
-          console.error('Erro no comando delregra:', e);
-          await reply("Ocorreu um erro ao remover a regra 💔");
         }
         break;
       case 'addmod':
