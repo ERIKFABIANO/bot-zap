@@ -213,15 +213,18 @@ class RentalExpirationManager {
       }
 
       const hoursPassed = (now - groupInfo.expiredAtTimestamp) / (1000 * 60 * 60);
+      const cleanupDelayHours = Math.max(1, Number(this.config.cleanupDelayHours) || 24);
 
-      // Janela de 24 horas pós-expiração
-      if (hoursPassed < 24) {
+      // Janela configurável pós-expiração. A configuração existia, mas o
+      // fluxo usava 24h fixas e ignorava o valor definido pelo dono.
+      if (hoursPassed < cleanupDelayHours) {
         // Envia notificação carinhosa informando que o aluguel expirou e faltam X horas para sair
-        const hoursLeft = Math.max(1, Math.round(24 - hoursPassed));
+        const hoursLeft = Math.max(1, Math.round(cleanupDelayHours - hoursPassed));
         await this.sendExpirationNotification(groupId, 'expired', 0, hoursLeft);
         await this.log(`Aviso carinhoso de expiração enviado ao grupo ${groupMetadata.subject} (${hoursLeft}h restantes)`);
       } else {
-        // Passaram 24 horas sem renovação -> realiza saída do grupo e limpa a expiração mantendo o preço configurado
+        // Passado o prazo configurado sem renovação, realiza saída do grupo e
+        // limpa a expiração mantendo o preço configurado.
         await this.performAutoCleanup(groupId, groupMetadata, groupInfo);
         if (groupInfo.rentalPrice) {
           rentalData.groups[groupId] = {
