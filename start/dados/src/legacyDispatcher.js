@@ -111,6 +111,7 @@ import { handleReadMoreMenuCommand } from './domains/menus/readMoreHandler.js';
 import { handleMenuAudioCommand } from './domains/menus/audioMenuHandler.js';
 import { handleCommandNotFoundConfig } from './domains/admin/commandNotFoundConfigHandler.js';
 import { handlePingCommand } from './domains/admin/pingHandler.js';
+import { handleStickerConversionCommand } from './domains/media/stickerConversionHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5802,6 +5803,10 @@ Entre em contato com o dono do bot:
     }
 
     if (isCmd && await handlePingCommand(command, { info, nazu, from, reply, formatUptime, generatePingImageBuffer })) {
+      return;
+    }
+
+    if (isCmd && await handleStickerConversionCommand(command, { isQuotedSticker, prefix, reply, getFileBuffer, info, nazu, from })) {
       return;
     }
 
@@ -25270,28 +25275,6 @@ ${prefix}togglecmdvip premium_ia off`);
         break;
       }
       
-      case 'toimg':
-        if (!isQuotedSticker) return reply(`╭━━━⊱ 🖼️ *CONVERTER* 🖼️ ⊱━━━╮
-│
-│ ❌ Marque uma figurinha para
-│    converter em imagem!
-│
-│ 💡 Responda uma figurinha com:
-│ ${prefix}toimg
-│
-╰━━━━━━━━━━━━━━━━━━━━━━╯`);
-        try {
-          var buff;
-          buff = await getFileBuffer(info.message.extendedTextMessage.contextInfo.quotedMessage.stickerMessage, 'sticker');
-          await nazu.sendMessage(from, {
-            image: buff
-          }, {
-            quoted: info
-          });
-        } catch (error) {
-          await reply("❌ Ocorreu um erro interno. Tente novamente em alguns minutos.");
-        }
-        break;
       case 'rmbg':
       case 'sbg':
       case 'sfundo':
