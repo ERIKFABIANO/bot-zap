@@ -8,13 +8,15 @@
 - O boot não bloqueia a conexão WhatsApp esperando toda a restauração de mídia
   do R2.
 - Backups novos excluem `dados/database/qr-code/`, que contém a sessão Baileys.
-- Chaves com formato de Google API presentes em documentação histórica foram
-  removidas do conteúdo rastreado.
+- Chaves com formato de Google API presentes em documentação histórica e no
+  cliente Emoji Kitchen foram removidas do conteúdo rastreado. Esse cliente
+  agora recebe `TENOR_API_KEY` exclusivamente pelo ambiente do servidor.
 
 ## Ação externa obrigatória
 
-1. Revogar e substituir a chave Google API que já foi registrada no histórico
-   do repositório. Remover do arquivo atual não apaga commits antigos.
+1. Revogar e substituir as chaves Google/Tenor que já foram registradas no
+   histórico do repositório. Defina a nova chave do Emoji Kitchen em
+   `TENOR_API_KEY`; remover do arquivo atual não apaga commits antigos.
 2. Depois de criar um backup novo sem `qr-code/`, apagar do R2 os backups
    antigos que possam conter essa pasta e rotacionar as credenciais R2 se o
    bucket tiver sido acessível a terceiros.
