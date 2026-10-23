@@ -753,33 +753,44 @@ async function generateBattleScreen(myPokemon, opponentPokemon, weather = 'none'
   const defenderSwitches = options.defenderSwitches ?? 0;
   const maxSwitches = options.maxSwitches ?? 2;
 
-  // Combate 2.0: a arena agora é desenhada no card. Assim ela não depende do
-  // arquivo legado arena.png e sempre acompanha o layout novo enviado pelo bot.
+  // A arena continua sendo o cenário principal. O HUD apenas melhora a leitura;
+  // ele não substitui a sensação de combate do fundo clássico.
   const palette = isChampionship
     ? { edge: '#c084fc', accent: '#a855f7', glow: 'rgba(168, 85, 247, 0.30)', top: '#241138', bottom: '#0d1020' }
     : { edge: '#4ade80', accent: '#f8d65d', glow: 'rgba(74, 222, 128, 0.20)', top: '#1e2536', bottom: '#101827' };
-  const arenaGradient = ctx.createLinearGradient(0, 0, width, height);
-  arenaGradient.addColorStop(0, palette.top);
-  arenaGradient.addColorStop(0.56, '#171c2b');
-  arenaGradient.addColorStop(1, palette.bottom);
-  ctx.fillStyle = arenaGradient;
-  ctx.fillRect(0, 0, width, height);
+  const bgFilename = isChampionship ? 'arenacampeonato.png' : 'arena.png';
+  const midiasBiomeDir = join(process.cwd(), 'dados', 'midias', 'pokemon', 'biomapokemon');
+  const arenaCandidates = [
+    join(midiasBiomeDir, bgFilename),
+    join(__dirname, '../../../../../biomapokemon', bgFilename)
+  ];
+  let arenaImg = null;
+  for (const arenaPath of arenaCandidates) {
+    if (!arenaImg && existsSync(arenaPath)) {
+      try { arenaImg = await loadImage(arenaPath); } catch (error) { /* fallback abaixo */ }
+    }
+  }
 
-  const leftGlow = ctx.createRadialGradient(110, 300, 8, 110, 300, 210);
-  leftGlow.addColorStop(0, palette.glow);
-  leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = leftGlow;
-  ctx.fillRect(0, 0, width, height);
+  if (arenaImg) {
+    ctx.drawImage(arenaImg, 0, 0, width, height);
+  } else {
+    const arenaFallback = ctx.createLinearGradient(0, 0, width, height);
+    arenaFallback.addColorStop(0, palette.top);
+    arenaFallback.addColorStop(0.56, '#171c2b');
+    arenaFallback.addColorStop(1, palette.bottom);
+    ctx.fillStyle = arenaFallback;
+    ctx.fillRect(0, 0, width, height);
+  }
 
-  const rightGlow = ctx.createRadialGradient(465, 155, 8, 465, 155, 180);
-  rightGlow.addColorStop(0, isMyTurn ? 'rgba(244, 114, 182, 0.10)' : palette.glow);
-  rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = rightGlow;
+  // Vinheta leve: conserva a arena e cria contraste para os nomes e barras.
+  const vignette = ctx.createLinearGradient(0, 0, 0, height);
+  vignette.addColorStop(0, 'rgba(5, 9, 18, 0.46)');
+  vignette.addColorStop(0.35, 'rgba(5, 9, 18, 0.04)');
+  vignette.addColorStop(1, 'rgba(5, 9, 18, 0.38)');
+  ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, width, height);
 
   drawRoundRectHelper(ctx, 7, 7, width - 14, height - 14, 16, null, palette.edge, 3);
-  drawRoundRectHelper(ctx, 17, 49, 270, 260, 16, 'rgba(9, 14, 27, 0.50)', 'rgba(142, 156, 184, 0.32)', 1);
-  drawRoundRectHelper(ctx, 313, 49, 270, 215, 16, 'rgba(9, 14, 27, 0.50)', 'rgba(142, 156, 184, 0.32)', 1);
 
   // Banner Superior: Nick VS Nick + Banner de Campeonato
   if (challengerName || defenderName || isChampionship) {
