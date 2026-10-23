@@ -104,6 +104,7 @@ import { handleSocialHelpCommand, handleSocialCommand } from './domains/social/i
 import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domains/mlbb/index.js'
 import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
 import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
+import { handleRpgMenuCommand } from './domains/rpg/menuHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
 import {
@@ -5753,6 +5754,12 @@ Entre em contato com o dono do bot:
       return;
     }
 
+    if (isCmd && await handleRpgMenuCommand(command, {
+      rootDir: __dirname, nazu, from, info, reply, menuRPG, prefix, nomebot, pushname
+    })) {
+      return;
+    }
+
     switch (command) {
       // --- SISTEMA DE PAGAMENTO PIX (MERCADO PAGO) ---
       case 'pix':
@@ -7075,38 +7082,6 @@ Entre em contato com o dono do bot:
         }
         break;
       }
-
-      case 'menurpg':
-case 'rpg': {
-  try {
-    const menuImagePath = __dirname + '/../midias/menurpg.jpg';
-    const menuVideoPath = __dirname + '/../midias/menurpg.mp4';
-
-    const useVideo = fs.existsSync(menuVideoPath);
-    const mediaPath = useVideo ? menuVideoPath : menuImagePath;
-
-    if (!fs.existsSync(mediaPath)) {
-      return reply('❌ Arquivo de mídia do menu RPG não encontrado em /midias/');
-    }
-
-    const mediaBuffer = fs.readFileSync(mediaPath);
-    const menuText = await menuRPG(prefix, nomebot, pushname);
-
-    await nazu.sendMessage(from, {
-      [useVideo ? 'video' : 'image']: mediaBuffer,
-      caption: menuText,
-      gifPlayback: useVideo,
-      mimetype: useVideo ? 'video/mp4' : undefined
-    }, { quoted: info });
-
-  } catch (e) {
-    console.error('Erro no menuRPG:', e);
-    reply('❌ Erro ao carregar o menu RPG.');
-  }
-}
-break;
-
-      
 
       case 'lembrete':
       case 'lembrar': {
