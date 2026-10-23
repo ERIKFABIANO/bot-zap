@@ -108,6 +108,7 @@ import { handleRpgMenuCommand } from './domains/rpg/menuHandler.js';
 import { handleCategoryMenuCommand } from './domains/menus/categoryMenuHandler.js';
 import { handleReadMoreMenuCommand } from './domains/menus/readMoreHandler.js';
 import { handleMenuAudioCommand } from './domains/menus/audioMenuHandler.js';
+import { handleCommandNotFoundConfig } from './domains/admin/commandNotFoundConfigHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5782,6 +5783,14 @@ Entre em contato com o dono do bot:
     if (isCmd && await handleMenuAudioCommand(command, {
       isOwner, q, info, prefix, reply, getFileBuffer, isMenuAudioEnabled,
       removeMenuAudio, setMenuAudio, mediaDirectory: pathz.join(__dirname, '..', 'midias')
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleCommandNotFoundConfig(command, {
+      isOwner, reply, OWNER_ONLY_MESSAGE, loadCmdNotFoundConfig, saveCmdNotFoundConfig,
+      args, prefix, prefixo, nomebot, pushname, sender, getUserName,
+      validateMessageTemplate, formatMessageWithFallback
     })) {
       return;
     }
@@ -21563,117 +21572,6 @@ case 'facebookdl':
           await reply(`${menuText}\n\n⚠️ *Nota*: Ocorreu um erro ao carregar a mídia do menu.`);
         }
         break;
-      case 'configcmdnotfound':
-      case 'setcmdmsg':
-        if (!isOwner) return reply(OWNER_ONLY_MESSAGE);
-        
-        const cmdNotFoundConfig = loadCmdNotFoundConfig();
-        const subcommand = args[0]?.toLowerCase();
-        
-        if (!subcommand) {
-          return reply(`📝 *Uso do ${prefix}configcmdnotfound:*\n\n` +
-            `• ${prefix}configcmdnotfound activate - Ativar mensagens de comando não encontrado\n` +
-            `• ${prefix}configcmdnotfound deactivate - Desativar mensagens de comando não encontrado\n` +
-            `• ${prefix}configcmdnotfound set <mensagem> - Definir mensagem personalizada\n` +
-            `• ${prefix}configcmdnotfound style <estilo> - Definir estilo (friendly, formal, casual, emoji)\n` +
-            `• ${prefix}configcmdnotfound preview - Pré-visualizar mensagem atual\n` +
-            `• ${prefix}configcmdnotfound reset - Restaurar configurações padrão\n\n` +
-            `📌 *Variáveis disponíveis:*\n` +
-            `{command} - Comando digitado\n` +
-            `{prefix} - Prefixo do bot\n` +
-            `{user} - Usuário que digitou\n` +
-            `{botName} - Nome do bot\n` +
-            `{userName} - Nome do usuário`);
-        }
-        
-        switch (subcommand) {
-          case 'activate':
-            cmdNotFoundConfig.enabled = true;
-            if (saveCmdNotFoundConfig(cmdNotFoundConfig, 'ativado')) {
-              reply('✅ Mensagens de comando não encontrados foram ativadas!');
-            }
-            break;
-            
-          case 'deactivate':
-            cmdNotFoundConfig.enabled = false;
-            if (saveCmdNotFoundConfig(cmdNotFoundConfig, 'desativado')) {
-              reply('✅ Mensagens de comando não encontrados foram desativadas!');
-            }
-            break;
-            
-          case 'set':
-            const newMessage = args.slice(1).join(' ');
-            if (!newMessage) {
-              return reply('❌ Por favor, forneça uma mensagem personalizada.\n\nExemplo: ' +
-                prefix + 'configcmdnotfound set O comando {command} não existe! Tente {prefix}menu');
-            }
-            
-            // Validate the message template
-            const validation = validateMessageTemplate(newMessage);
-            if (!validation.valid) {
-              return reply('❌ A mensagem contém problemas:\n\n• ' + validation.issues.join('\n• ') + '\n\nCorrija esses problemas e tente novamente.');
-            }
-            
-            cmdNotFoundConfig.message = newMessage;
-            if (saveCmdNotFoundConfig(cmdNotFoundConfig)) {
-              reply('✅ Mensagem personalizada salva com sucesso!');
-              console.log(`🔧 Comando não encontrado: Mensagem alterada por ${pushname} (${sender})`);
-            } else {
-              reply('❌ Ocorreu um erro ao salvar a mensagem. Tente novamente.');
-            }
-            break;
-            
-          case 'style':
-            const style = args[1]?.toLowerCase();
-            const validStyles = ['friendly', 'formal', 'casual', 'emoji'];
-            if (!validStyles.includes(style)) {
-              return reply('❌ Estilo inválido! Estilos disponíveis: ' + validStyles.join(', '));
-            }
-            
-            cmdNotFoundConfig.style = style;
-            if (saveCmdNotFoundConfig(cmdNotFoundConfig, `estilo alterado para ${style}`)) {
-              reply(`✅ Estilo alterado para "${style}" com sucesso!`);
-            }
-            break;
-            
-          case 'preview':
-            const userName = pushname || getUserName(sender);
-            const previewMessage = formatMessageWithFallback(
-              cmdNotFoundConfig.message,
-              {
-                command: 'exemplo',
-                prefix: prefixo,
-                user: sender,
-                botName: nomebot,
-                userName: userName
-              },
-              '❌ Comando não encontrado! Tente ' + prefixo + 'menu para ver todos os comandos disponíveis.'
-            );
-            reply(`🔍 *Pré-visualização da mensagem:*\n\n${previewMessage}\n\n✅ *Status da configuração:*\n• Ativado: ${cmdNotFoundConfig.enabled ? 'Sim' : 'Não'}\n• Estilo: ${cmdNotFoundConfig.style}\n• Última atualização: ${new Date(cmdNotFoundConfig.lastUpdated || Date.now()).toLocaleString('pt-BR')}`);
-            break;
-            
-          case 'reset':
-            cmdNotFoundConfig.enabled = true;
-            cmdNotFoundConfig.message = '❌ Comando não encontrado! Tente {prefix}menu para ver todos os comandos disponíveis.';
-            cmdNotFoundConfig.style = 'friendly';
-            cmdNotFoundConfig.variables = {
-              command: '{command}',
-              prefix: '{prefix}',
-              user: '{user}',
-              botName: '{botName}',
-              userName: '{userName}'
-            };
-            
-            if (saveCmdNotFoundConfig(cmdNotFoundConfig, 'resetado para padrão')) {
-              reply('✅ Configurações de comando não encontradas restauradas para o padrão!');
-            }
-            break;
-            
-          default:
-            reply('❌ Subcomando inválido! Use ' + prefix + 'configcmdnotfound para ver a lista de comandos disponíveis.');
-        }
-        break;
-
       // ═══════════════════════════════════════════════════════════════
       // TUTORIAL - Guia completo para configuração do bot
       // ═══════════════════════════════════════════════════════════════
