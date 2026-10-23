@@ -99,8 +99,14 @@ class MessageQueue {
         // Processa mensagens em lotes paralelos
         while (this.isProcessing && this.queue.length > 0) {
             // Calcula quantos lotes podemos processar
+            // Respect maxWorkers. The previous calculation could schedule
+            // batchSize × messagesPerBatch processors at once (80 with the
+            // production settings) even though maxWorkers was 16.
+            const availableWorkerSlots = Math.max(0, this.maxWorkers - this.activeWorkers);
+            const batchesAllowedByWorkers = Math.max(1, Math.floor(availableWorkerSlots / this.messagesPerBatch));
             const availableBatches = Math.min(
                 this.batchSize,
+                batchesAllowedByWorkers,
                 Math.ceil(this.queue.length / this.messagesPerBatch)
             );
 
@@ -184,7 +190,6 @@ class MessageQueue {
             }
         }
         
-        item.reject(error);
     }
 
     getStatus() {
