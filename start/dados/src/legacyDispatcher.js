@@ -107,6 +107,7 @@ import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
 import { handleRpgMenuCommand } from './domains/rpg/menuHandler.js';
 import { handleCategoryMenuCommand } from './domains/menus/categoryMenuHandler.js';
 import { handleReadMoreMenuCommand } from './domains/menus/readMoreHandler.js';
+import { handleMenuAudioCommand } from './domains/menus/audioMenuHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5774,6 +5775,13 @@ Entre em contato com o dono do bot:
 
     if (isCmd && await handleReadMoreMenuCommand(command, {
       isOwner, reply, isMenuLerMaisEnabled, setMenuLerMais
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleMenuAudioCommand(command, {
+      isOwner, q, info, prefix, reply, getFileBuffer, isMenuAudioEnabled,
+      removeMenuAudio, setMenuAudio, mediaDirectory: pathz.join(__dirname, '..', 'midias')
     })) {
       return;
     }
@@ -23105,60 +23113,6 @@ Precisa de ajuda? Entre em contato:
         } catch (e) {
           console.error(e);
           reply("ocorreu um erro 💔");
-        }
-        break;
-      
-      case 'audiomenu':
-      case 'menuaudio':
-      case 'setmenuaudio':
-        try {
-          if (!isOwner) return reply("Este comando é apenas para o meu dono 💔");
-          
-          // Verifica se é para remover
-          if (q && (q.toLowerCase() === 'off' || q.toLowerCase() === 'del' || q.toLowerCase() === 'delete' || q.toLowerCase() === 'remover')) {
-            if (!isMenuAudioEnabled()) {
-              return reply("ℹ️ Não há áudio configurado para o menu.");
-            }
-            
-            removeMenuAudio();
-            return reply("✅ Áudio do menu removido com sucesso!\n\n" +
-              "O menu voltará a ser enviado sem áudio.");
-          }
-          
-          const RSMAudio = info.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-          const audioMsg = RSMAudio?.audioMessage || info.message?.audioMessage;
-          
-          if (!audioMsg) {
-            const statusMsg = isMenuAudioEnabled() 
-              ? `ℹ️ *Áudio do menu está ATIVO*\n\n` +
-                `🎵 Um áudio está configurado para ser enviado com o menu.\n\n` +
-                `📝 *Comandos disponíveis:*\n` +
-                `• ${prefix}${command} - Enviar/marcar áudio para configurar\n` +
-                `• ${prefix}${command} off - Remover o áudio\n` +
-                `• ${prefix}${command} del - Remover o áudio`
-              : `❌ *Envie ou marque um áudio* com o comando: ${prefix}${command}\n\n` +
-                `🎵 Este áudio será enviado junto com o menu principal.\n\n` +
-                `💡 Para remover depois, use: ${prefix}${command} off`;
-            
-            return reply(statusMsg);
-          }
-          
-          // Baixa o áudio
-          const audioBuffer = await getFileBuffer(audioMsg, 'audio');
-          
-          // Salva o áudio
-          const audioPath = __dirname + '/../midias/menu_audio.mp3';
-          fs.writeFileSync(audioPath, audioBuffer);
-          
-          // Atualiza a configuração
-          setMenuAudio(audioPath);
-          
-          await reply('✅ *Áudio do menu configurado com sucesso!*\n\n' +
-            '🎵 O áudio será enviado junto com o menu principal.\n\n' +
-            `💡 Para remover, use: ${prefix}${command} off`);
-        } catch (e) {
-          console.error('Erro no comando audiomenu:', e);
-          await reply("❌ Ocorreu um erro ao configurar o áudio do menu 💔");
         }
         break;
       
