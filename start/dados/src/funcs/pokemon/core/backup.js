@@ -81,7 +81,7 @@ async function uploadToR2(filePath, fileName) {
   }
 }
 
-/** Cria um snapshot consistente do SQLite e de todos os JSONs do bot. */
+/** Cria um snapshot consistente do SQLite e dos JSONs operacionais do bot. */
 export async function performDatabaseBackup() {
   const now = new Date();
   const timestamp = now.toISOString().replace(/[:.]/g, '-').replace('T', '_').slice(0, 19);
@@ -91,8 +91,11 @@ export async function performDatabaseBackup() {
     try { getDB().pragma('wal_checkpoint(PASSIVE)'); } catch (error) {
       console.warn('[BACKUP] Checkpoint SQLite não executado:', error.message);
     }
+    // A sessão Baileys é uma credencial de acesso ao WhatsApp, não dado de
+    // negócio. Ela nunca deve seguir para snapshots R2 nem para restore.
+    const excludedEntries = new Set(['backups', 'tmp', 'qr-code']);
     const entries = fs.readdirSync(MAIN_DB_DIR).filter(entry => (
-      entry !== 'backups' && entry !== 'tmp' && !entry.endsWith('.bak') && !entry.endsWith('.tmp')
+      !excludedEntries.has(entry) && !entry.endsWith('.bak') && !entry.endsWith('.tmp')
     ));
     await createTar({ gzip: true, file: filePath, cwd: MAIN_DB_DIR }, entries);
     const sizeMb = (fs.statSync(filePath).size / (1024 * 1024)).toFixed(2);

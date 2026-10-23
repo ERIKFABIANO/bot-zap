@@ -946,7 +946,7 @@ const ROOT_DIR = path.resolve(__dirname, '../../../../..');
 
 ````javascript
 const defaultConfig = {
-  apiKey: "AIzaSyCg1P9NdQoizpWwaWeVNmby4Vf5GNO0trk",
+  apiKey: "GOOGLE_API_KEY_REDACTED",
   folderId: "", // ID da pasta de destino no Google Drive (se vazio, envia para a raiz do Drive)
   enabled: true,
   maxLocalBackups: 24, // Mantém as últimas 24h salvas localmente
@@ -3327,7 +3327,7 @@ const DEFAULT_VOICE_ID = 'cgSgspJ2msm6clMCkdW9';
 const CONFIG = {
     API: {
         BASE_URL: 'https://tenor.googleapis.com/v2',
-        KEY: "AIzaSyAyimkuYQYF_FXVALexPuGQctUWRURdCYQ",
+        KEY: "GOOGLE_API_KEY_REDACTED",
         DEFAULT_PARAMS: {
             contentfilter: 'high',
             media_filter: 'png_transparent',

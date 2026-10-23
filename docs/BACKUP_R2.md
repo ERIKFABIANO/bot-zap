@@ -19,7 +19,7 @@ BACKUP_MAX_LOCAL=24
 BACKUP_MAX_R2=168
 ```
 
-O bucket deve permanecer privado. O bot envia um `.tar.gz` contendo o SQLite e os JSONs de `dados/database/`; não cria link público. Se as credenciais R2 estiverem ausentes, o snapshot continua local e o comando de backup informa o motivo.
+O bucket deve permanecer privado. O bot envia um `.tar.gz` contendo o SQLite e os JSONs operacionais de `dados/database/`; não cria link público. A pasta `qr-code/` (sessão Baileys do WhatsApp) é excluída deliberadamente. Se as credenciais R2 estiverem ausentes, o snapshot continua local e o comando de backup informa o motivo.
 
 ## Operação
 
