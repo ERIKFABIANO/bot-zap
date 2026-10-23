@@ -11,6 +11,7 @@ process.env.POKEMON_DB_PATH = join(sandbox, 'pokemon.db');
 
 const { getDB, checkpointPokemonDatabase } = await import('../dados/src/funcs/pokemon/core/database.js');
 const { changePokemonAffinity, applyCaptureAffinity } = await import('../dados/src/funcs/pokemon/core/affinity.js');
+const { createTradeProposal, acceptTrade } = await import('../dados/src/funcs/pokemon/core/trade.js');
 
 test('pokemon database creates its essential schema in an isolated file', () => {
   const db = getDB();
@@ -51,6 +52,26 @@ test('affinity is capped and a Luxury Ball bonus updates both evolution fields',
   const afterPenalty = changePokemonAffinity(pokemonId, { happiness: -999, friendship: -999 });
   assert.equal(afterPenalty.happiness, 0);
   assert.equal(afterPenalty.friendship, 0);
+});
+
+test('a valid Pokémon trade atomically changes both owners', () => {
+  const db = getDB();
+  db.prepare('INSERT INTO trainers (id, name) VALUES (?, ?)').run('trainer-a', 'A');
+  db.prepare('INSERT INTO trainers (id, name) VALUES (?, ?)').run('trainer-b', 'B');
+  const insertPokemon = db.prepare(`
+    INSERT INTO pokemon (owner_id, species_id, species_name, nature, ability)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  const aPokemon = insertPokemon.run('trainer-a', 1, 'bulbasaur', 'hardy', 'overgrow').lastInsertRowid;
+  const bPokemon = insertPokemon.run('trainer-b', 4, 'charmander', 'hardy', 'blaze').lastInsertRowid;
+
+  const proposal = createTradeProposal('trainer-a', 'trainer-b', 'group-test', aPokemon, bPokemon);
+  assert.equal(proposal.success, true);
+
+  const accepted = acceptTrade(proposal.trade.id, 'trainer-b', 'group-test');
+  assert.equal(accepted.success, true);
+  assert.equal(db.prepare('SELECT owner_id FROM pokemon WHERE id = ?').get(aPokemon).owner_id, 'trainer-b');
+  assert.equal(db.prepare('SELECT owner_id FROM pokemon WHERE id = ?').get(bPokemon).owner_id, 'trainer-a');
 });
 
 test.after(() => {
