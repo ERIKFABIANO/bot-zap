@@ -106,6 +106,7 @@ import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
 import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
 import { handleRpgMenuCommand } from './domains/rpg/menuHandler.js';
 import { handleCategoryMenuCommand } from './domains/menus/categoryMenuHandler.js';
+import { handleReadMoreMenuCommand } from './domains/menus/readMoreHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5767,6 +5768,12 @@ Entre em contato com o dono do bot:
       menudown, menuFerramentas, menuPokemon, menuadm, menuMembros,
       getMenuDesignWithDefaults, nomebot, pushname, menubn, prefix, isModoLite,
       isOwner, menuDono, menuSticker
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleReadMoreMenuCommand(command, {
+      isOwner, reply, isMenuLerMaisEnabled, setMenuLerMais
     })) {
       return;
     }
@@ -23152,30 +23159,6 @@ Precisa de ajuda? Entre em contato:
         } catch (e) {
           console.error('Erro no comando audiomenu:', e);
           await reply("❌ Ocorreu um erro ao configurar o áudio do menu 💔");
-        }
-        break;
-      
-      case 'lermais':
-      case 'lermaismenus':
-      case 'menulermais':
-        try {
-          if (!isOwner) return reply("Este comando é apenas para o meu dono 💔");
-          
-          const currentState = isMenuLerMaisEnabled();
-          const newState = setMenuLerMais(!currentState);
-          
-          const statusMsg = newState
-            ? `✅ *"Ler Mais" ATIVADO nos menus!*\n\n` +
-              `📱 Os menus agora exibem caracteres invisíveis no início, fazendo o WhatsApp mostrar "Ler mais".\n\n` +
-              `💡 Isso deixa os menus mais limpos na prévia da conversa.`
-            : `❌ *"Ler Mais" DESATIVADO nos menus!*\n\n` +
-              `📱 Os menus não terão mais os caracteres invisíveis.\n\n` +
-              `💡 O conteúdo completo aparecerá direto sem precisar expandir.`;
-          
-          await reply(statusMsg);
-        } catch (e) {
-          console.error('Erro no comando lermais:', e);
-          await reply("❌ Ocorreu um erro ao alterar a configuração 💔");
         }
         break;
       
