@@ -105,6 +105,7 @@ import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domain
 import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
 import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
 import { handleRpgMenuCommand } from './domains/rpg/menuHandler.js';
+import { handleCategoryMenuCommand } from './domains/menus/categoryMenuHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
 import {
@@ -5756,6 +5757,13 @@ Entre em contato com o dono do bot:
 
     if (isCmd && await handleRpgMenuCommand(command, {
       rootDir: __dirname, nazu, from, info, reply, menuRPG, prefix, nomebot, pushname
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleCategoryMenuCommand(command, {
+      sendMenuWithMedia, reply, menuAlterador, menuIa, menumlbb, menutinder,
+      menudown, menuFerramentas, menuPokemon, menuadm, menuMembros
     })) {
       return;
     }
@@ -21629,48 +21637,6 @@ case 'facebookdl':
           await reply(`${menuText}\n\n⚠️ *Nota*: Ocorreu um erro ao carregar a mídia do menu.`);
         }
         break;
-      case 'alteradores':
-      case 'menualterador':
-      case 'menualteradores':
-      case 'changersmenu':
-      case 'changers':
-        try {
-          await sendMenuWithMedia('alteradores', menuAlterador);
-        } catch (error) {
-          console.error('Erro ao enviar menu de alteradores:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de alteradores");
-        }
-        break;
-      case 'menuia':
-      case 'aimenu':
-      case 'menuias':
-        try {
-          await sendMenuWithMedia('ia', menuIa);
-        } catch (error) {
-          console.error('Erro ao enviar menu de IA:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de IA");
-        }
-        break;
-		case 'menumlbb':
-      case 'mlbb':
-      case 'mlbbmenu':
-        try {
-          await sendMenuWithMedia('mlbb', menumlbb);
-        } catch (error) {
-          console.error('Erro ao enviar menu de mlbb:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de mlbb");
-        }
-        break;
-		case 'menutinder':
-      case 'tinder':
-      case 'tindermenu':
-        try {
-          await sendMenuWithMedia('tinder', menutinder);
-        } catch (error) {
-          console.error('Erro ao enviar menu de tinder:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de tinder");
-        }
-        break;
       case 'menubn':
       case 'menubrincadeira':
       case 'menubrincadeiras':
@@ -21682,68 +21648,6 @@ case 'facebookdl':
         } catch (error) {
           console.error('Erro ao enviar menu de brincadeiras:', error);
           await reply("❌ Ocorreu um erro ao carregar o menu de brincadeiras");
-        }
-        break;
-      case 'menudown':
-      case 'menudownload':
-      case 'menudownloads':
-      case 'downmenu':
-      case 'downloadmenu':
-        try {
-          await sendMenuWithMedia('downloads', menudown);
-        } catch (error) {
-          console.error('Erro ao enviar menu de downloads:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de downloads");
-        }
-        break;
-      case 'ferramentas':
-      case 'menuferramentas':
-      case 'menuferramenta':
-      case 'toolsmenu':
-      case 'tools':
-        try {
-          await sendMenuWithMedia('ferramentas', menuFerramentas);
-        } catch (error) {
-          console.error('Erro ao enviar menu de ferramentas:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de ferramentas");
-        }
-        break;
-      case 'menupokemon':
-      case 'menupoke':
-      case 'pokemonmenu':
-      case 'menupk':
-      case 'pkmenu':
-      case 'pokemenu':
-      case 'pkhelp':
-      case 'pkajuda':
-        try {
-          await sendMenuWithMedia('pokemon', menuPokemon);
-        } catch (error) {
-          console.error('Erro ao enviar menu Pokémon:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu Pokémon");
-        }
-        break;
-      case 'menuadm':
-      case 'menuadmin':
-      case 'menuadmins':
-      case 'admmenu':
-        try {
-          await sendMenuWithMedia('admin', menuadm);
-        } catch (error) {
-          console.error('Erro ao enviar menu de administração:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de administração");
-        }
-        break;
-      case 'menumembros':
-      case 'menumemb':
-      case 'menugeral':
-      case 'membmenu':
-      case 'membermenu':
-        try {
-          await sendMenuWithMedia('membros', menuMembros);
-        } catch (error) {
-          console.error('Erro ao enviar menu de membros:', error);
-          await reply("❌ Ocorreu um erro ao carregar o menu de membros");
         }
         break;
       case 'configcmdnotfound':
