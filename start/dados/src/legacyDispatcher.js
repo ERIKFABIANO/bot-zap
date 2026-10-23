@@ -103,6 +103,7 @@ import { fileURLToPath } from 'url';
 import { handleSocialHelpCommand, handleSocialCommand } from './domains/social/index.js'
 import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domains/mlbb/index.js'
 import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
+import { handleOwnerIdentityCommand } from './domains/owner/identityHandler.js';
 import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
 import { handleRpgMenuCommand } from './domains/rpg/menuHandler.js';
 import { handleCategoryMenuCommand } from './domains/menus/categoryMenuHandler.js';
@@ -5748,6 +5749,10 @@ Entre em contato com o dono do bot:
     }
 
     if (isCmd && await handleOwnerContactCommand(command, { config, reply })) {
+      return;
+    }
+
+    if (isCmd && await handleOwnerIdentityCommand(command, { numerodono, nomedono, reply })) {
       return;
     }
 
@@ -25193,39 +25198,6 @@ ${prefix}togglecmdvip premium_ia off`);
           await reply("❌ Ocorreu um erro interno. Tente novamente em alguns minutos.");
         }
         break;
-      case 'dono':
-        try {
-          const numeroDonoFormatado = numerodono ? String(numerodono).replace(/\D/g, '') : 'Não configurado';
-          const TextinDonoInfo = `╭━━━⊱ 👑 *DONO DO BOT* 👑 ⊱━━━╮
-│
-│ 👤 *Nome:* ${nomedono}
-│ 📱 *Contato:* wa.me/${numeroDonoFormatado}
-│
-╰━━━━━━━━━━━━━━━━━━━━━━━━╯`;
-          await reply(TextinDonoInfo);
-        } catch (e) {
-          console.error(e);
-          await reply("❌ Ocorreu um erro interno. Tente novamente em alguns minutos.");
-        }
-        break;
-
-      case 'criador':
-        try {
-          const TextinCriadorInfo = `╭━━━⊱ 👨‍💻 *CRIADOR* 👨‍💻 ⊱━━━╮
-│
-│ 💎 *Nome:* Kim
-│ 📱 *WhatsApp:* wa.me/553391967445
-│ 🌐 *GitHub:* github.com/Kimy
-│ 📸 *Instagram:* instagram.com/Kimyy_
-│
-╰━━━━━━━━━━━━━━━━━━━━━━━━╯`;
-          await reply(TextinCriadorInfo);
-        } catch (e) {
-          console.error(e);
-          await reply("❌ Ocorreu um erro interno. Tente novamente em alguns minutos.");
-        }
-        break;
-      
       case 'diagnosticrpg':
       case 'repairdb':
       case 'fixdb': {
