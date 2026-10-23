@@ -115,6 +115,7 @@ import { handleStickerConversionCommand } from './domains/media/stickerConversio
 import { handleGroupRulesCommand } from './domains/groups/rulesHandler.js';
 import { handleModeratorCommand } from './domains/groups/moderatorsHandler.js';
 import { handleWhitelistCommand } from './domains/groups/whitelistHandler.js';
+import { handleMinimumCaptionCommand } from './domains/groups/minimumCaptionHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
@@ -5822,6 +5823,10 @@ Entre em contato com o dono do bot:
     }
 
     if (isCmd && await handleWhitelistCommand(command, { isGroup, isGroupAdmin, menc_os2, q, prefix, groupData, sender, persistGroupData, getUserName, reply })) {
+      return;
+    }
+
+    if (isCmd && await handleMinimumCaptionCommand(command, { isGroup, isGroupAdmin, args, prefix, groupData, groupFile, reply })) {
       return;
     }
 
@@ -32070,31 +32075,6 @@ Motivo: ${reason}`;
         }
         break;
       
-        case 'minmessage':
-  try {
-    if (!isGroup) return reply("Este comando só funciona em grupos.");
-    if (!isGroupAdmin) return reply("Apenas administradores podem configurar isso.");
-    if (!args[0]) return reply(`Uso: ${prefix}minmessage <mínimo de dígitos> <ban/adv> ou ${prefix}minmessage off`);
-    if (args[0].toLowerCase() === 'off') {
-      delete groupData.minMessage;
-      fs.writeFileSync(groupFile, JSON.stringify(groupData, null, 2));
-      await reply(`✅ Sistema de legenda mínima desativado.`);
-    } else {
-      const minDigits = parseInt(args[0]);
-      const action = args[1]?.toLowerCase();
-      if (isNaN(minDigits) || minDigits < 1 || !['ban', 'adv'].includes(action)) {
-        return reply(`Formato inválido. Use: ${prefix}minmessage <número positivo> <ban/adv>`);
-      }
-      groupData.minMessage = { minDigits, action };
-      fs.writeFileSync(groupFile, JSON.stringify(groupData, null, 2));
-      await reply(`✅ Configurado: Mínimo de ${minDigits} caracteres em legendas de fotos/vídeos. Ação em violação: ${action === 'ban' ? 'banir' : 'advertir'}.`);
-    }
-  } catch (e) {
-    console.error('Erro no comando minmessage:', e);
-    await reply("Ocorreu um erro ao configurar 💔");
-  }
-  break;
-  
   case 'nuke':
   try {
     if (!isOwner) return reply('Apenas o dono pode usar este comando.');
