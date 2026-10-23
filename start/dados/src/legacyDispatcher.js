@@ -25995,6 +25995,7 @@ ${prefix}togglecmdvip premium_ia off`);
           if (!q || !emoji1 || !emoji2) return reply(`Formato errado, utilize:\n${prefix}${command} emoji1/emoji2\nEx: ${prefix}${command} 🤓/🙄`);
           var datzc;
           datzc = await emojiMix(emoji1, emoji2);
+          if (!datzc) return reply('⚠️ Emoji Kitchen está temporariamente indisponível. Avise um dono para configurar a integração Tenor.');
           await sendSticker(nazu, from, {
             sticker: {
               url: datzc

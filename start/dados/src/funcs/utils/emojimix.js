@@ -79,8 +79,15 @@ class TenorClient {
 }
 
 // --- FUNÇÃO PÚBLICA ---
-// Cria uma única instância do cliente (padrão Singleton) para ser usada pela função
-const client = new TenorClient(CONFIG.API.KEY);
+// O cliente é criado sob demanda. Assim, uma integração opcional sem chave não
+// derruba o carregamento de todos os módulos do bot.
+let client = null;
+
+function getClient() {
+    if (!CONFIG.API.KEY) return null;
+    if (!client) client = new TenorClient(CONFIG.API.KEY);
+    return client;
+}
 
 /**
  * Retorna a URL de uma mistura aleatória de dois emojis.
@@ -89,13 +96,14 @@ const client = new TenorClient(CONFIG.API.KEY);
  * @returns {Promise<string>} A URL da imagem do emoji misturado.
  */
 async function emojiMix(emoji1, emoji2) {
+    const configuredClient = getClient();
+    if (!configuredClient) return null;
     try {
-        const urls = await client.fetchMix(emoji1, emoji2);
+        const urls = await configuredClient.fetchMix(emoji1, emoji2);
         // Retorna um elemento aleatório do array de URLs
         return urls[Math.floor(Math.random() * urls.length)];
     } catch (error) {
-        console.error(`[Erro Final] ${error.message}`);
-        // Re-lança o erro para que a aplicação que chamou a função possa tratá-lo
+        // Re-lança para que o dispatcher aplique a resposta apropriada.
         throw error;
     }
 }

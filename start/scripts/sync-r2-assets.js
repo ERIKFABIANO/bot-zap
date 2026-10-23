@@ -7,6 +7,10 @@ const MEDIA_PREFIX = 'legacy-media/';
 const DATA_PREFIX = 'legacy-data/';
 const POKEAPI_KEY = 'bootstrap/gameverse-legado/pokeapi.db';
 
+function isObjectMissing(error) {
+  return error?.$metadata?.httpStatusCode === 404 || error?.name === 'NotFound' || error?.name === 'NoSuchKey';
+}
+
 function makeClient() {
   const endpoint = process.env.R2_ENDPOINT_URL;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
@@ -81,8 +85,13 @@ export async function syncR2Assets({ timeoutMs = 45_000 } = {}) {
     await restorePrefix(DATA_PREFIX);
 
     const pokeapiDestination = safeDestination(repositoryRoot, 'start/dadospokeapi/database/pokeapi.db');
-    const pokeapi = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: POKEAPI_KEY }), { abortSignal: abortController.signal });
-    if (await downloadIfNeeded(client, bucket, POKEAPI_KEY, pokeapiDestination, pokeapi.ContentLength, abortController.signal)) downloaded += 1;
+    try {
+      const pokeapi = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: POKEAPI_KEY }), { abortSignal: abortController.signal });
+      if (await downloadIfNeeded(client, bucket, POKEAPI_KEY, pokeapiDestination, pokeapi.ContentLength, abortController.signal)) downloaded += 1;
+    } catch (error) {
+      if (!isObjectMissing(error)) throw error;
+      console.warn('⚠️ Catálogo PokéAPI ainda não está no R2; mantendo a cópia local disponível.');
+    }
 
     console.log(`✅ Assets R2 verificados; ${downloaded} arquivo(s) restaurado(s).`);
     return { complete: true, downloaded };

@@ -29,6 +29,8 @@ const assetRoots = [
   path.join(startRoot, 'biomapokemon'),
   path.join(startRoot, 'dadospokeapi', 'images')
 ];
+const pokeapiDatabase = path.join(startRoot, 'dadospokeapi', 'database', 'pokeapi.db');
+const POKEAPI_R2_KEY = 'bootstrap/gameverse-legado/pokeapi.db';
 
 const contentTypes = new Map([
   ['.gif', 'image/gif'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'],
@@ -98,35 +100,49 @@ async function runPool(items, worker, concurrency = 4) {
 }
 
 async function main() {
-  const files = assetRoots.flatMap(root => collectFiles(root));
-  const totalBytes = files.reduce((total, filePath) => total + fs.statSync(filePath).size, 0);
-  console.log(`☁️ R2: ${files.length} asset(s) encontrados (${(totalBytes / 1024 / 1024).toFixed(1)} MiB).`);
+  const assets = assetRoots.flatMap(root => collectFiles(root)).map(filePath => ({
+    filePath,
+    key: getR2Key(filePath),
+    contentType: contentTypes.get(path.extname(filePath).toLowerCase()) || 'application/octet-stream',
+    cacheControl: 'public, max-age=31536000, immutable'
+  }));
+  // This is the static Pokémon catalogue, never player state or a WhatsApp
+  // session. The boot loader restores it before the local PokéAPI is opened.
+  if (fs.existsSync(pokeapiDatabase)) {
+    assets.push({
+      filePath: pokeapiDatabase,
+      key: POKEAPI_R2_KEY,
+      contentType: 'application/vnd.sqlite3',
+      cacheControl: 'private, max-age=86400'
+    });
+  }
+  const totalBytes = assets.reduce((total, asset) => total + fs.statSync(asset.filePath).size, 0);
+  console.log(`☁️ R2: ${assets.length} asset(s) encontrados (${(totalBytes / 1024 / 1024).toFixed(1)} MiB).`);
 
   if (dryRun) {
-    for (const filePath of files) console.log(`[dry-run] ${getR2Key(filePath)}`);
+    for (const asset of assets) console.log(`[dry-run] ${asset.key}`);
     return;
   }
 
   const { client, bucket } = getClient();
   let uploaded = 0;
   let skipped = 0;
-  await runPool(files, async filePath => {
-    const stat = fs.statSync(filePath);
-    const key = getR2Key(filePath);
-    if (await alreadyUploaded(client, bucket, key, stat.size)) {
+  await runPool(assets, async asset => {
+    const stat = fs.statSync(asset.filePath);
+    if (await alreadyUploaded(client, bucket, asset.key, stat.size)) {
       skipped += 1;
       return;
     }
 
     await client.send(new PutObjectCommand({
       Bucket: bucket,
-      Key: key,
-      Body: fs.createReadStream(filePath),
-      ContentType: contentTypes.get(path.extname(filePath).toLowerCase()) || 'application/octet-stream',
-      CacheControl: 'public, max-age=31536000, immutable'
+      Key: asset.key,
+      Body: fs.createReadStream(asset.filePath),
+      ContentType: asset.contentType,
+      CacheControl: asset.cacheControl
     }));
     uploaded += 1;
-    console.log(`↑ ${key}`);
+    console.log(`↑ ${asset.key}`);
   });
 
   console.log(`✅ R2 concluído: ${uploaded} enviado(s), ${skipped} já sincronizado(s).`);
