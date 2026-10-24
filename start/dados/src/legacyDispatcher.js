@@ -6769,16 +6769,6 @@ Entre em contato com o dono do bot:
       case 'ajuda_mlbbrecrutar':
       case 'ajuda_mlbbrank':
       case 'ajuda_mlbbwinrate':
-      case 'ajuda_mlbbbuild':
-      case 'ajuda_mlbbemblema':
-      case 'ajuda_mlbbcounter':
-      case 'ajuda_mlbbdicas':
-      case 'ajuda_mlbbcombo':
-      case 'ajuda_draftfacil':
-      case 'ajuda_drafttime':
-      case 'ajuda_mlbbrecrutar':
-      case 'ajuda_mlbbrank':
-      case 'ajuda_mlbbwinrate':
         await handleMlbbHelpCommand(command, reply);
         break;
 
@@ -6862,11 +6852,6 @@ Entre em contato com o dono do bot:
         break;
 
       case 'seguir':
-      case 'pararseguir':
-      case 'toptinder':
-      case 'meusmatches':
-      case 'resetartinder':
-      case 'removerperfil':
       case 'pararseguir':
       case 'toptinder':
       case 'meusmatches':
