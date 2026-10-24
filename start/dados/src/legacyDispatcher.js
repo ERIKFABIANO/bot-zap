@@ -117,6 +117,40 @@ import { handleModeratorCommand } from './domains/groups/moderatorsHandler.js';
 import { handleWhitelistCommand } from './domains/groups/whitelistHandler.js';
 import { handleMinimumCaptionCommand } from './domains/groups/minimumCaptionHandler.js';
 import { handleReminderCommand } from './domains/reminders/commandHandler.js';
+import { handleGroupToggleAntiCommand } from './domains/groups/groupToggleAntisHandler.js';
+import { handleGroupSelfContainedAntiCommand } from './domains/groups/groupSelfContainedAntisHandler.js';
+import { handleWarnBlacklistCommand } from './domains/groups/warnBlacklistHandler.js';
+import { handleWelcomeCommand } from './domains/groups/welcomeHandler.js';
+import { handleMainMenuCommand } from './domains/menus/mainMenuHandler.js';
+import { handleMenuVisualConfigCommand } from './domains/menus/menuVisualConfigHandler.js';
+import { handleEntretenimentoMenuCommand } from './domains/menus/entretenimentoMenuHandler.js';
+import { handleQuizCommandsCommand } from './domains/quiz/quizCommandsHandler.js';
+import { handleDueloQuizCommand } from './domains/quiz/dueloQuizHandler.js';
+import { handleRpgBankCommand } from './domains/rpg/bankHandler.js';
+import { handleRpgProfileCommand } from './domains/rpg/profileHandler.js';
+import { handleRpgMarketPropertyCommand } from './domains/rpg/marketPropertyHandler.js';
+import { handleRpgFarmingCommand } from './domains/rpg/farmingHandler.js';
+import { handleBotConfigCommand } from './domains/admin/botConfigHandler.js';
+import { handleBotMaintenanceCommand } from './domains/admin/botMaintenanceHandler.js';
+import { handleBotStatusCommand } from './domains/admin/botStatusHandler.js';
+import { handleCommandSystemCommand } from './domains/admin/commandSystemHandler.js';
+import { handleAiModelsCommand } from './domains/ai/aiModelsHandler.js';
+import { handleDebateCommand } from './domains/ai/debateHandler.js';
+import { handleHoroscopeCommand } from './domains/ai/horoscopeHandler.js';
+import { handleTranslatorCommand } from './domains/ai/translatorHandler.js';
+import { handleWikipediaCommand } from './domains/ai/wikipediaHandler.js';
+import { handleYoutubeCommand } from './domains/downloads/youtubeHandler.js';
+import { handleTiktokCommand } from './domains/downloads/tiktokHandler.js';
+import { handleInstagramCommand } from './domains/downloads/instagramHandler.js';
+import { handleAudioEditCommand } from './domains/media/audioEditHandler.js';
+import { handleStickerVariationsCommand } from './domains/media/stickerVariationsHandler.js';
+import { handleVideoCutCommand } from './domains/media/videoCutHandler.js';
+import { handleVideoEffectsCommand } from './domains/media/videoEffectsHandler.js';
+import { handlePokemonGroupLinkCommand } from './domains/pokemon/pokemonGroupLinkHandler.js';
+import { handleCalculatorCommand } from './domains/utility/calculatorHandler.js';
+import { handleNotesCommand } from './domains/utility/notesHandler.js';
+import { handleQrCodeCommand } from './domains/utility/qrCodeHandler.js';
+import { handleToolsCommand } from './domains/utility/toolsHandler.js';
 import { PerformanceOptimizer, getPerformanceOptimizer } from './utils/performanceOptimizer.js';
 import { recalcEquipmentBonuses } from './utils/equipment.js';
 import {
@@ -5829,6 +5863,135 @@ Entre em contato com o dono do bot:
     if (isCmd && await handleMinimumCaptionCommand(command, { isGroup, isGroupAdmin, args, prefix, groupData, groupFile, reply })) {
       return;
     }
+
+    if (isCmd && await handleGroupToggleAntiCommand(command, {
+      isGroup, isGroupAdmin, isBotAdmin, groupData, groupFile, reply, writeJsonFile, optimizer, from
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleGroupSelfContainedAntiCommand(command, {
+      isGroup, isGroupAdmin, isBotAdmin, from, reply, buildGroupFilePath
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleWarnBlacklistCommand(command, {
+      isGroup, isGroupAdmin, from, reply, buildGroupFilePath, menc_os2, q, args,
+      groupMetadata, nazu, config, prefix, botNumber, sender
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleWelcomeCommand(command, {
+      isGroup, isGroupAdmin, isOwner, from, reply, buildGroupFilePath, writeJsonFile,
+      groupData, q, prefix, prefixo, isQuotedImage, isImage, info, getFileBuffer,
+      pathz, __dirname, loadMassMentionConfig, saveMassMentionConfig,
+      loadMassMentionLimit, MASS_MENTION_MAX_USES, MASS_MENTION_THRESHOLD,
+      OWNER_ONLY_MESSAGE, AllgroupMembers, command
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleMainMenuCommand(command, {
+      fs, isGroup, from, isGroupCustomizationEnabled, getGroupCustomization,
+      getCachedMenuMediaBuffer, getMenuDesignWithDefaults, menuPrincipal,
+      getMenuLerMaisText, prepareCachedMenuMedia, nazu, info,
+      sendInteractiveWithRetry, menuPreparedMediaCache, isMenuAudioEnabled,
+      getMenuAudioPath, prefix, nomebot, pushname, menu, reply, __dirname
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleMenuVisualConfigCommand(command, {
+      fs, __dirname, isOwner, info, prefix, getFileBuffer, reply, isGroup,
+      isGroupAdmin, isGroupCustomizationEnabled, isQuotedImage, isImage,
+      quotedMessageContent, getMediaInfo, setGroupCustomPhoto, from,
+      getGroupCustomization, removeGroupCustomPhoto, q, loadMenuDesign,
+      saveMenuDesign, nomebot, pushname
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleEntretenimentoMenuCommand(command, {
+      menuEntretenimento, prefix, nomebot, pushname, sendInteractiveWithRetry,
+      nazu, from, info, reply
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleQuizCommandsCommand(command, {
+      args, from, nazu, info, sender, pushname, isGroup, isGroupAdmin, isOwner,
+      isSubdono, reply, prefixo, OWNER_ONLY_MESSAGE, sendMenuWithMedia, menuQuiz,
+      spawnQuizQuestion, TOPICS_MAP, setGroupQuizStatus, getQuizGroupsData,
+      getQuizScoresData, saveQuizScoresData
+    })) {
+      return;
+    }
+
+    if (isCmd && await handleDueloQuizCommand(command, {
+      isGroup, reply, pathz, __dirname, menc_os2, args, sender, from, prefix, normalizar
+    })) {
+      return;
+    }
+
+    const rpgContext = {
+      isGroup, groupData, prefix, reply, sender, q, loadEconomy, saveEconomy,
+      getEcoUser, ensureEconomyDefaults, ensureUserChallenge, applyShopBonuses, fmt
+    };
+    if (isCmd && await handleRpgBankCommand(command, {
+      ...rpgContext, menc_jid2, parseAmount, getUserName
+    })) {
+      return;
+    }
+    if (isCmd && await handleRpgProfileCommand(command, {
+      ...rpgContext, pushname, AllgroupMembers, relationshipManager
+    })) {
+      return;
+    }
+    if (isCmd && await handleRpgMarketPropertyCommand(command, rpgContext)) {
+      return;
+    }
+    if (isCmd && await handleRpgFarmingCommand(command, { ...rpgContext, timeLeft })) {
+      return;
+    }
+
+    if (isCmd && await handleBotConfigCommand(command, { isOwner, reply, q, prefix, fs, CONFIG_FILE, writeJsonFile })) return;
+    if (isCmd && await handleBotMaintenanceCommand(command, { isOwner, reply })) return;
+    if (isCmd && await handleBotStatusCommand(command, {
+      reply, nazu, from, info, q, prefix, pushname, formatUptime, os, fs, __dirname,
+      botState, isRentalModeActive, nomebot, nomedono, botVersion, premiumListaZinha,
+      isUserId, globalBlocks, commandStats, menuTopCmd, getUserName
+    })) return;
+    if (isCmd && await handleCommandSystemCommand(command, {
+      isOwner, isOwnerOrSub, reply, q, from, groupPrefix, groupName, optimizer,
+      loadNoPrefixCommands, saveNoPrefixCommands, normalizar, loadCustomCommands,
+      OWNER_ONLY_MESSAGE, fs, JID_LID_CACHE_FILE
+    })) return;
+
+    if (isCmd && await handleAiModelsCommand(command, { q, prefix, reply, ia, formatAIResponse })) return;
+    if (isCmd && await handleDebateCommand(command, { iaExpanded, ia, q, prefix, reply })) return;
+    if (isCmd && await handleHoroscopeCommand(command, { iaExpanded, ia, args, prefix, reply })) return;
+    if (isCmd && await handleTranslatorCommand(command, { q, prefix, reply, ia, formatAIResponse })) return;
+    if (isCmd && await handleWikipediaCommand(command, { q, prefix, reply, axios, nazu, from, info })) return;
+
+    if (isCmd && await handleYoutubeCommand(command, { q, prefix, reply, youtube, nazu, from, info, nomebot })) return;
+    if (isCmd && await handleTiktokCommand(command, { q, prefix, reply, tiktok, nazu, from, info })) return;
+    if (isCmd && await handleInstagramCommand(command, { q, prefix, reply, igdl, nazu, from, info })) return;
+
+    if (isCmd && await handleAudioEditCommand(command, { audioEdit, reply, info, type, args, prefix, downloadContentFromMessage, nazu, from })) return;
+    if (isCmd && await handleStickerVariationsCommand(command, {
+      info, reply, prefix, command, getFileBuffer, sendSticker, nazu, from, pushname,
+      nomebot, nomedono, isQuotedSticker, q, pathz, USERS_DIR, fs, sender, isGroup, axios
+    })) return;
+    if (isCmd && await handleVideoCutCommand(command, { info, reply, args, prefix, __dirname, getFileBuffer, fs, exec, nazu, from, type })) return;
+    if (isCmd && await handleVideoEffectsCommand(command, { isMedia, info, isQuotedVideo, reply, __dirname, getFileBuffer, fs, exec, nazu, from })) return;
+
+    if (isCmd && await handlePokemonGroupLinkCommand(command, { isOwner, reply, q, prefix, setSystemSetting, getSystemSetting })) return;
+    if (isCmd && await handleCalculatorCommand(command, { calculator, reply, prefix, q, args })) return;
+    if (isCmd && await handleNotesCommand(command, { notes, reply, prefix, args, sender })) return;
+    if (isCmd && await handleQrCodeCommand(command, { q, reply, prefix, nazu, from, info, qrcode, type, downloadContentFromMessage })) return;
+    if (isCmd && await handleToolsCommand(command, { q, reply, prefix, axios, styleText, nazu, from, info })) return;
 
     if (isCmd && await handleReminderCommand(command, {
       q, prefix, sender, from, pushname, reply, parseReminderInput,
