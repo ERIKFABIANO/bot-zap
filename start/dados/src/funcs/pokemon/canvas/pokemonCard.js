@@ -15,6 +15,7 @@ import { getSystemSetting, getBiomeImagePath } from '../core/database.js';
 import { getEquippedCosmetics } from '../core/cosmetics.js';
 import { BIOMES } from '../core/spawn.js';
 import { getProfileLikesCount } from '../core/trainer.js';
+import { resolveArenaTheme } from './arenaThemes.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CACHE_DIR = join(__dirname, '../../../../../tmp/pokemon_cards');
@@ -753,16 +754,25 @@ async function generateBattleScreen(myPokemon, opponentPokemon, weather = 'none'
   const defenderSwitches = options.defenderSwitches ?? 0;
   const maxSwitches = options.maxSwitches ?? 2;
 
-  // A arena continua sendo o cenário principal. O HUD apenas melhora a leitura;
-  // ele não substitui a sensação de combate do fundo clássico.
-  const palette = isChampionship
-    ? { edge: '#c084fc', accent: '#a855f7', glow: 'rgba(168, 85, 247, 0.30)', top: '#241138', bottom: '#0d1020' }
-    : { edge: '#4ade80', accent: '#f8d65d', glow: 'rgba(74, 222, 128, 0.20)', top: '#1e2536', bottom: '#101827' };
-  const bgFilename = isChampionship ? 'arenacampeonato.png' : 'arena.png';
+  // `arenaTheme`/`battleMode` (Ginásio/Elite Four/Campeão/Ranqueada futura) tomam
+  // prioridade sobre o antigo booleano `isChampionship`, que é mantido só para
+  // não quebrar as telas de PvP/Campeonato já existentes quando nenhum tema é
+  // informado. A arena continua sendo o cenário principal; o HUD só melhora a
+  // leitura, nunca substitui o fundo.
+  const arenaTheme = options.arenaTheme ? resolveArenaTheme(options.arenaTheme) : null;
+  const palette = arenaTheme
+    ? arenaTheme.palette
+    : (isChampionship
+      ? { edge: '#c084fc', accent: '#a855f7', glow: 'rgba(168, 85, 247, 0.30)', top: '#241138', bottom: '#0d1020' }
+      : { edge: '#4ade80', accent: '#f8d65d', glow: 'rgba(74, 222, 128, 0.20)', top: '#1e2536', bottom: '#101827' });
+  const bgFilename = arenaTheme ? arenaTheme.backgroundFile : (isChampionship ? 'arenacampeonato.png' : 'arena.png');
   const midiasBiomeDir = join(process.cwd(), 'dados', 'midias', 'pokemon', 'biomapokemon');
   const arenaCandidates = [
     join(midiasBiomeDir, bgFilename),
-    join(__dirname, '../../../../../biomapokemon', bgFilename)
+    join(__dirname, '../../../../../biomapokemon', bgFilename),
+    // Fallback final: se o asset específico do tema ainda não existir (ex.: antes
+    // de publicar no R2), tenta a arena clássica antes de cair no gradiente puro.
+    join(midiasBiomeDir, 'arena.png')
   ];
   let arenaImg = null;
   for (const arenaPath of arenaCandidates) {
@@ -887,6 +897,23 @@ async function generateBattleScreen(myPokemon, opponentPokemon, weather = 'none'
     ctx.fillStyle = '#E0AAFF';
     ctx.textAlign = 'center';
     ctx.fillText(`🔄 Trocas: ${defenderSwitches}/${maxSwitches}`, 500, 22);
+  }
+
+  // Contador de sobreviventes (Ginásio/Elite Four/Campeão/Ranqueada com equipe
+  // completa). Só aparece quando `teamCounts` é informado; não afeta PvP 1x1.
+  if (options.teamCounts) {
+    const { playerAlive, playerTotal, npcAlive, npcTotal } = options.teamCounts;
+    ctx.save();
+    ctx.font = 'bold 11px Arial';
+    drawRoundRectHelper(ctx, 30, 355, 110, 18, 5, 'rgba(10, 14, 24, 0.82)', palette.accent, 1);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🧬 Vivos: ${playerAlive}/${playerTotal}`, 85, 368);
+
+    drawRoundRectHelper(ctx, 460, 245, 110, 18, 5, 'rgba(10, 14, 24, 0.82)', palette.accent, 1);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(`🧬 Vivos: ${npcAlive}/${npcTotal}`, 515, 258);
+    ctx.restore();
   }
 
   // Indicador de Turno

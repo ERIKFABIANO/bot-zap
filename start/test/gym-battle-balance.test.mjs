@@ -1,0 +1,405 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+const sandbox = mkdtempSync(join(tmpdir(), 'gameverse-gymbalance-test-'));
+process.env.POKEMON_DB_PATH = join(sandbox, 'pokemon.db');
+
+const { getDB } = await import('../dados/src/funcs/pokemon/core/database.js');
+const {
+  ELITE_FOUR, startGymChallenge, resolveGymBattleOutcome, startEliteFourChallenge, resolveEliteBattleOutcome,
+  recoverPendingNpcTeamVictories, startChampionChallenge, getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT
+} = await import('../dados/src/funcs/pokemon/battle/gym.js');
+const { performPlayerMove, performSwitch, buildNpcTeamFromSpecs, startNpcTeamBattle, applyFinalSnapshotToDatabase, selectBattleTeam } = await import('../dados/src/funcs/pokemon/battle/npcBattle.js');
+const { getGymArenaThemeId, getEliteArenaThemeId, resolveArenaTheme } = await import('../dados/src/funcs/pokemon/canvas/arenaThemes.js');
+
+const db = getDB();
+let seq = 1;
+function freshOwnerId() { return `gymtester-${seq++}@test`; }
+function insertTrainer(ownerId, extra = {}) {
+  db.prepare('INSERT INTO trainers (id, name, pokecoins, badges, gym_progress) VALUES (?, ?, ?, ?, ?)')
+    .run(ownerId, ownerId, 1000, JSON.stringify(extra.badges || []), extra.gym_progress || 0);
+}
+function insertStrongTeam(ownerId, count = 6) {
+  const moves = [
+    { name: 'thunderbolt', pp: 15, maxPp: 15 },
+    { name: 'earthquake', pp: 10, maxPp: 10 },
+    { name: 'ice-beam', pp: 10, maxPp: 10 },
+    { name: 'flamethrower', pp: 15, maxPp: 15 }
+  ];
+  for (let i = 0; i < count; i++) {
+    db.prepare(`
+      INSERT INTO pokemon (
+        owner_id, species_id, species_name, nature, ability, level,
+        stat_hp, stat_atk, stat_def, stat_spa, stat_spd, stat_spe, current_hp,
+        moves, in_party, party_slot, in_box
+      ) VALUES (?, ?, ?, 'hardy', 'static', 100, 500, 400, 300, 400, 300, 300, 500, ?, 1, ?, 0)
+    `).run(ownerId, 1 + i, `species-${i}`, JSON.stringify(moves), i);
+  }
+}
+
+test('arenaThemes: ginásios e Elite Four/Lance resolvem para temas distintos e válidos', () => {
+  const themeIds = new Set();
+  for (let difficulty = 1; difficulty <= 8; difficulty++) {
+    const themeId = getGymArenaThemeId(difficulty);
+    themeIds.add(themeId);
+    const theme = resolveArenaTheme(themeId);
+    assert.ok(theme, `tema deveria existir para dificuldade ${difficulty}`);
+    assert.ok(theme.battleModes.includes('gym'));
+  }
+  assert.equal(themeIds.size, 8, 'os 8 ginásios devem ter 8 temas visuais distintos');
+
+  assert.equal(getEliteArenaThemeId(3), 'lance_dragon');
+  assert.equal(getEliteArenaThemeId(0), 'elite_four');
+  assert.notEqual(resolveArenaTheme('lance_dragon').id, resolveArenaTheme('elite_four').id);
+
+  // Tema inexistente cai no default (fallback seguro, nunca undefined).
+  assert.equal(resolveArenaTheme('nao-existe').id, 'default');
+});
+
+test('derrota em um Ginásio NÃO zera badges nem gym_progress (apenas cooldown curto no líder)', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { badges: ['Boulder Badge', 'Cascade Badge'], gym_progress: 2 });
+
+  // Time do jogador fraquíssimo (mas no nível mínimo exigido) contra o
+  // Ginásio 3 (Vermilion/Lt. Surge) real — tem que perder de verdade.
+  db.prepare(`
+    INSERT INTO pokemon (owner_id, species_id, species_name, nature, ability, level, stat_hp, stat_atk, stat_def, stat_spa, stat_spd, stat_spe, current_hp, moves, in_party, party_slot, in_box)
+    VALUES (?, 10, 'weak-mon', 'hardy', 'static', 30, 10, 5, 5, 5, 5, 5, 10, ?, 1, 0, 0)
+  `).run(ownerId, JSON.stringify([{ name: 'tackle', pp: 30, maxPp: 30 }]));
+
+  const gym = db.prepare('SELECT * FROM gyms WHERE difficulty = 3').get();
+  const start = await startGymChallenge(ownerId, 'group-gym', gym.id);
+  assert.equal(start.success, true);
+
+  // Ataca até a sessão terminar (deve terminar em derrota: o time é propositalmente fraco).
+  let session = start.session;
+  let result;
+  for (let i = 0; i < 50; i++) {
+    result = await performPlayerMove(ownerId, 'group-gym', 1);
+    if (!result.success) break;
+    session = result.session;
+    if (result.battleEnded) break;
+  }
+
+  assert.equal(session.status, 'defeat');
+
+  const outcome = resolveGymBattleOutcome(session);
+  assert.equal(outcome.won, false);
+
+  const trainerAfter = db.prepare('SELECT badges, gym_progress FROM trainers WHERE id = ?').get(ownerId);
+  const badgesAfter = JSON.parse(trainerAfter.badges);
+  assert.deepEqual(badgesAfter, ['Boulder Badge', 'Cascade Badge'], 'badges conquistadas não podem ser removidas por uma derrota');
+  assert.equal(trainerAfter.gym_progress, 2, 'progresso nos outros ginásios não pode ser resetado');
+
+  // Tentar desafiar o MESMO ginásio de novo deve ser bloqueado pelo cooldown curto.
+  const retry = await startGymChallenge(ownerId, 'group-gym', gym.id);
+  assert.equal(retry.success, false);
+  assert.match(retry.message, /RECARGA/i);
+});
+
+test('vitória concede a recompensa exatamente uma vez mesmo com ataque duplicado (reconexão)', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { badges: [], gym_progress: 0 });
+  insertStrongTeam(ownerId, 1);
+
+  const gym = db.prepare('SELECT * FROM gyms WHERE difficulty = 1').get();
+  const start = await startGymChallenge(ownerId, 'group-gym2', gym.id);
+  assert.equal(start.success, true);
+
+  // Slot 2 = 'earthquake' (Terra): super eficaz contra o time Pedra/Terra do
+  // Brock (geodude/onix), evitando a imunidade elétrica de um golpe Terra.
+  let session = start.session;
+  let result;
+  for (let i = 0; i < 20 && session.status === 'active'; i++) {
+    result = await performPlayerMove(ownerId, 'group-gym2', 2);
+    if (!result.success) break;
+    session = result.session;
+  }
+  assert.equal(session.status, 'victory');
+
+  const coinsBefore = db.prepare('SELECT pokecoins FROM trainers WHERE id = ?').get(ownerId).pokecoins;
+  const firstResolve = resolveGymBattleOutcome(session);
+  assert.equal(firstResolve.won, true);
+  const coinsAfterFirst = db.prepare('SELECT pokecoins FROM trainers WHERE id = ?').get(ownerId).pokecoins;
+  assert.ok(coinsAfterFirst > coinsBefore, 'a primeira resolução deve conceder PokéCoins');
+
+  // Simula clique duplicado / reconexão processando a MESMA sessão já finalizada outra vez.
+  const secondResolve = resolveGymBattleOutcome(session);
+  assert.equal(secondResolve.alreadyClaimed, true);
+  const coinsAfterSecond = db.prepare('SELECT pokecoins FROM trainers WHERE id = ?').get(ownerId).pokecoins;
+  assert.equal(coinsAfterSecond, coinsAfterFirst, 'a segunda resolução não pode conceder PokéCoins de novo');
+});
+
+test('Lance (Elite Four) é vencível por uma equipe de 6 Pokémon bem preparada (cenário determinístico)', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { badges: new Array(8).fill('x'), gym_progress: 8 });
+  // elite_progress = 3 -> próximo desafio é exatamente o Lance (índice 3 do array ELITE_FOUR).
+  db.prepare('UPDATE trainers SET elite_progress = 3 WHERE id = ?').run(ownerId);
+  insertStrongTeam(ownerId, 6);
+
+  assert.equal(ELITE_FOUR[3].name, 'Lance');
+
+  // Fixa Math.random() para eliminar toda variância de dano/precisão/crítico/IVs
+  // nesta corrida específica, tornando o resultado 100% reprodutível.
+  const originalRandom = Math.random;
+  Math.random = () => 0.42;
+  let session;
+  try {
+    const start = await startEliteFourChallenge(ownerId, 'group-elite');
+    assert.equal(start.success, true);
+    session = start.session;
+    assert.equal(session.playerSnapshot.length, 6, 'a Liga (Lance incluído) libera a equipe completa de 6');
+
+    for (let i = 0; i < 400 && session.status === 'active'; i++) {
+      const result = await performPlayerMove(ownerId, 'group-elite', 1);
+      if (!result.success) {
+        // Pokémon ativo sem PP neste golpe específico: tenta o próximo slot.
+        const retry = await performPlayerMove(ownerId, 'group-elite', 2);
+        if (!retry.success) break;
+        session = retry.session;
+        continue;
+      }
+      session = result.session;
+    }
+  } finally {
+    Math.random = originalRandom;
+  }
+
+  assert.equal(session.status, 'victory', 'uma equipe de 6 Pokémon Nv.100 bem equipada deve conseguir vencer o Lance');
+
+  const outcome = resolveEliteBattleOutcome(session);
+  assert.equal(outcome.won, true);
+  assert.match(outcome.message, /Lance/);
+});
+
+async function winGymWithoutResolving(ownerId, groupId) {
+  const gym = db.prepare('SELECT * FROM gyms WHERE difficulty = 1').get();
+  const start = await startGymChallenge(ownerId, groupId, gym.id);
+  assert.equal(start.success, true);
+  let session = start.session;
+  for (let i = 0; i < 20 && session.status === 'active'; i++) {
+    const result = await performPlayerMove(ownerId, groupId, 2);
+    if (!result.success) break;
+    session = result.session;
+  }
+  assert.equal(session.status, 'victory');
+  return { gym, session };
+}
+
+function setGymQuest(ownerId, target) {
+  const quests = {
+    lastReset: new Date().toDateString(),
+    daily: [{ id: 'visit_gym', name: 'Desafiar ginásio', type: 'gym_challenge', target, progress: 0, completed: false, reward: { coins: 0, exp: 0 } }]
+  };
+  db.prepare('UPDATE trainers SET quests = ? WHERE id = ?').run(JSON.stringify(quests), ownerId);
+}
+
+function readGymQuestProgress(ownerId) {
+  const quests = JSON.parse(db.prepare('SELECT quests FROM trainers WHERE id = ?').get(ownerId).quests || '{}');
+  return quests.daily.find(q => q.type === 'gym_challenge').progress;
+}
+
+test('vitória pendente após queda (status victory, recompensa não paga) é recuperada uma única vez', async () => {
+  const ownerId = freshOwnerId();
+  const groupId = 'group-gym-recover';
+  insertTrainer(ownerId, { badges: [], gym_progress: 0 });
+  insertStrongTeam(ownerId, 1);
+  setGymQuest(ownerId, 3);
+
+  // Simula a queda: a sessão chegou a `victory`, mas resolveGymBattleOutcome
+  // (claimVictoryReward) nunca rodou.
+  const { gym, session } = await winGymWithoutResolving(ownerId, groupId);
+  const coinsBefore = db.prepare('SELECT pokecoins FROM trainers WHERE id = ?').get(ownerId).pokecoins;
+  assert.equal(db.prepare('SELECT reward_granted FROM npc_battles WHERE id = ?').get(session.id).reward_granted, 0);
+
+  const recovered = recoverPendingNpcTeamVictories(ownerId, groupId);
+  assert.equal(recovered.length, 1);
+  assert.equal(recovered[0].won, true);
+
+  const trainerRow = db.prepare('SELECT pokecoins, badges, gym_progress, achievements FROM trainers WHERE id = ?').get(ownerId);
+  assert.ok(JSON.parse(trainerRow.badges).includes(gym.badge_name), 'badge deve ser concedido na recuperação');
+  assert.equal(trainerRow.gym_progress, gym.difficulty);
+  assert.ok(trainerRow.pokecoins > coinsBefore);
+  assert.ok(JSON.parse(trainerRow.achievements || '{}').gym_badge_1, 'conquista de badge deve ser concedida');
+  assert.equal(readGymQuestProgress(ownerId), 1);
+  assert.equal(db.prepare('SELECT reward_granted FROM npc_battles WHERE id = ?').get(session.id).reward_granted, 1);
+
+  // Segunda recuperação (novo comando / outra queda) não paga nada de novo.
+  assert.equal(recoverPendingNpcTeamVictories(ownerId, groupId).length, 0);
+  assert.equal(db.prepare('SELECT pokecoins FROM trainers WHERE id = ?').get(ownerId).pokecoins, trainerRow.pokecoins);
+  assert.equal(readGymQuestProgress(ownerId), 1);
+});
+
+test('retry da resolução de vitória não duplica progresso de missão nem conquista', async () => {
+  const ownerId = freshOwnerId();
+  const groupId = 'group-gym-quest';
+  insertTrainer(ownerId, { badges: [], gym_progress: 0 });
+  insertStrongTeam(ownerId, 1);
+  setGymQuest(ownerId, 3);
+
+  const { session } = await winGymWithoutResolving(ownerId, groupId);
+  assert.equal(resolveGymBattleOutcome(session).won, true);
+  const coinsAfterFirst = db.prepare('SELECT pokecoins FROM trainers WHERE id = ?').get(ownerId).pokecoins;
+  assert.equal(readGymQuestProgress(ownerId), 1);
+
+  const retry = resolveGymBattleOutcome(session);
+  assert.equal(retry.alreadyClaimed, true);
+  assert.equal(readGymQuestProgress(ownerId), 1, 'retry não pode incrementar a missão de novo');
+  assert.equal(db.prepare('SELECT pokecoins FROM trainers WHERE id = ?').get(ownerId).pokecoins, coinsAfterFirst);
+});
+
+test('applyFinalSnapshotToDatabase é atômico: falha em um UPDATE reverte tudo e permite retry único', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId);
+  insertStrongTeam(ownerId, 2);
+
+  const npcMon = {
+    species_id: 1, species_name: 'test-npc', level: 50,
+    stat_hp: 500, stat_atk: 1, stat_def: 60, stat_spa: 1, stat_spd: 60, stat_spe: 60,
+    types: ['normal'],
+    moves: [{ name: 'tackle', pp: 30, maxPp: 30, power: 40, accuracy: 100, type: 'normal', damageClass: 'physical' }]
+  };
+  const start = await startNpcTeamBattle(ownerId, 'group-snap-atomic', { mode: 'gym', npcTeam: [npcMon], npcLabel: 'Teste' });
+  assert.equal(start.success, true);
+  const session = start.session;
+  assert.equal(session.playerSnapshot.length, 2);
+
+  // Estado final simulado: todos os Pokémon do snapshot terminam com 7 de HP.
+  for (const mon of session.playerSnapshot) mon.current_hp = 7;
+  const ids = session.playerSnapshot.map(m => m.id);
+  const hpOf = id => db.prepare('SELECT current_hp FROM pokemon WHERE id = ?').get(id).current_hp;
+  const applied = () => db.prepare('SELECT snapshot_applied FROM npc_battles WHERE id = ?').get(session.id).snapshot_applied;
+
+  // Falha forçada no UPDATE do ÚLTIMO Pokémon do snapshot (o primeiro já teria sido gravado sem transação).
+  db.exec(`CREATE TRIGGER fail_snapshot_update BEFORE UPDATE ON pokemon WHEN NEW.id = ${ids[ids.length - 1]} BEGIN SELECT RAISE(ABORT, 'falha forçada'); END`);
+  assert.throws(() => applyFinalSnapshotToDatabase(session), /falha forçada/);
+  for (const id of ids) assert.equal(hpOf(id), 500, 'rollback total: nenhum Pokémon pode ter sido alterado');
+  assert.equal(applied(), 0, 'snapshot_applied deve continuar 0 para permitir retry');
+
+  db.exec('DROP TRIGGER fail_snapshot_update');
+  assert.equal(applyFinalSnapshotToDatabase(session), true);
+  for (const id of ids) assert.equal(hpOf(id), 7);
+  assert.equal(applied(), 1);
+
+  // Nova chamada: já aplicado, não regrava nada.
+  db.prepare('UPDATE pokemon SET current_hp = 123 WHERE id = ?').run(ids[0]);
+  assert.equal(applyFinalSnapshotToDatabase(session), false);
+  assert.equal(hpOf(ids[0]), 123);
+});
+
+test('recoverPendingNpcTeamVictories: falha ao aplicar snapshot NÃO paga a recompensa e mantém tudo pendente', async () => {
+  const ownerId = freshOwnerId();
+  const groupId = 'group-gym-recover-fail';
+  insertTrainer(ownerId, { badges: [], gym_progress: 0 });
+  insertStrongTeam(ownerId, 1);
+
+  const gym = db.prepare('SELECT * FROM gyms WHERE difficulty = 1').get();
+  const start = await startGymChallenge(ownerId, groupId, gym.id);
+  // Estado deixado por uma queda: vitória gravada, nada liquidado.
+  db.prepare("UPDATE npc_battles SET status = 'victory' WHERE id = ?").run(start.session.id);
+  const pokemonId = db.prepare('SELECT id FROM pokemon WHERE owner_id = ?').get(ownerId).id;
+
+  db.exec(`CREATE TRIGGER fail_recover_update BEFORE UPDATE ON pokemon WHEN NEW.id = ${pokemonId} BEGIN SELECT RAISE(ABORT, 'falha forçada'); END`);
+  assert.throws(() => recoverPendingNpcTeamVictories(ownerId, groupId), /falha forçada/);
+  const row = db.prepare('SELECT reward_granted, snapshot_applied FROM npc_battles WHERE id = ?').get(start.session.id);
+  assert.equal(row.reward_granted, 0, 'recompensa não pode ser marcada como paga');
+  assert.equal(row.snapshot_applied, 0);
+  assert.deepEqual(JSON.parse(db.prepare('SELECT badges FROM trainers WHERE id = ?').get(ownerId).badges), []);
+
+  db.exec('DROP TRIGGER fail_recover_update');
+  const recovered = recoverPendingNpcTeamVictories(ownerId, groupId);
+  assert.equal(recovered.length, 1);
+  assert.equal(db.prepare('SELECT reward_granted FROM npc_battles WHERE id = ?').get(start.session.id).reward_granted, 1);
+  assert.equal(recoverPendingNpcTeamVictories(ownerId, groupId).length, 0);
+});
+
+test('selectBattleTeam: primeiros N vivos por slot; desmaiados não ocupam vaga; time menor entra inteiro', () => {
+  const party = [
+    { id: 1, current_hp: 0 }, { id: 2, current_hp: 10 }, { id: 3, current_hp: 10 },
+    { id: 4, current_hp: 0 }, { id: 5, current_hp: 10 }, { id: 6, current_hp: 10 }
+  ];
+  assert.deepEqual(selectBattleTeam(party, 3).map(p => p.id), [2, 3, 5]);
+  assert.deepEqual(selectBattleTeam(party, 4).map(p => p.id), [2, 3, 5, 6]);
+  assert.deepEqual(selectBattleTeam(party, 6).map(p => p.id), [2, 3, 5, 6]);
+  assert.deepEqual(selectBattleTeam(party.slice(1, 3), 3).map(p => p.id), [2, 3]);
+  assert.deepEqual(selectBattleTeam([], 3), []);
+});
+
+test('limite progressivo: ginásios 1-3 = 3, 4-8 = 4, Liga = 6', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(getGymPlayerTeamLimit), [3, 3, 3, 4, 4, 4, 4, 4]);
+  assert.equal(LEAGUE_PLAYER_TEAM_LIMIT, 6);
+});
+
+test('startGymChallenge/Elite/Champion aplicam o limite com os primeiros vivos por slot; reservas ficam fora da sessão', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { badges: [], gym_progress: 0 });
+  insertStrongTeam(ownerId, 6);
+  const ids = db.prepare('SELECT id FROM pokemon WHERE owner_id = ? ORDER BY party_slot ASC').all(ownerId).map(r => r.id);
+  // Slot 0 desmaiado: não ocupa vaga; entram os slots 1, 2 e 3.
+  db.prepare('UPDATE pokemon SET current_hp = 0 WHERE id = ?').run(ids[0]);
+
+  const g1 = db.prepare('SELECT * FROM gyms WHERE difficulty = 1').get();
+  const gymStart = await startGymChallenge(ownerId, 'group-limit-gym', g1.id);
+  assert.equal(gymStart.success, true);
+  assert.deepEqual(gymStart.session.playerSnapshot.map(m => m.id), [ids[1], ids[2], ids[3]]);
+  assert.deepEqual(gymStart.session.playerPartyIds, [ids[1], ids[2], ids[3]]);
+  assert.equal(gymStart.session.player_active_id, ids[1]);
+  assert.equal(gymStart.battleTeam.length, 3);
+  assert.equal(gymStart.partySize, 6);
+
+  // Reserva fora da sessão: troca recusada e HP real intocado pela finalização.
+  const benched = ids[5];
+  const swap = await performSwitch(ownerId, 'group-limit-gym', benched);
+  assert.equal(swap.success, false);
+  db.prepare('UPDATE pokemon SET current_hp = 77 WHERE id = ?').run(benched);
+  applyFinalSnapshotToDatabase(gymStart.session);
+  assert.equal(db.prepare('SELECT current_hp FROM pokemon WHERE id = ?').get(benched).current_hp, 77);
+
+  // Ginásio 4-8 usa 4: encerra a sessão anterior e reinicia no difficulty 4.
+  db.prepare("UPDATE npc_battles SET status = 'fled' WHERE id = ?").run(gymStart.session.id);
+  const g4 = db.prepare('SELECT * FROM gyms WHERE difficulty = 4').get();
+  db.prepare('UPDATE trainers SET gym_progress = 3, badges = ? WHERE id = ?').run(JSON.stringify(['a', 'b', 'c']), ownerId);
+  const gym4 = await startGymChallenge(ownerId, 'group-limit-gym4', g4.id);
+  assert.equal(gym4.success, true);
+  assert.equal(gym4.session.playerSnapshot.length, 4);
+
+  // Liga: 6 (os 5 vivos, pois o slot 0 segue desmaiado).
+  db.prepare("UPDATE npc_battles SET status = 'fled' WHERE id = ?").run(gym4.session.id);
+  db.prepare('UPDATE trainers SET badges = ?, gym_progress = 8 WHERE id = ?').run(JSON.stringify(new Array(8).fill('x')), ownerId);
+  const elite = await startEliteFourChallenge(ownerId, 'group-limit-elite');
+  assert.equal(elite.success, true);
+  assert.equal(elite.session.playerSnapshot.length, 5);
+  db.prepare("UPDATE npc_battles SET status = 'fled' WHERE id = ?").run(elite.session.id);
+  db.prepare('UPDATE pokemon SET current_hp = 500 WHERE id = ?').run(ids[0]);
+  db.prepare('UPDATE trainers SET elite_progress = 4 WHERE id = ?').run(ownerId);
+  const champ = await startChampionChallenge(ownerId, 'group-limit-champ');
+  assert.equal(champ.success, true);
+  assert.equal(champ.session.playerSnapshot.length, 6);
+});
+
+test('ginásio 3 continua vencível usando só 3 Pokémon de uma equipe de 6', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { badges: ['a', 'b'], gym_progress: 2 });
+  insertStrongTeam(ownerId, 6);
+
+  const gym = db.prepare('SELECT * FROM gyms WHERE difficulty = 3').get();
+  const start = await startGymChallenge(ownerId, 'group-limit-win', gym.id);
+  assert.equal(start.success, true);
+  assert.equal(start.session.playerSnapshot.length, 3);
+
+  let session = start.session;
+  for (let i = 0; i < 40 && session.status === 'active'; i++) {
+    // earthquake (slot 2) é super eficaz contra o time elétrico do Lt. Surge.
+    const result = await performPlayerMove(ownerId, 'group-limit-win', 2);
+    if (!result.success) break;
+    session = result.session;
+  }
+  assert.equal(session.status, 'victory');
+});
+
+test.after(() => {
+  try { rmSync(sandbox, { recursive: true, force: true }); } catch { /* best-effort no Windows */ }
+});

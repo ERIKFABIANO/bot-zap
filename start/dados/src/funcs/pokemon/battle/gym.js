@@ -10,6 +10,26 @@ import { getLeadPokemon, getOrCreateTrainer, addCoins, addTrainerExp, updateTrai
 import { getPokemon, calculateStats, generateIVs, generateEVs, getRandomNature, formatPokemonName } from '../core/pokeapi.js';
 import { calculateDamage, getTypeEffectiveness, checkCrit } from './battle.js';
 import { addLog, LOG_TYPES } from '../core/logger.js';
+import { checkAchievements, updateQuestProgress } from '../economy/achievements.js';
+import { startNpcTeamBattle, buildNpcTeamFromSpecs, claimVictoryReward, getActiveNpcTeamBattle, getUnsettledNpcTeamBattles, applyFinalSnapshotToDatabase } from './npcBattle.js';
+import { getGymArenaThemeId, getEliteArenaThemeId, getChampionArenaThemeId } from '../canvas/arenaThemes.js';
+
+// Cooldown curto e localizado (apenas no líder perdido) ao perder um Ginásio.
+// Substitui a regra antiga (7 dias + zerar TODAS as insígnias/progresso), que
+// era desproporcional ao erro de um único combate. Ver docs/COMBATE_GINASIO_2_0.md
+// (seção "Balanceamento") para a justificativa completa desta mudança.
+const GYM_RETRY_COOLDOWN_MS = 2 * 60 * 60 * 1000; // 2 horas
+
+// Limite de Pokémon do jogador por etapa (Combate 2.0): mantém ao menos 1
+// reserva nos ginásios sem dar ao jogador 2-3x o pool de HP do líder, e deixa
+// a Liga em 6 (contra 5-6 do NPC). Ver docs/COMBATE_GINASIO_2_0.md, seção 3.
+const GYM_PLAYER_TEAM_LIMIT_EARLY = 3; // ginásios 1-3 (líder com 2 Pokémon)
+const GYM_PLAYER_TEAM_LIMIT_LATE = 4;  // ginásios 4-8 (líder com 3-4 Pokémon)
+const LEAGUE_PLAYER_TEAM_LIMIT = 6;    // Elite Four e Campeão
+
+function getGymPlayerTeamLimit(difficulty) {
+  return Number(difficulty) <= 3 ? GYM_PLAYER_TEAM_LIMIT_EARLY : GYM_PLAYER_TEAM_LIMIT_LATE;
+}
 
 // Elite Four e Campeão
 const ELITE_FOUR = [
@@ -393,7 +413,334 @@ Seu *${formatPokemonName(pokemon.species_name)}* foi derrotado por *${gym.leader
 ${result.battleLog.join('\n')}`;
 }
 
+// ═══════════════════════════════════════════════════════════════════
+// COMBATE 2.0 — BATALHA INTERATIVA DE EQUIPE (Ginásio / Elite Four / Campeão)
+//
+// As funções acima (challengeGym, simulateGymBattle, challengeEliteFour) são
+// mantidas por compatibilidade, mas NÃO são mais usadas pelo fluxo padrão do
+// bot (handler.js). O fluxo padrão agora é interativo, com equipe completa,
+// PP/tipo/STAB reais e sem os multiplicadores artificiais de dificuldade —
+// ver docs/COMBATE_GINASIO_2_0.md.
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Conquista + missão diária de uma vitória de Ginásio/Liga. Chamado SOMENTE
+ * de dentro do `grantFn` de claimVictoryReward: roda na mesma transação da
+ * recompensa, então retry/reconexão/recuperação nunca contam a missão duas
+ * vezes e uma queda no meio nunca deixa a missão sem contar.
+ */
+function grantVictoryProgress(userId, groupId) {
+  checkAchievements(userId, groupId, 'gym');
+  updateQuestProgress(userId, groupId, 'gym_challenge', 1);
+}
+
+function getTrainerSettingsSafe(trainer) {
+  if (!trainer || !trainer.settings) return {};
+  if (typeof trainer.settings === 'object') return trainer.settings;
+  try { return JSON.parse(trainer.settings); } catch (e) { return {}; }
+}
+
+function getGymCooldownRemainingMs(userId, groupId, gymId) {
+  const trainer = getOrCreateTrainer(userId, groupId);
+  const settings = getTrainerSettingsSafe(trainer);
+  const lastLoss = settings.gym_cooldowns?.[gymId] || 0;
+  if (!lastLoss) return 0;
+  return Math.max(0, GYM_RETRY_COOLDOWN_MS - (Date.now() - lastLoss));
+}
+
+function setGymCooldown(userId, gymId) {
+  const db = getDB();
+  const row = db.prepare('SELECT settings FROM trainers WHERE id = ?').get(userId);
+  let settings = {};
+  if (row && row.settings) { try { settings = JSON.parse(row.settings); } catch (e) { settings = {}; } }
+  if (!settings.gym_cooldowns) settings.gym_cooldowns = {};
+  settings.gym_cooldowns[gymId] = Date.now();
+  db.prepare('UPDATE trainers SET settings = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(settings), Date.now(), userId);
+}
+
+/** Inicia (ou retoma, se já ativa) a batalha interativa de um Ginásio específico. */
+async function startGymChallenge(userId, groupId, gymId = null) {
+  const existing = getActiveNpcTeamBattle(userId, groupId);
+  if (existing) return { success: false, alreadyActive: true, session: existing, message: '❌ Você já tem uma batalha de Ginásio/Liga em andamento! Use *!atacar*, *!trocar* ou *!fugir*.' };
+
+  const db = getDB();
+  const trainer = getOrCreateTrainer(userId, groupId);
+
+  let gym;
+  if (gymId) gym = db.prepare('SELECT * FROM gyms WHERE id = ?').get(gymId);
+  else gym = getNextGym(trainer);
+
+  if (!gym) {
+    if ((trainer.gym_progress || 0) >= 8) return await startEliteFourChallenge(userId, groupId);
+    return { success: false, message: '❌ Ginásio não encontrado!' };
+  }
+
+  const badges = trainer.badges || [];
+  if (badges.includes(gym.badge_name)) {
+    return { success: false, message: `🏅 Você já tem o *${gym.badge_name}*!` };
+  }
+
+  const remainingCd = getGymCooldownRemainingMs(userId, groupId, gym.id);
+  if (remainingCd > 0) {
+    const minutes = Math.max(1, Math.ceil(remainingCd / 60000));
+    return {
+      success: false,
+      message: `⏳ *RECARGA DO LÍDER!*\n\nVocê acabou de perder para *${gym.leader_name}*.\n⏱️ Aguarde *${minutes} minuto(s)* para desafiá-lo(a) novamente.\n\n📌 Suas insígnias conquistadas e o progresso nos outros ginásios foram *mantidos*.`
+    };
+  }
+
+  const leadPokemon = getLeadPokemon(userId, groupId);
+  if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
+
+  const minLevel = gym.difficulty * 10;
+  if (leadPokemon.level < minLevel) {
+    return { success: false, message: `❌ Seu Pokémon líder precisa ser pelo menos nível *${minLevel}* para este ginásio!` };
+  }
+
+  const gymPokemonSpecs = JSON.parse(gym.leader_pokemon);
+  const npcTeam = await buildNpcTeamFromSpecs(gymPokemonSpecs);
+
+  const startResult = await startNpcTeamBattle(userId, groupId, {
+    mode: 'gym', contextId: gym.id, arenaTheme: getGymArenaThemeId(gym.difficulty), battleMode: 'gym',
+    npcTeam, npcLabel: gym.leader_name, maxPlayerTeam: getGymPlayerTeamLimit(gym.difficulty),
+    rewardPayload: { kind: 'gym', gymId: gym.id, badgeName: gym.badge_name, coins: gym.reward_coins, trainerExp: gym.reward_exp }
+  });
+
+  if (!startResult.success) return startResult;
+  return { success: true, session: startResult.session, gym, playerActive: startResult.playerActive, npcActive: startResult.npcActive, battleTeam: startResult.battleTeam, partySize: startResult.partySize, aliveCount: startResult.aliveCount, teamLimit: startResult.teamLimit };
+}
+
+/** Lida com uma batalha de Ginásio já finalizada (vitória/derrota/fuga/expiração). */
+function resolveGymBattleOutcome(session) {
+  const db = getDB();
+  const gym = db.prepare('SELECT * FROM gyms WHERE id = ?').get(session.context_id);
+  const userId = session.user_id;
+  const groupId = session.group_id;
+  if (!gym) return { success: true, won: false, message: '❌ Dados do Ginásio não encontrados (sessão corrompida).' };
+
+  if (session.status === 'victory') {
+    // A marcação `reward_granted = 1` e a concessão real da recompensa
+    // (badge/progresso/moedas/XP) acontecem dentro da MESMA transação SQLite
+    // (ver claimVictoryReward em npcBattle.js) — se o processo cair no meio,
+    // nada fica parcialmente aplicado: ou a vitória foi 100% paga, ou segue
+    // reivindicável (reward_granted continua 0).
+    const trainer = getOrCreateTrainer(userId, groupId);
+    const claimed = claimVictoryReward(session.id, () => {
+      const badges = trainer.badges || [];
+      const newBadges = badges.includes(gym.badge_name) ? badges : [...badges, gym.badge_name];
+      const newGymProgress = Math.max(trainer.gym_progress || 0, gym.difficulty);
+      db.prepare('UPDATE trainers SET badges = ?, gym_progress = ?, updated_at = ? WHERE id = ?')
+        .run(JSON.stringify(newBadges), newGymProgress, Date.now(), userId);
+
+      addCoins(userId, groupId, gym.reward_coins);
+      addTrainerExp(userId, groupId, gym.reward_exp);
+      grantVictoryProgress(userId, groupId);
+    });
+    if (!claimed) return { success: true, won: true, alreadyClaimed: true, message: '🏅 Esta vitória já havia sido registrada — nenhuma recompensa duplicada foi concedida.' };
+
+    addLog(LOG_TYPES.BATTLE, { type: 'gym', gymId: gym.id, won: true }, groupId, userId);
+
+    return {
+      success: true, won: true,
+      message: `🏅 *GINÁSIO CONQUISTADO!* 🏅\n\n🏟️ *${gym.name}*\n👤 Líder: *${gym.leader_name}*\n🏅 Badge: *${gym.badge_name}*\n\n💰 +${gym.reward_coins} PokéCoins\n⭐ +${gym.reward_exp} XP (Treinador)`
+    };
+  }
+
+  if (session.status === 'defeat') {
+    setGymCooldown(userId, gym.id);
+    addLog(LOG_TYPES.BATTLE, { type: 'gym', gymId: gym.id, won: false }, groupId, userId);
+    const minutes = Math.max(1, Math.ceil(GYM_RETRY_COOLDOWN_MS / 60000));
+    return {
+      success: true, won: false,
+      message: `❌ *DERROTA NO GINÁSIO!*\n\n🏟️ *${gym.name}*\n👤 Líder: *${gym.leader_name}*\n\nToda a sua equipe foi derrotada.\n\n📌 Suas insígnias e o progresso nos outros ginásios foram *mantidos* (nada foi zerado).\n⏱️ Aguarde *${minutes} minuto(s)* para desafiar *${gym.leader_name}* novamente.`
+    };
+  }
+
+  if (session.status === 'fled') {
+    return { success: true, won: false, fled: true, message: '🏃 Você desistiu do desafio de Ginásio. Nenhuma recompensa foi concedida; seu progresso anterior foi mantido.' };
+  }
+
+  return { success: true, won: false, expired: true, message: '⏳ O desafio de Ginásio expirou por inatividade. Seu progresso anterior foi mantido.' };
+}
+
+const ELITE_FOUR_COOLDOWN_MS = 15 * 24 * 60 * 60 * 1000; // 15 dias (inalterado — ver docs)
+
+/** Inicia (ou retoma) a batalha interativa contra o próximo membro da Elite Four. */
+async function startEliteFourChallenge(userId, groupId) {
+  const existing = getActiveNpcTeamBattle(userId, groupId);
+  if (existing) return { success: false, alreadyActive: true, session: existing, message: '❌ Você já tem uma batalha de Ginásio/Liga em andamento! Use *!atacar*, *!trocar* ou *!fugir*.' };
+
+  const trainer = getOrCreateTrainer(userId, groupId);
+  if (trainer.is_champion) return { success: false, message: '🏆 Você já é o Campeão Pokémon!' };
+  if ((trainer.badges || []).length < 8) {
+    return { success: false, message: '❌ Você precisa conquistar as 8 insígnias de Ginásio antes de desafiar a Elite Four!' };
+  }
+
+  const now = Date.now();
+  const lastLoss = trainer.last_elite_loss || 0;
+  if (lastLoss > 0 && (now - lastLoss) < ELITE_FOUR_COOLDOWN_MS) {
+    const remaining = ELITE_FOUR_COOLDOWN_MS - (now - lastLoss);
+    const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
+    const hours = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+    return { success: false, message: `⏳ *COOLDOWN DA ELITE FOUR!*\n\n⏱️ Aguarde ainda *${days}d ${hours}h* para tentar novamente.` };
+  }
+
+  const eliteProgress = trainer.elite_progress || 0;
+  if (eliteProgress >= 4) return await startChampionChallenge(userId, groupId);
+
+  const leadPokemon = getLeadPokemon(userId, groupId);
+  if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
+
+  const elite = ELITE_FOUR[eliteProgress];
+  const npcTeam = await buildNpcTeamFromSpecs(elite.pokemon);
+
+  const startResult = await startNpcTeamBattle(userId, groupId, {
+    mode: 'elite', contextId: String(eliteProgress), arenaTheme: getEliteArenaThemeId(eliteProgress), battleMode: 'elite',
+    npcTeam, npcLabel: elite.name, maxPlayerTeam: LEAGUE_PLAYER_TEAM_LIMIT,
+    rewardPayload: { kind: 'elite', stage: eliteProgress, coins: 5000, trainerExp: 3000 }
+  });
+
+  if (!startResult.success) return startResult;
+  return { success: true, session: startResult.session, elite, stage: eliteProgress, battleTeam: startResult.battleTeam, partySize: startResult.partySize, aliveCount: startResult.aliveCount, teamLimit: startResult.teamLimit };
+}
+
+function resolveEliteBattleOutcome(session) {
+  const db = getDB();
+  const userId = session.user_id;
+  const groupId = session.group_id;
+  const stage = Number(session.context_id);
+  const elite = ELITE_FOUR[stage];
+
+  if (session.status === 'victory') {
+    // Marcação + concessão da recompensa na MESMA transação (ver claimVictoryReward).
+    const claimed = claimVictoryReward(session.id, () => {
+      db.prepare('UPDATE trainers SET elite_progress = ?, updated_at = ? WHERE id = ?').run(stage + 1, Date.now(), userId);
+      addCoins(userId, groupId, 5000);
+      addTrainerExp(userId, groupId, 3000);
+      grantVictoryProgress(userId, groupId);
+    });
+    if (!claimed) return { success: true, won: true, alreadyClaimed: true, message: 'Vitória já registrada — nenhuma recompensa duplicada foi concedida.' };
+
+    addLog(LOG_TYPES.BATTLE, { type: 'elite', stage, won: true }, groupId, userId);
+
+    if (stage + 1 >= 4) {
+      return { success: true, won: true, message: `🌟 Você derrotou *${elite.name}* da Elite Four!\n\n⚔️ *AGORA ENFRENTE O CAMPEÃO!*\nUse *!ginasio* novamente!` };
+    }
+    return { success: true, won: true, message: `🌟 Você derrotou *${elite.name}*! (${stage + 1}/4)\n\n💰 +5000 PokéCoins | +3000 XP (Treinador)` };
+  }
+
+  if (session.status === 'defeat') {
+    const now = Date.now();
+    db.prepare('UPDATE trainers SET elite_progress = 0, last_elite_loss = ?, updated_at = ? WHERE id = ?').run(now, now, userId);
+    addLog(LOG_TYPES.BATTLE, { type: 'elite', stage, won: false }, groupId, userId);
+    return {
+      success: true, won: false,
+      message: `❌ Você foi derrotado por *${elite.name}*!\n\n💥 Seu progresso na Elite Four foi resetado (suas 8 insígnias de Ginásio NÃO foram afetadas).\n⏱️ Aguarde *15 dias* para desafiar a Liga Pokémon novamente.`
+    };
+  }
+
+  if (session.status === 'fled') {
+    return { success: true, won: false, fled: true, message: '🏃 Você desistiu do desafio da Elite Four. Como você não perdeu a luta, sua sequência (membro atual) foi mantida.' };
+  }
+
+  return { success: true, won: false, expired: true, message: '⏳ O desafio expirou por inatividade. Sua sequência foi mantida.' };
+}
+
+/** Inicia (ou retoma) a batalha interativa contra o Campeão. */
+async function startChampionChallenge(userId, groupId) {
+  const existing = getActiveNpcTeamBattle(userId, groupId);
+  if (existing) return { success: false, alreadyActive: true, session: existing, message: '❌ Você já tem uma batalha de Ginásio/Liga em andamento! Use *!atacar*, *!trocar* ou *!fugir*.' };
+
+  const trainer = getOrCreateTrainer(userId, groupId);
+  if (trainer.is_champion) return { success: false, message: '🏆 Você já é o Campeão Pokémon!' };
+
+  const leadPokemon = getLeadPokemon(userId, groupId);
+  if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
+
+  const npcTeam = await buildNpcTeamFromSpecs(CHAMPION.pokemon);
+  const startResult = await startNpcTeamBattle(userId, groupId, {
+    mode: 'champion', contextId: 'champion', arenaTheme: getChampionArenaThemeId(), battleMode: 'champion',
+    npcTeam, npcLabel: CHAMPION.name, maxPlayerTeam: LEAGUE_PLAYER_TEAM_LIMIT,
+    rewardPayload: { kind: 'champion', coins: 20000, trainerExp: 10000 }
+  });
+
+  if (!startResult.success) return startResult;
+  return { success: true, session: startResult.session, battleTeam: startResult.battleTeam, partySize: startResult.partySize, aliveCount: startResult.aliveCount, teamLimit: startResult.teamLimit };
+}
+
+function resolveChampionBattleOutcome(session) {
+  const db = getDB();
+  const userId = session.user_id;
+  const groupId = session.group_id;
+
+  if (session.status === 'victory') {
+    // Marcação + concessão da recompensa na MESMA transação (ver claimVictoryReward).
+    const claimed = claimVictoryReward(session.id, () => {
+      db.prepare('UPDATE trainers SET is_champion = 1, elite_progress = 4, updated_at = ? WHERE id = ?').run(Date.now(), userId);
+      addCoins(userId, groupId, 20000);
+      addTrainerExp(userId, groupId, 10000);
+      grantVictoryProgress(userId, groupId);
+    });
+    if (!claimed) return { success: true, won: true, alreadyClaimed: true, message: 'Vitória já registrada — nenhuma recompensa duplicada foi concedida.' };
+
+    addLog(LOG_TYPES.BATTLE, { type: 'champion', won: true }, groupId, userId);
+
+    return { success: true, won: true, isChampion: true, message: `🏆 *PARABÉNS! VOCÊ É O NOVO CAMPEÃO POKÉMON!* 🏆\n\n👑 Você derrotou *${CHAMPION.name}*!\n\n💰 +20.000 PokéCoins | +10.000 XP (Treinador)` };
+  }
+
+  if (session.status === 'defeat') {
+    const now = Date.now();
+    db.prepare('UPDATE trainers SET elite_progress = 0, last_elite_loss = ?, updated_at = ? WHERE id = ?').run(now, now, userId);
+    addLog(LOG_TYPES.BATTLE, { type: 'champion', won: false }, groupId, userId);
+    return {
+      success: true, won: false,
+      message: `❌ Você foi derrotado pelo Campeão *${CHAMPION.name}*!\n\n💥 Seu progresso na Elite Four foi resetado.\n⏱️ Aguarde *15 dias* para desafiar a Liga Pokémon novamente.`
+    };
+  }
+
+  if (session.status === 'fled') {
+    return { success: true, won: false, fled: true, message: '🏃 Você desistiu do desafio contra o Campeão. Sua sequência foi mantida.' };
+  }
+
+  return { success: true, won: false, expired: true, message: '⏳ O desafio expirou por inatividade. Sua sequência foi mantida.' };
+}
+
+/**
+ * Ponto único usado pelo handler para resolver QUALQUER batalha de equipe
+ * contra NPC já finalizada (vitória/derrota/fuga/expiração), independente do
+ * modo. Mantém o handler agnóstico sobre as regras específicas de cada modo.
+ */
+function resolveNpcTeamBattleOutcome(session) {
+  if (session.mode === 'gym') return resolveGymBattleOutcome(session);
+  if (session.mode === 'elite') return resolveEliteBattleOutcome(session);
+  if (session.mode === 'champion') return resolveChampionBattleOutcome(session);
+  return { success: true, won: false, message: '❌ Modo de batalha desconhecido.' };
+}
+
+/**
+ * Liquida sessões encerradas que ficaram pela metade por queda/erro: aplica o
+ * snapshot final (atômico, idempotente) e, se foi vitória, paga a recompensa
+ * (idempotente via `reward_granted`). Falha em applyFinalSnapshotToDatabase
+ * PROPAGA: a recompensa só é paga depois do snapshot aplicado e continua
+ * pendente para o próximo retry. Retorna só as vitórias pagas agora.
+ */
+function recoverPendingNpcTeamVictories(userId, groupId) {
+  const recovered = [];
+  for (const session of getUnsettledNpcTeamBattles(userId, groupId)) {
+    applyFinalSnapshotToDatabase(session);
+    if (session.status !== 'victory') continue;
+    const outcome = resolveNpcTeamBattleOutcome(session);
+    if (outcome.won && !outcome.alreadyClaimed) recovered.push(outcome);
+  }
+  return recovered;
+}
+
 export {
   ELITE_FOUR, CHAMPION, getAllGyms, getNextGym, challengeGym,
-  simulateGymBattle, challengeEliteFour
+  simulateGymBattle, challengeEliteFour,
+  startGymChallenge, resolveGymBattleOutcome,
+  startEliteFourChallenge, resolveEliteBattleOutcome,
+  startChampionChallenge, resolveChampionBattleOutcome,
+  resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories,
+  getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT
 };

@@ -8,7 +8,8 @@ import { getPokemon, getPokemonSpecies, formatPokemonName, RARITY_EMOJI, TYPE_PT
 import { spawnPokemon, getActiveSpawn, formatSpawnMessage } from '../core/spawn.js';
 import { attemptCapture, POKEBALLS, BERRIES, useBerry } from '../core/capture.js';
 import { startPvPBattle, acceptBattle, executeAttack, fleeBattle, getActiveBattle, switchPokemon, useBattleItem, parseBattle } from '../battle/battle.js';
-import { challengeGym, getAllGyms } from '../battle/gym.js';
+import { challengeGym, getAllGyms, startGymChallenge, startEliteFourChallenge, startChampionChallenge, resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories } from '../battle/gym.js';
+import { getActiveNpcTeamBattle, performPlayerMove as performNpcTeamAttack, performSwitch as performNpcTeamSwitch, fleeNpcTeamBattle, computeSurvivorCounts, isAwaitingPlayerSwitch, getSnapshotPokemon } from '../battle/npcBattle.js';
 import { createRaid, joinRaid, attackRaidBoss, getActiveRaids, checkRaidCooldown } from '../battle/raid.js';
 import { startNpcBattle, buildNpcPanelMessage, getNpcBattleCooldownStatus } from '../battle/npc.js';
 import { createClan, joinClan, leaveClan, getUserClan, getClanRanking, formatClanInfo } from '../social/clan.js';
@@ -44,6 +45,127 @@ function checkRateLimit(userId) {
   if (now - last < RATE_LIMIT_MS) return false;
   rateLimits.set(userId, now);
   return true;
+}
+
+// ═══════════════════════════════════════════════════
+// INTEGRIDADE DA BATALHA DE GINÁSIO/LIGA (Combate 2.0)
+// ═══════════════════════════════════════════════════
+
+/**
+ * Enquanto o jogador tiver uma batalha de Ginásio/Elite Four/Campeão ativa
+ * (tabela própria `npc_battles`), nenhum comando que altere HP/equipe/
+ * Pokémon pode executar — a equipe e o estado de combate são congelados no
+ * snapshot da sessão (ver battle/npcBattle.js) e só podem mudar através de
+ * !atacar/!trocar (dentro da sessão) ou !fugir. Retorna true (e já responde
+ * ao usuário) quando o comando deve ser bloqueado.
+ */
+async function blockIfNpcBattleActive(sock, msg, userId, groupId) {
+  const activeBattle = getActiveNpcTeamBattle(userId, groupId);
+  if (!activeBattle) return false;
+  await reply(sock, msg, '❌ Você possui uma batalha de Ginásio/Liga ativa; conclua ou desista antes de alterar o time.');
+  return true;
+}
+
+/**
+ * Paga vitórias de Ginásio/Liga que ficaram pendentes por queda do processo
+ * (ver recoverPendingNpcTeamVictories em battle/gym.js) e avisa o jogador.
+ * Retorna true quando algo foi recuperado e a resposta já foi enviada.
+ */
+async function deliverPendingNpcVictories(sock, msg, userId, groupId) {
+  let recovered;
+  try {
+    recovered = recoverPendingNpcTeamVictories(userId, groupId);
+  } catch (err) {
+    // Snapshot não aplicado => nada foi pago e tudo segue pendente para o
+    // próximo retry. Bloqueia o comando (não inicia nada novo em cima de um
+    // estado inconsistente).
+    console.error('[Ginásio 2.0] Falha ao liquidar batalha pendente:', err?.message || err);
+    await reply(sock, msg, '⚠️ Não consegui finalizar sua batalha anterior agora. Nada foi perdido — tente o comando novamente em instantes.');
+    return true;
+  }
+  if (recovered.length === 0) return false;
+  const body = recovered.map(outcome => outcome.message).join('\n\n');
+  await reply(sock, msg, `♻️ *VITÓRIA PENDENTE RECUPERADA!*\nSua última batalha foi vencida antes de uma instabilidade do bot.\n\n${body}`);
+  return true;
+}
+
+/**
+ * Comandos (já normalizados: sem prefixo "pk", subcomando de "!pk ...")
+ * que alteram Pokémon/time/HP/PP/posse e portanto NÃO podem rodar enquanto
+ * há batalha de Ginásio/Liga ativa. Bloqueio central em handlePokemonCommand;
+ * os guards dentro de cada cmd* ficam como defesa em profundidade. Liberados
+ * durante a batalha: atacar/trocar/fugir/ginasio/batalhar (reabrem ou operam
+ * a tela) e consultas visuais.
+ */
+const NPC_BATTLE_LOCKED_COMMANDS = new Set([
+  'curar', 'heal', 'centro', 'centropokemon',
+  'equipar', 'colocar', 'addtime', 'desequipar',
+  'guardar', 'remover', 'remtime',
+  'lider', 'lead',
+  'vender', 'sell', 'mercado', 'market', 'comprarpm', 'buypm', 'lance', 'bid', 'cancelar', 'cancel',
+  'doar', 'evoluir', 'evolve', 'sintese', 'sintesepokemon', 'fusao', 'fuse',
+  'berry', 'berries', 'fruta', 'frutas', 'usar',
+  'pet', 'pokepet', 'fazenda', 'farm',
+  'aceitar', 'accept', 'raid', 'joinraid', 'raidataque', 'ranked', 'ranqueado',
+  'npc', 'npcpk', 'npcepico', 'npclendario', 'batalhanpc', 'npcbattle'
+]);
+// "trocar"/"trade" é troca de Pokémon em batalha (sem menção) ou troca entre jogadores (com menção).
+const NPC_BATTLE_TRADE_ALIASES = new Set(['trocar', 'trade']);
+
+async function guardNpcBattleCommand(sock, msg, cmd, userId, groupId) {
+  const hasMention = Boolean(msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length > 0);
+  const locked = NPC_BATTLE_LOCKED_COMMANDS.has(cmd) || (NPC_BATTLE_TRADE_ALIASES.has(cmd) && hasMention);
+  if (!locked) return false;
+  // Antes de qualquer mutação: liquida sessões encerradas pela metade (snapshot
+  // não aplicado). Sem isso, uma recuperação tardia sobrescreveria com o
+  // snapshot antigo o HP/PP alterado por este comando. Falha => avisa e bloqueia;
+  // vitória recuperada => avisa e consome o comando.
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return true;
+  return await blockIfNpcBattleActive(sock, msg, userId, groupId);
+}
+
+// Marcador usado nos IDs dos botões de !atacar/!trocar da tela de batalha de
+// Ginásio/Liga para amarrar o clique a uma sessão/turno específicos (ver
+// sendNpcTeamBattleScreen e extractBattleActionToken). Protege contra "clique
+// antigo": um botão de uma tela anterior (sessão encerrada ou turno já
+// avançado) nunca aplica um novo turno — só reenvia a tela atual avisando
+// que expirou.
+const BATTLE_ACTION_TOKEN_RE = /^@S(\d+)T(\d+)$/;
+
+function buildBattleActionToken(sessionId, turn) {
+  return `@S${sessionId}T${turn}`;
+}
+
+/**
+ * Extrai {sessionId, turn} de um token `@S<id>T<turn>` colocado como o
+ * PRIMEIRO argumento de um clique de botão de !atacar/!trocar. Comandos
+ * digitados manualmente (sem o token) continuam funcionando exatamente como
+ * antes — a validação de sessão/turno só se aplica a cliques de botões desta
+ * tela específica.
+ */
+function extractBattleActionToken(args) {
+  if (!args || args.length === 0) return null;
+  const match = BATTLE_ACTION_TOKEN_RE.exec(String(args[0]));
+  if (!match) return null;
+  return { sessionId: match[1], turn: Number(match[2]), rest: args.slice(1) };
+}
+
+/**
+ * Valida um clique de botão da tela de batalha de Ginásio/Liga contra a
+ * sessão/turno atuais. Quando o botão é de uma tela antiga (sessão diferente
+ * ou turno já avançado), reenvia a tela ATUAL com um aviso de expiração e
+ * sinaliza para o chamador NUNCA aplicar a ação (sem novo turno).
+ */
+async function resolveBattleActionArgs(sock, msg, userId, groupId, session, args, prefix) {
+  const token = extractBattleActionToken(args);
+  if (!token) return { args, stale: false };
+
+  if (String(token.sessionId) !== String(session.id) || Number(token.turn) !== Number(session.turn)) {
+    await sendNpcTeamBattleScreen(sock, msg, userId, groupId, session, '⚠️ *Essa tela de batalha expirou!* Aqui está a tela atual — escolha novamente:', prefix);
+    return { args: token.rest, stale: true };
+  }
+
+  return { args: token.rest, stale: false };
 }
 
 // ═══════════════════════════════════════════════════
@@ -108,20 +230,8 @@ async function initPokemon() {
  * @param {string} groupId - ID do grupo
  * @param {string} prefix - Prefixo do bot
  */
-async function handlePokemonCommand(sock, msg, command, args, userId, groupId, prefix, isOwner, isAdmin) {
-  if (sock) setPokemonSocket(sock);
-  await initPokemon();
-
-  // Salvar/Atualizar nome de perfil do usuário a partir do WhatsApp (pushName)
-  if (msg.pushName && typeof msg.pushName === 'string' && !msg.pushName.includes('@')) {
-    try { getOrCreateTrainer(userId, groupId, msg.pushName); } catch (e) {}
-  }
-
-  // Rate limiting
-  if (!checkRateLimit(userId)) {
-    return await reply(sock, msg, '⏱️ Aguarde um momento antes de usar outro comando!');
-  }
-
+/** Normaliza o comando: remove prefixo "pk" embutido e resolve subcomando de "!pk <sub>" / "!pokemon <sub>". */
+function normalizePokemonCommand(command, args) {
   let cmd = command.toLowerCase();
 
   // Tratamento de prefixo pk embutido no comando (ex: "!pkcurar", "!pkshop", "!pkevoluir")
@@ -140,7 +250,28 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
     args = args.slice(1);
   }
 
+  return { cmd, args };
+}
+
+async function handlePokemonCommand(sock, msg, command, args, userId, groupId, prefix, isOwner, isAdmin) {
+  if (sock) setPokemonSocket(sock);
+  await initPokemon();
+
+  // Salvar/Atualizar nome de perfil do usuário a partir do WhatsApp (pushName)
+  if (msg.pushName && typeof msg.pushName === 'string' && !msg.pushName.includes('@')) {
+    try { getOrCreateTrainer(userId, groupId, msg.pushName); } catch (e) {}
+  }
+
+  // Rate limiting
+  if (!checkRateLimit(userId)) {
+    return await reply(sock, msg, '⏱️ Aguarde um momento antes de usar outro comando!');
+  }
+
+  let cmd;
+  ({ cmd, args } = normalizePokemonCommand(command, args));
+
   try {
+    if (await guardNpcBattleCommand(sock, msg, cmd, userId, groupId)) return;
     switch (cmd) {
       // ─── PERFIL E TREINADOR ───────────────────────────
       case 'pokemon':
@@ -296,7 +427,7 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
       case 'switch':
       case 'pkswitch': {
         const hasMention = Boolean(msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length > 0);
-        const inBattle = Boolean(getActiveBattle(userId, groupId));
+        const inBattle = Boolean(getActiveBattle(userId, groupId)) || Boolean(getActiveNpcTeamBattle(userId, groupId));
         if (!hasMention && inBattle) {
           return await cmdSwitch(sock, msg, userId, groupId, args, prefix);
         }
@@ -956,6 +1087,7 @@ async function cmdParty(sock, msg, userId, groupId, prefix = '!') {
 }
 
 async function cmdCurar(sock, msg, userId, groupId, prefix = '!') {
+  if (await blockIfNpcBattleActive(sock, msg, userId, groupId)) return;
   const party = getParty(userId, groupId);
   if (!party || party.length === 0) {
     return await reply(sock, msg, '❌ Você não tem nenhum Pokémon no seu time!');
@@ -1369,6 +1501,7 @@ async function cmdDesequipar(sock, msg, userId, groupId, args = [], prefix = '!'
 }
 
 async function cmdGuardar(sock, msg, userId, groupId, args, prefix = '!') {
+  if (await blockIfNpcBattleActive(sock, msg, userId, groupId)) return;
   const pokemonId = parseInt(args[0]);
   if (!pokemonId) {
     return await reply(sock, msg, `❌ Use: *${prefix}guardar [ID do Pokémon]*\n\n💡 Exemplo: *${prefix}guardar 15*\n(Veja os IDs dos Pokémon do seu time com *${prefix}time*)`);
@@ -1399,6 +1532,7 @@ async function cmdGuardar(sock, msg, userId, groupId, args, prefix = '!') {
 }
 
 async function cmdLider(sock, msg, userId, groupId, args, prefix = '!') {
+  if (await blockIfNpcBattleActive(sock, msg, userId, groupId)) return;
   const pokemonId = parseInt(args[0]);
   if (!pokemonId) {
     return await reply(sock, msg, `❌ Use: *${prefix}lider [ID do Pokémon]*\n\n💡 Exemplo: *${prefix}lider 15*`);
@@ -1804,6 +1938,14 @@ async function resendCurrentBattleScreen(sock, msg, userId, groupId, prefix = '!
 }
 
 async function cmdBattle(sock, msg, userId, groupId, args, prefix = '!') {
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
+  // Se o usuário está em uma batalha de Ginásio/Elite Four/Campeão (Combate
+  // 2.0), resgata essa tela antes de considerar um novo desafio PvP.
+  const npcTeamBattle = getActiveNpcTeamBattle(userId, groupId);
+  if (npcTeamBattle) {
+    return await sendNpcTeamBattleScreen(sock, msg, userId, groupId, npcTeamBattle, '⚠️ *VOCÊ ESTÁ EM UMA BATALHA DE GINÁSIO/LIGA!*', prefix);
+  }
+
   // Se o usuário já está em batalha (ativa ou pendente), resgata e envia a tela da batalha atual!
   const hasActive = await resendCurrentBattleScreen(sock, msg, userId, groupId, prefix);
   if (hasActive) return;
@@ -1867,6 +2009,7 @@ async function cmdBattle(sock, msg, userId, groupId, args, prefix = '!') {
 }
 
 async function cmdTrade(sock, msg, userId, groupId, args, prefix = '!') {
+  if (await blockIfNpcBattleActive(sock, msg, userId, groupId)) return;
   const mentioned = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
                     msg.message?.extendedTextMessage?.contextInfo?.participant;
   const action = String(args[0] || '').toLowerCase();
@@ -1944,9 +2087,10 @@ async function cmdTrade(sock, msg, userId, groupId, args, prefix = '!') {
 }
 
 async function cmdDonate(sock, msg, userId, groupId, args, prefix = '!') {
+  if (await blockIfNpcBattleActive(sock, msg, userId, groupId)) return;
   const mentioned = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
                     msg.message?.extendedTextMessage?.contextInfo?.participant;
-  
+
   const amount = parseInt(args.find(a => /^\d+$/.test(a))) || 0;
 
   if (!mentioned || amount <= 0) {
@@ -2003,6 +2147,7 @@ async function cmdDonate(sock, msg, userId, groupId, args, prefix = '!') {
 }
 
 async function cmdAcceptBattle(sock, msg, userId, groupId, prefix) {
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
   const result = acceptBattle(userId, groupId);
   if (result.success) {
     const b = result.battle;
@@ -2017,6 +2162,36 @@ async function cmdAcceptBattle(sock, msg, userId, groupId, prefix) {
 }
 
 async function cmdAttack(sock, msg, userId, groupId, args, prefix) {
+  // Combate 2.0: se o jogador está numa batalha interativa de Ginásio/Elite
+  // Four/Campeão (tabela própria `npc_battles`), resolve por lá e nunca cai
+  // no fluxo antigo de PvP/NPC de 1 Pokémon abaixo.
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
+  const npcTeamBattle = getActiveNpcTeamBattle(userId, groupId);
+  if (npcTeamBattle) {
+    // Anti-clique antigo: se o botão trouxer um token @S<sessão>T<turno> de
+    // uma tela anterior, valida contra a sessão/turno atuais ANTES de
+    // interpretar o resto dos argumentos como golpe. Veja
+    // resolveBattleActionArgs — uma tela antiga nunca aplica um novo turno.
+    const { args: battleArgs, stale } = await resolveBattleActionArgs(sock, msg, userId, groupId, npcTeamBattle, args, prefix);
+    if (stale) return;
+
+    const moveName = battleArgs.join(' ');
+    if (!moveName) {
+      return await sendNpcTeamBattleScreen(sock, msg, userId, groupId, npcTeamBattle, '', prefix);
+    }
+    const result = await performNpcTeamAttack(userId, groupId, moveName);
+    if (!result.success) {
+      return await reply(sock, msg, result.message);
+    }
+    if (result.battleEnded) {
+      // Conquista/missão são concedidas dentro de claimVictoryReward (gym.js),
+      // nunca aqui — senão um retry com `alreadyClaimed` contaria de novo.
+      const outcome = resolveNpcTeamBattleOutcome(result.session);
+      return await reply(sock, msg, `${result.message}\n\n${outcome.message}`);
+    }
+    return await sendNpcTeamBattleScreen(sock, msg, userId, groupId, result.session, result.message, prefix);
+  }
+
   const moveName = args.join(' ');
   if (!moveName) {
     const battle = getActiveBattle(userId, groupId);
@@ -2061,6 +2236,38 @@ async function cmdAttack(sock, msg, userId, groupId, args, prefix) {
 }
 
 async function cmdSwitch(sock, msg, userId, groupId, args, prefix) {
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
+  const npcTeamBattle = getActiveNpcTeamBattle(userId, groupId);
+  if (npcTeamBattle) {
+    // Anti-clique antigo (ver cmdAttack): valida o token da tela antes de
+    // interpretar o slot.
+    const { args: battleArgs, stale } = await resolveBattleActionArgs(sock, msg, userId, groupId, npcTeamBattle, args, prefix);
+    if (stale) return;
+
+    // Interface de troca usa EXCLUSIVAMENTE o snapshot congelado da sessão
+    // (nunca o time vivo do banco) — ver docs/COMBATE_GINASIO_2_0.md.
+    const snapshotTeam = [...(npcTeamBattle.playerSnapshot || [])].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
+    let slotForNpc = parseInt(battleArgs[0]);
+    if ((isNaN(slotForNpc) || slotForNpc < 1) && battleArgs.length > 0) {
+      const searchName = battleArgs.join(' ').toLowerCase();
+      const foundIdx = snapshotTeam.findIndex(p => p.species_name.toLowerCase() === searchName || formatPokemonName(p.species_name).toLowerCase() === searchName);
+      if (foundIdx !== -1) slotForNpc = foundIdx + 1;
+    }
+    if (!slotForNpc || slotForNpc < 1 || slotForNpc > snapshotTeam.length) {
+      return await reply(sock, msg, `❌ Use: *${prefix}trocar [1-${snapshotTeam.length}]* para escolher o substituto na batalha de Ginásio/Liga.`);
+    }
+    const targetPokemon = snapshotTeam[slotForNpc - 1];
+    const result = await performNpcTeamSwitch(userId, groupId, targetPokemon.id);
+    if (!result.success) {
+      return await reply(sock, msg, result.message);
+    }
+    if (result.battleEnded) {
+      const outcome = resolveNpcTeamBattleOutcome(result.session);
+      return await reply(sock, msg, `${result.message}\n\n${outcome.message}`);
+    }
+    return await sendNpcTeamBattleScreen(sock, msg, userId, groupId, result.session, result.message, prefix);
+  }
+
   let slot = parseInt(args[0]);
   const party = getParty(userId, groupId);
 
@@ -2107,11 +2314,30 @@ async function cmdSwitch(sock, msg, userId, groupId, args, prefix) {
 }
 
 async function cmdFlee(sock, msg, userId, groupId) {
+  const npcTeamBattle = getActiveNpcTeamBattle(userId, groupId);
+  if (npcTeamBattle) {
+    const result = fleeNpcTeamBattle(userId, groupId);
+    if (result.success) {
+      const outcome = resolveNpcTeamBattleOutcome({ ...npcTeamBattle, status: 'fled' });
+      return await reply(sock, msg, outcome.message || result.message);
+    }
+    return await reply(sock, msg, result.message);
+  }
+
   const result = fleeBattle(userId, groupId);
   await reply(sock, msg, result.message);
 }
 
 async function cmdUseItemInBattle(sock, msg, userId, groupId, args, prefix) {
+  const npcTeamBattle = getActiveNpcTeamBattle(userId, groupId);
+  if (npcTeamBattle) {
+    // Decisão documentada (docs/COMBATE_GINASIO_2_0.md): itens — incluindo
+    // revives — ficam desabilitados DENTRO de batalhas de Ginásio/Elite
+    // Four/Campeão nesta versão, para não trivializar a derrota em um modo
+    // PvE sem permadeath. Cure/revive seu time com !curar entre batalhas.
+    return await reply(sock, msg, '❌ Itens ainda não podem ser usados durante batalhas de Ginásio/Elite Four/Campeão nesta versão. Use *!curar* antes de desafiar novamente.');
+  }
+
   const itemKey = args[0]?.toLowerCase();
   if (!itemKey) {
     return await reply(sock, msg, `❌ Use: ${prefix}usaritem [item]\nExemplo: ${prefix}usaritem potion`);
@@ -2127,6 +2353,111 @@ async function cmdUseItemInBattle(sock, msg, userId, groupId, args, prefix) {
     await sendBattleTurn(sock, msg, b.id, activePokemon, oppPokemon, b.weather, result.message, b.current_turn, prefix);
   } else {
     await reply(sock, msg, result.message);
+  }
+}
+
+/**
+ * Tela interativa de batalha de Ginásio/Elite Four/Campeão (Combate 2.0).
+ * Reaproveita o mesmo gerador de imagem da batalha PvP (generateBattleScreen),
+ * agora parametrizado por arenaTheme/battleMode, e cai em um fallback de
+ * texto puro se a imagem falhar por qualquer motivo (nunca trava a batalha).
+ */
+async function sendNpcTeamBattleScreen(sock, msg, userId, groupId, session, customNotice = '', prefix = '!') {
+  try {
+    // Tudo nesta tela vem EXCLUSIVAMENTE do snapshot congelado da sessão
+    // (nunca de getParty/getPokemonById) — ver battle/npcBattle.js e
+    // docs/COMBATE_GINASIO_2_0.md, seção "Isolamento da Sessão".
+    const playerMon = getSnapshotPokemon(session, session.player_active_id);
+    const npcMon = session.npcTeam[session.npc_active_index] || session.npcTeam[0];
+    const counts = computeSurvivorCounts(session);
+    const trainer = getOrCreateTrainer(userId, groupId);
+    const trainerNick = trainer?.name || userId.split('@')[0];
+    const npcLabel = session.npc_label || 'Treinador NPC';
+    const awaitingSwitch = isAwaitingPlayerSwitch(session);
+    const actionToken = buildBattleActionToken(session.id, session.turn);
+
+    let fullText = customNotice ? `${customNotice}\n\n` : '';
+    fullText += `⚔️ *COMBATE:* @${trainerNick} 🆚 ${npcLabel}\n`;
+    fullText += `🧬 Seus vivos: *${counts.playerAlive}/${counts.playerTotal}* • Adversário vivos: *${counts.npcAlive}/${counts.npcTotal}*`;
+    if (awaitingSwitch && playerMon) {
+      fullText += `\n\n💥 *${formatPokemonName(playerMon.species_name)} desmaiou!* Escolha um substituto no botão 🔄 TROCAR.`;
+    }
+
+    const safePlayerMon = playerMon || { species_id: 0, species_name: 'unknown', current_hp: 0, stat_hp: 1, level: 1 };
+
+    let imgBuffer = null;
+    try {
+      imgBuffer = await generateBattleScreen(safePlayerMon, npcMon, 'none', true, trainerNick, npcLabel, {
+        arenaTheme: session.arena_theme, battleMode: session.battle_mode, teamCounts: counts
+      });
+    } catch (renderErr) {
+      console.error('[Ginásio 2.0] Falha ao renderizar tela de batalha, usando fallback textual:', renderErr?.message || renderErr);
+    }
+
+    const snapshotTeam = [...(session.playerSnapshot || [])].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
+    const movesForActive = playerMon?.moves || [];
+    const attackRows = awaitingSwitch ? [] : movesForActive.map((m, idx) => ({
+      header: `PP: ${m.pp}/${m.maxPp}`,
+      title: `${formatPokemonName(m.name)} (${(m.type || 'normal').toUpperCase()})`,
+      description: `Poder: ${m.power} | Precisão: ${m.accuracy}%`,
+      id: `${prefix}pk atacar ${actionToken} ${idx + 1}`
+    }));
+
+    const switchRows = snapshotTeam
+      .filter(p => Number(p.current_hp) > 0 && String(p.id) !== String(session.player_active_id))
+      .map(p => {
+        const slotNum = snapshotTeam.findIndex(item => String(item.id) === String(p.id)) + 1;
+        return {
+          header: `❤️ HP: ${p.current_hp}/${p.stat_hp}`,
+          title: formatPokemonName(p.species_name),
+          description: `Nv. ${p.level} (Slot ${slotNum})`,
+          id: `${prefix}pk trocar ${actionToken} ${slotNum}`
+        };
+      });
+
+    const buttons = [];
+    if (attackRows.length > 0) {
+      buttons.push({ name: 'single_select', buttonParamsJson: JSON.stringify({ title: '⚔️ ATACAR', sections: [{ title: 'Seus Movimentos', rows: attackRows }] }) });
+    }
+    if (switchRows.length > 0) {
+      buttons.push({ name: 'single_select', buttonParamsJson: JSON.stringify({ title: '🔄 TROCAR', sections: [{ title: 'Seu Time', rows: switchRows }] }) });
+    }
+    buttons.push({
+      name: 'single_select',
+      buttonParamsJson: JSON.stringify({
+        title: '🎒 ITENS',
+        sections: [{
+          title: 'Itens em combate',
+          rows: [{
+            header: 'Indisponível nesta versão',
+            title: 'Use !curar antes da próxima batalha',
+            description: 'Itens durante Ginásio/Elite Four/Campeão ainda não foram liberados (decisão documentada em docs/COMBATE_GINASIO_2_0.md)',
+            id: `${prefix}pk curar`
+          }]
+        }]
+      })
+    });
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏃 DESISTIR', id: `${prefix}pk fugir` }) });
+
+    if (!imgBuffer || !sock.waUploadToServer) {
+      return await sendInteractiveMessage(sock, msg.key.remoteJid, '⚔️ BATALHA DE GINÁSIO/LIGA', fullText, `${trainerNick} VS ${npcLabel}`, buttons, msg);
+    }
+
+    const media = await prepareWAMessageMedia({ image: imgBuffer, mimetype: 'image/jpeg' }, { upload: sock.waUploadToServer, mediaCache: undefined, logger: undefined });
+    if (!media || !media.imageMessage) {
+      return await sendInteractiveMessage(sock, msg.key.remoteJid, '⚔️ BATALHA DE GINÁSIO/LIGA', fullText, `${trainerNick} VS ${npcLabel}`, buttons, msg);
+    }
+
+    const interactiveMessage = {
+      header: { title: '⚔️ BATALHA DE GINÁSIO/LIGA', hasMediaAttachment: true, imageMessage: media.imageMessage },
+      body: { text: fullText },
+      footer: { text: `⚔️ ${trainerNick} VS ${npcLabel}` },
+      nativeFlowMessage: { buttons, messageVersion: 1 }
+    };
+    await sock.sendMessage(msg.key.remoteJid, { interactiveMessage }, { quoted: msg });
+  } catch (err) {
+    console.error('[Ginásio 2.0] Erro fatal ao enviar tela de batalha:', err);
+    await reply(sock, msg, `${customNotice || ''}\n\n⚠️ Erro visual, mas a batalha continua! Use *!atacar [1-4]* para prosseguir.`);
   }
 }
 
@@ -2170,30 +2501,81 @@ async function sendInteractiveGymMenu(sock, msg, userId, groupId, prefix = '!') 
     }
   ];
 
-  const text = `🏟️ *LIGA POKÉMON - DESAFIO DE GINÁSIOS*\n\nVocê possui *${userBadges.length}/8 Insígnias* da Liga Kanto.\nSelecione o ginásio que deseja desafiar nos botões abaixo:`;
+  if (userBadges.length >= 8) {
+    buttons.unshift({
+      name: 'quick_reply',
+      buttonParamsJson: JSON.stringify({ display_text: '⚔️ DESAFIAR ELITE FOUR', id: `${prefix}pk ginasio elite` })
+    });
+  }
+
+  const text = `🏟️ *LIGA POKÉMON - DESAFIO DE GINÁSIOS*\n\nVocê possui *${userBadges.length}/8 Insígnias* da Liga Kanto.\nSelecione o ginásio que deseja desafiar nos botões abaixo:` +
+    (userBadges.length >= 8 ? `\n\n🌟 *Todas as insígnias conquistadas! Você pode desafiar a Elite Four!*` : '');
 
   await sendInteractiveMessage(sock, msg.key.remoteJid, '🏟️ GINÁSIOS DE KANTO', text, 'Desafie os Líderes de Ginásio', buttons, msg);
 }
 
+/**
+ * Combate 2.0: Ginásio/Elite Four/Campeão agora é uma batalha interativa de
+ * equipe com limite progressivo (ver battle/npcBattle.js), não mais a resolução automática
+ * instantânea de `challengeGym`/`simulateGymBattle` (mantidas só por
+ * compatibilidade, sem uso neste fluxo).
+ */
+/**
+ * Prévia da equipe escolhida (primeiros vivos por slot) mostrada ao iniciar
+ * Ginásio/Liga. Avisa quando o limite da etapa deixou Pokémon de fora.
+ */
+function buildTeamPreviewNotice(startResult, prefix = '!') {
+  const team = startResult.battleTeam || [];
+  const names = team.map((p, i) => `${i + 1}. ${formatPokemonName(p.species_name)} (Nv. ${p.level})`).join('\n');
+  let notice = `⚔️ *DESAFIO INICIADO!*
+
+👥 *Sua equipe (${team.length}):*
+${names}`;
+  // Cortados pelo limite da etapa (vivos que não couberam) vs. desmaiados (nunca entram).
+  const cutByLimit = Math.max(0, (startResult.aliveCount ?? team.length) - team.length);
+  const fainted = Math.max(0, (startResult.partySize || 0) - (startResult.aliveCount ?? team.length));
+  if (cutByLimit > 0) {
+    notice += `
+
+📌 Esta etapa leva no máximo *${startResult.teamLimit}* Pokémon (os primeiros vivos do seu time); *${cutByLimit}* ficaram de fora. Para escolher outros: *${prefix}fugir* (sem penalidade), reordene com *${prefix}lider* / *${prefix}equipar* e desafie de novo.`;
+  }
+  if (fainted > 0) {
+    notice += `
+
+💤 *${fainted}* Pokémon desmaiado(s) não entram na batalha (use *${prefix}curar* antes de desafiar).`;
+  }
+  return notice;
+}
+
 async function cmdGym(sock, msg, userId, groupId, args, prefix = '!') {
+  // Antes de qualquer novo desafio: uma vitória não paga (queda do processo)
+  // deixaria elite_progress/gym_progress atrasados e o jogador repetiria a luta.
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
+  const activeNpcBattle = getActiveNpcTeamBattle(userId, groupId);
+  if (activeNpcBattle) {
+    return await sendNpcTeamBattleScreen(sock, msg, userId, groupId, activeNpcBattle, '⚠️ *VOCÊ JÁ ESTÁ EM UMA BATALHA DE GINÁSIO/LIGA ATIVA!*', prefix);
+  }
+
   if (!args || !args[0]) {
     return await sendInteractiveGymMenu(sock, msg, userId, groupId, prefix);
   }
 
-  const gymId = parseInt(args[0]);
-  const result = await challengeGym(userId, groupId, gymId);
-
-  const buttons = [
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏟️ VOLTAR AOS GINÁSIOS', id: `${prefix}pk ginasio` }) },
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏥 CURAR TIME', id: `${prefix}pk curar` }) }
-  ];
-
-  if (result.won) {
-    checkAchievements(userId, groupId, 'gym');
-    updateQuestProgress(userId, groupId, 'gym_challenge', 1);
+  let startResult;
+  const subArg = String(args[0]).toLowerCase();
+  if (subArg === 'elite') {
+    startResult = await startEliteFourChallenge(userId, groupId);
+  } else if (subArg === 'champion' || subArg === 'campeao') {
+    startResult = await startChampionChallenge(userId, groupId);
+  } else {
+    const gymId = parseInt(args[0]);
+    startResult = await startGymChallenge(userId, groupId, gymId);
   }
 
-  await sendInteractiveMessage(sock, msg.key.remoteJid, '🏟️ DESAFIO DE GINÁSIO', result.message, 'Resultado da batalha', buttons, msg);
+  if (!startResult.success) {
+    return await reply(sock, msg, startResult.message);
+  }
+
+  await sendNpcTeamBattleScreen(sock, msg, userId, groupId, startResult.session, buildTeamPreviewNotice(startResult, prefix), prefix);
 }
 
 async function cmdBadges(sock, msg, userId, groupId, prefix = '!') {
@@ -2220,6 +2602,7 @@ async function cmdBadges(sock, msg, userId, groupId, prefix = '!') {
 }
 
 async function cmdRaid(sock, msg, userId, groupId, args, prefix = '!') {
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
   if (args[0] === 'criar') {
     const result = await createRaid(groupId, userId);
     if (result.success) updateQuestProgress(userId, groupId, 'raid_join', 1);
@@ -2321,6 +2704,7 @@ async function cmdRaid(sock, msg, userId, groupId, args, prefix = '!') {
 }
 
 async function cmdJoinRaid(sock, msg, userId, groupId, args) {
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
   let raidId = parseInt(args[0]);
   if (!raidId) {
     const raids = getActiveRaids(groupId);
@@ -2336,6 +2720,7 @@ async function cmdJoinRaid(sock, msg, userId, groupId, args) {
 }
 
 async function cmdRaidAttack(sock, msg, userId, groupId, args) {
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
   let raidId = parseInt(args[0]);
   if (!raidId) {
     const raids = getActiveRaids(groupId);
@@ -2498,6 +2883,7 @@ async function sendEvolutionStoneMenu(sock, msg, pokemon, userId, groupId, prefi
 }
 
 async function cmdEvolve(sock, msg, userId, groupId, args, prefix = '!') {
+  if (await blockIfNpcBattleActive(sock, msg, userId, groupId)) return;
   if (!args || args.length === 0 || !args[0]) {
     return await sendEvolutionPokemonMenu(sock, msg, userId, groupId, prefix);
   }
@@ -3035,6 +3421,7 @@ async function cmdMarket(sock, msg, userId, groupId, args, prefix = '!') {
 }
 
 async function cmdSell(sock, msg, userId, groupId, args, prefix = '!') {
+  if (await blockIfNpcBattleActive(sock, msg, userId, groupId)) return;
   if (!args || args.length === 0 || !args[0]) {
     return await sendSellPokemonMenu(sock, msg, userId, groupId, prefix);
   }
@@ -4282,6 +4669,7 @@ async function cmdModoPoke(sock, msg, userId, groupId, args, cmd, isOwner, isAdm
 }
 
 async function cmdRankedBattle(sock, msg, userId, groupId, args, prefix) {
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
   const trainer = getOrCreateTrainer(userId);
   const party = getParty(userId);
   if (!party.length) return await reply(sock, msg, '❌ Você precisa de Pokémon no time para batalhar!');
@@ -5035,6 +5423,7 @@ async function cmdPet(sock, msg, userId, groupId, args, prefix = '!') {
 }
 
 async function cmdNpc(sock, msg, userId, groupId, args = [], cmdName = 'pknpc', prefix = '!') {
+  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
   let difficulty = args[0]?.toLowerCase();
 
   if (cmdName === 'pknpcepico') difficulty = 'epico';
@@ -5208,6 +5597,7 @@ async function sendSynthesisPicker(sock, msg, userId, rarity, page, selectedIds,
 }
 
 async function cmdSintese(sock, msg, userId, groupId, args = [], prefix = '!') {
+  if (await blockIfNpcBattleActive(sock, msg, userId, groupId)) return;
   const trainer = getOrCreateTrainer(userId, groupId);
   const argRarity = args[0] ? args[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : null;
 
@@ -5390,7 +5780,13 @@ export {
   handlePokemonCommand, initPokemon, startAutoSpawn, stopAutoSpawn, initAllGroupSpawns,
   setPokemonSocket, getPokemonSocket,
   sendSpawnMessageWithButtons, sendInteractiveCaptureMenu, sendInteractiveHelpMenu, sendInteractiveGymMenu, sendInteractiveMessage,
-  reply, sendImage, generateHPBar, generateProgressBar
+  reply, sendImage, generateHPBar, generateProgressBar,
+  // Exportados apenas para teste direto da integridade da sessão de Ginásio/
+  // Liga (ver start/test/npc-battle-session-isolation.test.mjs) — nunca
+  // chamar handlePokemonCommand nos testes offline: ele registra um
+  // setInterval permanente (initPokemon) que trava `node --test`.
+  blockIfNpcBattleActive, guardNpcBattleCommand, normalizePokemonCommand, buildBattleActionToken, extractBattleActionToken, resolveBattleActionArgs,
+  sendNpcTeamBattleScreen, cmdAttack, cmdSwitch, cmdCurar, cmdBattle, cmdGym
 };
 
 // ═══════════════════════════════════════════════════

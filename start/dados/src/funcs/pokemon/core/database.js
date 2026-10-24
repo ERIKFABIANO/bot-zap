@@ -574,7 +574,48 @@ function runMigrations() {
       created_at INTEGER DEFAULT (strftime('%s','now') * 1000),
       UNIQUE(target_id, liker_id)
     )`,
-    `ALTER TABLE group_settings ADD COLUMN spawn_timer_minutes INTEGER DEFAULT 15`
+    `ALTER TABLE group_settings ADD COLUMN spawn_timer_minutes INTEGER DEFAULT 15`,
+    // Combate Ginásio/Elite Four/Champion 2.0 (batalha interativa de equipe
+    // contra NPC). Tabela própria e separada de `battles` (PvP) para que uma
+    // falha ou troca de regra aqui nunca arrisque o fluxo de PvP existente.
+    `CREATE TABLE IF NOT EXISTS npc_battles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      group_id TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      context_id TEXT,
+      arena_theme TEXT DEFAULT 'default',
+      battle_mode TEXT DEFAULT 'gym',
+      npc_label TEXT,
+      player_party_ids TEXT NOT NULL DEFAULT '[]',
+      player_moves_cache TEXT NOT NULL DEFAULT '{}',
+      player_types_cache TEXT NOT NULL DEFAULT '{}',
+      player_active_id INTEGER,
+      npc_team TEXT NOT NULL DEFAULT '[]',
+      npc_active_index INTEGER DEFAULT 0,
+      turn INTEGER DEFAULT 1,
+      current_turn TEXT NOT NULL DEFAULT 'player',
+      status TEXT NOT NULL DEFAULT 'active',
+      reward_payload TEXT NOT NULL DEFAULT '{}',
+      reward_granted INTEGER DEFAULT 0,
+      battle_log TEXT NOT NULL DEFAULT '[]',
+      started_at INTEGER DEFAULT (strftime('%s','now') * 1000),
+      last_action INTEGER DEFAULT (strftime('%s','now') * 1000),
+      expires_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_npc_battles_active ON npc_battles(user_id, group_id, status)`,
+    // Correção de integridade (snapshot real da equipe): `player_snapshot`
+    // guarda o estado COMPLETO e congelado de cada Pokémon do jogador no
+    // início da sessão (stats, HP atual, status, golpes com PP/PP máximo,
+    // tipos, slot original). A partir deste snapshot, qualquer comando fora
+    // da batalha (!curar, !lider, box, venda, troca, síntese, evolução etc.)
+    // deixa de poder interferir no combate em andamento — ver npcBattle.js e
+    // docs/COMBATE_GINASIO_2_0.md (seção "Isolamento da Sessão").
+    `ALTER TABLE npc_battles ADD COLUMN player_snapshot TEXT NOT NULL DEFAULT '[]'`,
+    // Garante que o estado final (HP/status/PP) do snapshot só seja aplicado
+    // de volta aos Pokémon reais do jogador exatamente uma vez por sessão,
+    // mesmo em caso de retry/reconexão/expiração processada mais de uma vez.
+    `ALTER TABLE npc_battles ADD COLUMN snapshot_applied INTEGER DEFAULT 0`
   ];
   for (const sql of migrations) {
     try { db.exec(sql); } catch (e) { /* ignorar duplicatas */ }
