@@ -22,10 +22,38 @@ const { startNpcTeamBattle, getActiveNpcTeamBattle, fleeNpcTeamBattle } = await 
 const {
   blockIfNpcBattleActive, buildBattleActionToken, extractBattleActionToken,
   resolveBattleActionArgs, cmdAttack, cmdSwitch, cmdCurar, cmdBattle, cmdGym,
-  guardNpcBattleCommand, normalizePokemonCommand, handlePokemonCommand
+  guardNpcBattleCommand, normalizePokemonCommand, parseBoxArgs, buildBoxArgs,
+  buildNpcBattleStatusText, handlePokemonCommand
 } = await import('../dados/src/funcs/pokemon/commands/handler.js');
 
 const db = getDB();
+
+test('Box: parser combina busca, tipo, nível, shiny, favoritos e ordenação sem perder paginação', () => {
+  const parsed = parseBoxArgs(['3', 'tipo:fogo', 'nivel:80-40', 'shiny', 'favoritos', 'ordem:nivel', 'buscar', 'char']);
+  assert.deepEqual(parsed, {
+    page: 3,
+    search: 'char',
+    filters: { type: 'fire', minLevel: 40, maxLevel: 80, shiny: true, favorite: true, sort: 'nivel' }
+  });
+  assert.equal(buildBoxArgs(parsed.page, parsed.search, parsed.filters), '3 tipo:fire nivel:40-80 shiny favoritos ordem:nivel buscar char');
+  assert.equal(parseBoxArgs(['tipo:eletrico']).filters.type, 'electric');
+});
+
+test('status de batalha resume HP, condição, PP, equipes e histórico recente', () => {
+  const session = {
+    turn: 4, player_active_id: 7, npc_active_index: 0, npc_label: 'Misty',
+    playerSnapshot: [{ id: 7, slot: 0, species_name: 'pikachu', level: 30, current_hp: 42, stat_hp: 70, status_condition: 'paralysis', moves: [{ name: 'thunderbolt', pp: 8, maxPp: 15 }] }],
+    npcTeam: [{ species_name: 'starmie', level: 32, current_hp: 55, stat_hp: 100, status_condition: 'none' }],
+    battleLog: ['ação antiga', 'Pikachu atacou', 'Starmie respondeu']
+  };
+  const text = buildNpcBattleStatusText(session, { includeHistory: true, historyLimit: 2 });
+  assert.match(text, /Turno 4/);
+  assert.match(text, /42\/70/);
+  assert.match(text, /paralisado/);
+  assert.match(text, /PP 8\/15/);
+  assert.doesNotMatch(text, /ação antiga/);
+  assert.match(text, /Pikachu atacou/);
+});
 
 let nextOwnerSeq = 1;
 function freshOwnerId() {

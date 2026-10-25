@@ -305,9 +305,31 @@ o HP/PP deles.
 - Duplo requisito de nível (`getGymRequirements` / `GYM_MIN_TRAINER_LEVELS` em
   `battle/gym.js`): nível do **treinador** pela tabela
   `[1, 3, 4, 5, 6, 8, 9, 11]` (ginásios 1..8, compatível com a progressão
-  natural pelo XP dos ginásios) **e** nível do **Pokémon líder** ≥
-  `difficulty * 10` (mínimo anterior mantido). A mensagem de bloqueio mostra os
-  dois (atual x mínimo, ✅/❌).
+  natural pelo XP dos ginásios) **e** nível do **Pokémon líder** ≥ nível do
+  líder NPC do ginásio (regra confirmada: líder do jogador >= líder do ginásio).
+  Fonte única: `getGymRequirements` lê `GYM_LEADER_MIN_LEVELS`
+  (`[12, 18, 21, 29, 37, 38, 42, 90]`): para os ginásios 1-7 é o nível do
+  **primeiro** Pokémon da equipe de cada líder em `gyms.leader_pokemon` (níveis
+  NPC inalterados) e o ginásio 8 usa `GYM_NPC_LEVEL_OVERRIDES[8]` (Giovanni,
+  todos Nv.90), sem divergência entre requisito e equipe NPC; um teste de
+  coerência compara os requisitos com o 1º Pokémon da seed e com o override.
+  A mensagem de bloqueio e o menu mostram os dois (atual x mínimo, ✅/❌).
+  O dono continua ignorando ordem e mínimos.
+
+  | Ginásio | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 (Giovanni) |
+  |---|---|---|---|---|---|---|---|---|
+  | Treinador mín. | 1 | 3 | 4 | 5 | 6 | 8 | 9 | 11 |
+  | Pokémon líder mín. (1º NPC) | 12 | 18 | 21 | 29 | 37 | 38 | 42 | **90** |
+
+  (Antes: `difficulty * 10` = 10, 20, … 80.)
+- Fluxo legado: `challengeGym(userId, groupId, gymId, { isOwner = false })`
+  (resolução automática; exportada em `pokemon/index.js` e importada pelo
+  handler, sem uso no fluxo padrão) valida ordem e níveis pelas **mesmas**
+  funções do fluxo atual (`getGymOrderBlock` / `getGymLevelBlock`, que usam
+  `getGymRequirements`), então os requisitos não divergem; `isOwner` ignora
+  também o cooldown de 7 dias do legado. Há teste comparando as mensagens e uma
+  auditoria estática contra `difficulty * 10`. (`challengeEliteFour` legado não
+  foi alterada.)
 - Ordem de checagem: sessão ativa → ordem/ginásio concluído → cooldown do
   líder (2 h) → níveis.
 - Elite Four continua exigindo as 8 insígnias (e cooldown de 15 dias após
@@ -349,8 +371,9 @@ ataque, defesa, velocidade, nível, precisão e golpes **não mudam**.
 |---|---|
 | Ginásios 1-3 | 1.15 |
 | Ginásios 4-6 | 1.20 |
-| Ginásios 7-8 | 1.25 |
-| Elite Four inteira (incl. Lance) | 1.25 |
+| Ginásio 7 (Blaine) | 1.25 |
+| Ginásio 8 (Giovanni) | **1.50** |
+| Elite Four inteira (incl. Lance) | **1.50** |
 | Campeão | 1.30 |
 
 - Helper exportado: `getNpcHpMultiplier(kind, difficulty)` em `battle/gym.js`
@@ -359,10 +382,39 @@ ataque, defesa, velocidade, nível, precisão e golpes **não mudam**.
   `current_hp = stat_hp`.
 - Aplicado uma única vez, ao montar o time: a sessão persiste o time pronto em
   `npc_battles.npc_team`; retomada/turnos não reaplicam (testado).
-- O teste determinístico do Lance (`Math.random` fixo, 6 Pokémon Nv.100)
-  continua vencendo com o HP ampliado, sem alterar a equipe do teste.
+- Revisão posterior (dificuldade): Giovanni e a Elite Four subiram de 1.25
+  para **1.50**; Campeão (1.30) e os ginásios 1-7 não mudaram.
 - Ajustes futuros de dificuldade devem mexer nesta tabela (e não no limite de
   equipe, seção 3.1).
+
+### 3.3.1 Níveis dos NPCs: Giovanni e Elite Four
+
+Ajuste de dificuldade local (os requisitos de entrada e o teto do jogador
+não mudaram: treinador Elite 11, líder 70, teto 90):
+
+| NPC | Nível (todos os Pokémon da equipe) |
+|---|---|
+| Giovanni (ginásio 8) | **90** |
+| Lorelei | **70** |
+| Bruno | **73** |
+| Agatha | **76** |
+| Lance | **80** |
+
+- Elite Four: níveis gravados direto em `ELITE_FOUR` (`battle/gym.js`).
+- Giovanni: `GYM_NPC_LEVEL_OVERRIDES` / `getGymNpcSpecs(gym)` sobrescrevem o
+  nível dos `gyms.leader_pokemon` (que só é semeado em bancos novos; assim o
+  ajuste vale também em bancos existentes). Ginásios 1-7 e Campeão intactos
+  (Campeão: 59, 59, 61, 65, 63, 65).
+- **Impacto na vencibilidade (Lance)**: a espécie/golpes do Lance não mudaram, mas
+  seus Pokémon foram de Nv. 56-62 e HP x1.25 para Nv. 80 e HP x1.50. O time
+  fictício do teste (6 Pokémon Nv.90, HP 500 / Atk 400 / Def 300) ainda vence,
+  mas agora **perde Pokémon durante a luta** (antes não perdia nenhum); o loop
+  do teste precisou tratar a troca forçada. Caracterização determinística
+  (`Math.random` fixo, estratégia ingênua de sempre usar o 1º golpe): time
+  realista Nv.90 com HP 300 / Atk 250 / Def 200 vence deixando 1 sobrevivente;
+  com HP 240 / Atk 200 / Def 160 (~20% menos) perde. Isto é, Lance está
+  "difícil mas vencível" para um time forte e bem escolhido, e sem margem para
+  um time mediano — playtest com times reais é recomendado.
 
 ### 3.4 Elite Four: líder mínimo 70 e teto de nível 90
 

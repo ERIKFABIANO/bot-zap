@@ -24,6 +24,9 @@ Toque no botão *📋 MENU DE NAVEGAÇÃO* abaixo para acessar todas as funciona
 • *${prefix}time* ── Seu Time Principal
 • *${prefix}curar* ── Centro Pokémon (Recuperar HP/PP)
 • *${prefix}box* ── Gerenciar Pokémon Guardados
+• *${prefix}pk box ajuda* ── Filtros e ordenação da Box
+• *${prefix}pk comparar [ID/nome] [ID/nome]* ── Comparar dois Pokémon
+• *${prefix}pk statusbatalha* ── Estado da batalha de Ginásio/Liga
 • *${prefix}pkfazenda* ── Fazenda Pokémon (Cultivo de Frutas/Bagas)
 • *${prefix}pkpet* ── Cuidar e Equipar seu PokéPet (XP Passivo)
 • *${prefix}shop* ── PokéShop (Bolas, Poções e Itens)
@@ -52,6 +55,7 @@ Toque no botão *📋 MENU DE NAVEGAÇÃO* abaixo para acessar todas as funciona
                             { header: '⚡ Time', title: 'Meu Time Pokémon', description: 'Ver Pokémon ativos, HP e XP', id: `${prefix}pktime` },
                             { header: '🏥 Cura', title: 'Centro Pokémon', description: 'Restaurar HP e PP de todo o time', id: `${prefix}pkcurar` },
                             { header: '📦 Box', title: 'Pokémon Storage Box', description: 'Gerenciar Pokémon guardados', id: `${prefix}pkbox` },
+                            { header: '⚖️ Comparar', title: 'Comparar dois Pokémon', description: 'Confrontar atributos e IVs usando os IDs', id: `${prefix}pk comparar` },
                             { header: '🧬 Síntese', title: 'Síntese / Fusão Pokémon', description: 'Fundir Pokémon excedentes com proteção de espécie', id: `${prefix}pksintese` },
                             { header: '📖 Dex', title: 'Pokédex Regional', description: 'Consultar informações de espécies', id: `${prefix}pkdex` }
                         ]
@@ -79,6 +83,7 @@ Toque no botão *📋 MENU DE NAVEGAÇÃO* abaixo para acessar todas as funciona
                             { header: '🤝 Trocar', title: 'Trocar Pokémon (@user)', description: 'Propor trocas de Pokémon com !trocar @user', id: `${prefix}pktrocar` },
                             { header: '🎁 Doar', title: 'Doar PokéCoins (@user)', description: 'Transferir moedas para outro jogador', id: `${prefix}pkdoar` },
                             { header: '🏟️ Ginásios', title: 'Líderes de Ginásio', description: 'Enfrentar os 8 Ginásios de Kanto', id: `${prefix}pkginasio` },
+                            { header: '📊 Status', title: 'Status da Batalha Atual', description: 'HP, PP, efeitos e sobreviventes do Ginásio/Liga', id: `${prefix}pk statusbatalha` },
                             { header: '🎖️ Badges', title: 'Coleção de Insígnias', description: 'Ver suas insígnias conquistadas', id: `${prefix}pkbadges` },
                             { header: '🚨 Raids', title: 'Raids Coletivas', description: 'Batalhas cooperativas de Boss', id: `${prefix}pkraid` },
                             { header: '🏆 Ranked', title: 'Liga Ranqueada', description: 'Subir no Ranking ELO', id: `${prefix}pkranked` }

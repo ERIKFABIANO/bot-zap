@@ -33,9 +33,20 @@ function getGymPlayerTeamLimit(difficulty) {
 
 // Multiplicador de dificuldade aplicado SOMENTE ao HP máximo/inicial dos Pokémon
 // NPC (ataque, defesa, velocidade, nível, precisão e golpes não mudam).
-// Ginásios 1-3: 1.15 | 4-6: 1.20 | 7-8: 1.25 | Elite Four (incl. Lance): 1.25 | Campeão: 1.30.
-const NPC_HP_MULTIPLIER_ELITE = 1.25;
+// Ginásios 1-3: 1.15 | 4-6: 1.20 | 7: 1.25 | 8 (Giovanni): 1.50 | Elite Four (incl. Lance): 1.50 | Campeão: 1.30.
+const NPC_HP_MULTIPLIER_ELITE = 1.50;
 const NPC_HP_MULTIPLIER_CHAMPION = 1.30;
+
+// Nível dos Pokémon NPC por ginásio (sobrescreve o nível gravado em `gyms.leader_pokemon`,
+// que só é semeado em bancos novos). Ginásio 8 (Giovanni): todos no Nv. 90.
+// Elite Four: nível por treinador direto em ELITE_FOUR (Lorelei 70, Bruno 73, Agatha 76, Lance 80).
+const GYM_NPC_LEVEL_OVERRIDES = Object.freeze({ 8: 90 });
+
+function getGymNpcSpecs(gym) {
+  const level = GYM_NPC_LEVEL_OVERRIDES[gym.difficulty];
+  const specs = JSON.parse(gym.leader_pokemon);
+  return level ? specs.map(spec => ({ ...spec, level })) : specs;
+}
 
 function getNpcHpMultiplier(kind, difficulty = 1) {
   if (kind === 'champion') return NPC_HP_MULTIPLIER_CHAMPION;
@@ -43,7 +54,8 @@ function getNpcHpMultiplier(kind, difficulty = 1) {
   const d = Number(difficulty) || 1;
   if (d <= 3) return 1.15;
   if (d <= 6) return 1.20;
-  return 1.25;
+  if (d === 7) return 1.25;
+  return 1.50;
 }
 
 // Elite Four (membros comuns): Pokémon líder >= 70 para iniciar; qualquer Pokémon
@@ -55,12 +67,20 @@ const ELITE_PLAYER_LEVEL_CAP = 90;
 
 // Nível mínimo do TREINADOR por ginásio (índice = difficulty - 1), compatível
 // com a progressão natural pelo XP dos ginásios anteriores. O Pokémon líder
-// continua exigindo difficulty * 10. Ver docs/COMBATE_GINASIO_2_0.md, seção 3.2.
+// continua exigindo o nível do líder NPC (GYM_LEADER_MIN_LEVELS). Ver docs/COMBATE_GINASIO_2_0.md, seção 3.2.
 const GYM_MIN_TRAINER_LEVELS = Object.freeze([1, 3, 4, 5, 6, 8, 9, 11]);
+
+// Nível mínimo do Pokémon LÍDER do jogador por ginásio (índice = difficulty - 1):
+// regra confirmada — o líder do jogador deve ter nível >= ao do Pokémon do líder
+// NPC daquele ginásio. Os valores dos ginásios 1-7 são o nível do PRIMEIRO Pokémon
+// da equipe de cada líder em `gyms.leader_pokemon` (12, 18, 21, 29, 37, 38, 42;
+// teste de coerência garante que não divergem da seed). Ginásio 8 usa o override do
+// Giovanni (todos Nv.90) — fonte única com a equipe NPC, sem divergência.
+const GYM_LEADER_MIN_LEVELS = Object.freeze([12, 18, 21, 29, 37, 38, 42, GYM_NPC_LEVEL_OVERRIDES[8]]);
 
 function getGymRequirements(difficulty) {
   const d = Math.max(1, Math.min(GYM_MIN_TRAINER_LEVELS.length, Math.floor(Number(difficulty)) || 1));
-  return { trainerLevel: GYM_MIN_TRAINER_LEVELS[d - 1], pokemonLevel: d * 10 };
+  return { trainerLevel: GYM_MIN_TRAINER_LEVELS[d - 1], pokemonLevel: GYM_LEADER_MIN_LEVELS[d - 1] };
 }
 
 // Elite Four e Campeão
@@ -68,41 +88,41 @@ const ELITE_FOUR = [
   {
     name: 'Lorelei', type: 'ice',
     pokemon: [
-      { id: 87, name: 'dewgong', level: 54 },
-      { id: 91, name: 'cloyster', level: 53 },
-      { id: 80, name: 'slowbro', level: 54 },
-      { id: 124, name: 'jynx', level: 56 },
-      { id: 131, name: 'lapras', level: 60 }
+      { id: 87, name: 'dewgong', level: 70 },
+      { id: 91, name: 'cloyster', level: 70 },
+      { id: 80, name: 'slowbro', level: 70 },
+      { id: 124, name: 'jynx', level: 70 },
+      { id: 131, name: 'lapras', level: 70 }
     ]
   },
   {
     name: 'Bruno', type: 'fighting',
     pokemon: [
-      { id: 95, name: 'onix', level: 53 },
-      { id: 107, name: 'hitmonchan', level: 55 },
-      { id: 106, name: 'hitmonlee', level: 55 },
-      { id: 95, name: 'onix', level: 56 },
-      { id: 68, name: 'machamp', level: 58 }
+      { id: 95, name: 'onix', level: 73 },
+      { id: 107, name: 'hitmonchan', level: 73 },
+      { id: 106, name: 'hitmonlee', level: 73 },
+      { id: 95, name: 'onix', level: 73 },
+      { id: 68, name: 'machamp', level: 73 }
     ]
   },
   {
     name: 'Agatha', type: 'ghost',
     pokemon: [
-      { id: 94, name: 'gengar', level: 54 },
-      { id: 93, name: 'haunter', level: 53 },
-      { id: 94, name: 'gengar', level: 58 },
-      { id: 42, name: 'golbat', level: 54 },
-      { id: 94, name: 'gengar', level: 60 }
+      { id: 94, name: 'gengar', level: 76 },
+      { id: 93, name: 'haunter', level: 76 },
+      { id: 94, name: 'gengar', level: 76 },
+      { id: 42, name: 'golbat', level: 76 },
+      { id: 94, name: 'gengar', level: 76 }
     ]
   },
   {
     name: 'Lance', type: 'dragon',
     pokemon: [
-      { id: 148, name: 'dragonair', level: 56 },
-      { id: 148, name: 'dragonair', level: 56 },
-      { id: 130, name: 'gyarados', level: 58 },
-      { id: 142, name: 'aerodactyl', level: 60 },
-      { id: 149, name: 'dragonite', level: 62 }
+      { id: 148, name: 'dragonair', level: 80 },
+      { id: 148, name: 'dragonair', level: 80 },
+      { id: 130, name: 'gyarados', level: 80 },
+      { id: 142, name: 'aerodactyl', level: 80 },
+      { id: 149, name: 'dragonite', level: 80 }
     ]
   }
 ];
@@ -137,9 +157,47 @@ function getNextGym(trainer) {
 }
 
 /**
- * Simula uma batalha contra um Líder de Ginásio (IA)
+ * Regras de entrada de ginásio COMPARTILHADAS entre o fluxo atual
+ * (startGymChallenge) e o legado (challengeGym), para que os requisitos nunca
+ * divirjam. Retornam o resultado de bloqueio ({ success: false, message }) ou
+ * null quando liberado. O bypass do dono é decidido por quem chama (isOwner).
  */
-async function challengeGym(userId, groupId, gymId = null) {
+function getGymOrderBlock(trainer, gym) {
+  const badges = trainer.badges || [];
+  const progress = trainer.gym_progress || 0;
+  if (badges.includes(gym.badge_name) || gym.difficulty <= progress) {
+    return { success: false, message: `🏅 Você já conquistou o *${gym.badge_name}*!` };
+  }
+  if (gym.difficulty !== progress + 1) {
+    const next = getNextGym(trainer);
+    return { success: false, message: `🔒 *GINÁSIO BLOQUEADO!*\n\nOs ginásios devem ser enfrentados em ordem.${next ? `\n👉 Seu próximo desafio é *${next.name}* (Líder ${next.leader_name}).` : ''}` };
+  }
+  return null;
+}
+
+function getGymLevelBlock(trainer, gym, leadPokemon) {
+  if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
+  const req = getGymRequirements(gym.difficulty);
+  const trainerLevel = Number(trainer.level) || 1;
+  if (trainerLevel < req.trainerLevel || leadPokemon.level < req.pokemonLevel) {
+    const mark = ok => (ok ? '✅' : '❌');
+    return {
+      success: false,
+      message: `🔒 *REQUISITOS NÃO ATENDIDOS!*\n\n🏟️ ${gym.name} (Líder ${gym.leader_name})\n\n${mark(trainerLevel >= req.trainerLevel)} Treinador: Nv. *${trainerLevel}* (mínimo *${req.trainerLevel}*)\n${mark(leadPokemon.level >= req.pokemonLevel)} Pokémon líder: Nv. *${leadPokemon.level}* (mínimo *${req.pokemonLevel}*)`
+    };
+  }
+  return null;
+}
+
+/**
+ * Simula uma batalha contra um Líder de Ginásio (IA)
+ *
+ * LEGADO (resolução automática, ainda exportada em pokemon/index.js e importada
+ * pelo handler, mas sem uso no fluxo padrão): valida ordem e níveis com as MESMAS
+ * regras do fluxo atual (getGymOrderBlock/getGymLevelBlock). `isOwner` (default
+ * false, explícito) ignora cooldown de 7 dias, ordem, insígnia e níveis mínimos.
+ */
+async function challengeGym(userId, groupId, gymId = null, { isOwner = false } = {}) {
   const db = getDB();
   const trainer = getOrCreateTrainer(userId, groupId);
 
@@ -148,7 +206,7 @@ async function challengeGym(userId, groupId, gymId = null) {
   const lastGymLoss = trainer.last_gym_loss || 0;
   const gymCooldownMs = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
-  if (lastGymLoss > 0 && (now - lastGymLoss < gymCooldownMs)) {
+  if (!isOwner && lastGymLoss > 0 && (now - lastGymLoss < gymCooldownMs)) {
     const remaining = gymCooldownMs - (now - lastGymLoss);
     const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
     const hours = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
@@ -176,19 +234,17 @@ async function challengeGym(userId, groupId, gymId = null) {
     return { success: false, message: '❌ Ginásio não encontrado!' };
   }
 
-  // Verificar se já tem o badge
   const badges = trainer.badges || [];
-  if (badges.includes(gym.badge_name)) {
-    return { success: false, message: `🏅 Você já tem o *${gym.badge_name}*!` };
-  }
-
-  // Verificar nível mínimo
   const leadPokemon = getLeadPokemon(userId, groupId);
-  if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
 
-  const minLevel = gym.difficulty * 10;
-  if (leadPokemon.level < minLevel) {
-    return { success: false, message: `❌ Seu Pokémon precisa ser pelo menos nível *${minLevel}* para este ginásio!` };
+  if (!isOwner) {
+    // Ordem/insígnia + níveis (treinador e Pokémon líder): regras compartilhadas.
+    const orderBlock = getGymOrderBlock(trainer, gym);
+    if (orderBlock) return orderBlock;
+    const levelBlock = getGymLevelBlock(trainer, gym, leadPokemon);
+    if (levelBlock) return levelBlock;
+  } else if (!leadPokemon) {
+    return { success: false, message: '❌ Você não tem Pokémon no time!' };
   }
 
   // Simular batalha
@@ -197,7 +253,7 @@ async function challengeGym(userId, groupId, gymId = null) {
 
   if (result.won) {
     // Conceder badge
-    const newBadges = [...badges, gym.badge_name];
+    const newBadges = badges.includes(gym.badge_name) ? badges : [...badges, gym.badge_name];
     const newGymProgress = Math.max(trainer.gym_progress || 0, gym.difficulty);
 
     db.prepare('UPDATE trainers SET badges = ?, gym_progress = ?, updated_at = ? WHERE id = ?')
@@ -513,15 +569,8 @@ async function startGymChallenge(userId, groupId, gymId = null, { isOwner = fals
   // ginásio ignorando ordem, insígnia já obtida, cooldown e níveis mínimos.
   // Ainda precisa de sessão livre (acima) e de time válido (startNpcTeamBattle).
   if (!isOwner) {
-    const badges = trainer.badges || [];
-    const progress = trainer.gym_progress || 0;
-    if (badges.includes(gym.badge_name) || gym.difficulty <= progress) {
-      return { success: false, message: `🏅 Você já conquistou o *${gym.badge_name}*!` };
-    }
-    if (gym.difficulty !== progress + 1) {
-      const next = getNextGym(trainer);
-      return { success: false, message: `🔒 *GINÁSIO BLOQUEADO!*\n\nOs ginásios devem ser enfrentados em ordem.${next ? `\n👉 Seu próximo desafio é *${next.name}* (Líder ${next.leader_name}).` : ''}` };
-    }
+    const orderBlock = getGymOrderBlock(trainer, gym);
+    if (orderBlock) return orderBlock;
 
     const remainingCd = getGymCooldownRemainingMs(userId, groupId, gym.id);
     if (remainingCd > 0) {
@@ -532,22 +581,13 @@ async function startGymChallenge(userId, groupId, gymId = null, { isOwner = fals
       };
     }
 
-    if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
-
-    const req = getGymRequirements(gym.difficulty);
-    const trainerLevel = Number(trainer.level) || 1;
-    if (trainerLevel < req.trainerLevel || leadPokemon.level < req.pokemonLevel) {
-      const mark = ok => (ok ? '✅' : '❌');
-      return {
-        success: false,
-        message: `🔒 *REQUISITOS NÃO ATENDIDOS!*\n\n🏟️ ${gym.name} (Líder ${gym.leader_name})\n\n${mark(trainerLevel >= req.trainerLevel)} Treinador: Nv. *${trainerLevel}* (mínimo *${req.trainerLevel}*)\n${mark(leadPokemon.level >= req.pokemonLevel)} Pokémon líder: Nv. *${leadPokemon.level}* (mínimo *${req.pokemonLevel}*)`
-      };
-    }
+    const levelBlock = getGymLevelBlock(trainer, gym, leadPokemon);
+    if (levelBlock) return levelBlock;
   } else if (!leadPokemon) {
     return { success: false, message: '❌ Você não tem Pokémon no time!' };
   }
 
-  const gymPokemonSpecs = JSON.parse(gym.leader_pokemon);
+  const gymPokemonSpecs = getGymNpcSpecs(gym);
   const npcTeam = await buildNpcTeamFromSpecs(gymPokemonSpecs, { hpMultiplier: getNpcHpMultiplier('gym', gym.difficulty) });
 
   const startResult = await startNpcTeamBattle(userId, groupId, {
@@ -809,6 +849,6 @@ export {
   startEliteFourChallenge, resolveEliteBattleOutcome,
   startChampionChallenge, resolveChampionBattleOutcome,
   resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories,
-  getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT, GYM_MIN_TRAINER_LEVELS, getGymRequirements, getNpcHpMultiplier,
+  getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT, GYM_MIN_TRAINER_LEVELS, GYM_LEADER_MIN_LEVELS, getGymRequirements, getNpcHpMultiplier, getGymNpcSpecs,
   ELITE_MIN_LEAD_LEVEL, ELITE_MIN_TRAINER_LEVEL, ELITE_PLAYER_LEVEL_CAP
 };

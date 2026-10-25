@@ -186,6 +186,7 @@ async function createPokemon(ownerId, groupId, speciesId, options = {}) {
 
   const stats = calculateStats(bsNorm, ivs, evs, level, nature);
   const learnedMoves = generateMovesForPokemon(pokeData, level);
+  const pokemonTypes = (pokeData.types || []).map(t => typeof t === 'string' ? t : t?.type?.name).filter(Boolean);
 
   // Verificar party
   const party = getParty(ownerId);
@@ -197,7 +198,7 @@ async function createPokemon(ownerId, groupId, speciesId, options = {}) {
   const result = db.prepare(`
     INSERT INTO pokemon (
       owner_id, species_id, species_name, level, exp, gender, nature, ability,
-      hidden_ability, is_shiny, is_alpha, rarity, form,
+      hidden_ability, is_shiny, is_alpha, rarity, form, type1, type2,
       iv_hp, iv_atk, iv_def, iv_spa, iv_spd, iv_spe,
       ev_hp, ev_atk, ev_def, ev_spa, ev_spd, ev_spe,
       stat_hp, stat_atk, stat_def, stat_spa, stat_spd, stat_spe,
@@ -205,7 +206,7 @@ async function createPokemon(ownerId, groupId, speciesId, options = {}) {
       caught_in, caught_biome, caught_weather, caught_group, original_trainer,
       in_party, party_slot, in_box
     ) VALUES (
-      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
@@ -215,7 +216,7 @@ async function createPokemon(ownerId, groupId, speciesId, options = {}) {
     )
   `).run(
     ownerId, speciesId, pokeData.name, level, initialExp, gender, nature, ability,
-    hasHiddenAbility ? 1 : 0, isShiny ? 1 : 0, isAlpha ? 1 : 0, rarity, options.form || 'default',
+    hasHiddenAbility ? 1 : 0, isShiny ? 1 : 0, isAlpha ? 1 : 0, rarity, options.form || 'default', pokemonTypes[0] || 'normal', pokemonTypes[1] || null,
     ivs.hp, ivs.atk, ivs.def, ivs.spa, ivs.spd, ivs.spe,
     evs.hp, evs.atk, evs.def, evs.spa, evs.spd, evs.spe,
     stats.hp, stats.atk, stats.def, stats.spa, stats.spd, stats.spe,
@@ -301,21 +302,40 @@ function getParty(ownerId, groupId = null) {
 /**
  * Obtém os Pokémon armazenados no box do treinador
  */
-function getBox(ownerId, groupId = null, page = 1, limit = 20, search = '') {
+function getBox(ownerId, groupId = null, page = 1, limit = 20, search = '', filters = {}) {
   try {
     const db = getDB();
     const safePage = Math.max(1, Number(page) || 1);
     const safeLimit = Math.max(1, Math.min(50, Number(limit) || 20));
     const offset = (safePage - 1) * safeLimit;
     const normalizedSearch = String(search || '').trim().toLowerCase();
-    const hasSearch = normalizedSearch.length > 0;
-    const where = hasSearch
-      ? `owner_id = ? AND in_box = 1 AND (LOWER(species_name) LIKE ? OR CAST(id AS TEXT) = ?)`
-      : 'owner_id = ? AND in_box = 1';
-    const params = hasSearch
-      ? [ownerId, `%${normalizedSearch}%`, normalizedSearch, safeLimit, offset]
-      : [ownerId, safeLimit, offset];
-    return db.prepare(`SELECT * FROM pokemon WHERE ${where} ORDER BY caught_at DESC LIMIT ? OFFSET ?`)
+    const clauses = ['owner_id = ?', 'in_box = 1'];
+    const params = [ownerId];
+    if (normalizedSearch) {
+      clauses.push('(LOWER(species_name) LIKE ? OR CAST(id AS TEXT) = ?)');
+      params.push(`%${normalizedSearch}%`, normalizedSearch);
+    }
+    if (filters.type) {
+      clauses.push('(LOWER(type1) = ? OR LOWER(type2) = ?)');
+      params.push(String(filters.type).toLowerCase(), String(filters.type).toLowerCase());
+    }
+    if (filters.rarity) {
+      clauses.push('LOWER(rarity) = ?');
+      params.push(String(filters.rarity).toLowerCase());
+    }
+    if (filters.shiny) clauses.push('is_shiny = 1');
+    if (filters.favorite) clauses.push('is_favorite = 1');
+    if (Number.isFinite(filters.minLevel)) { clauses.push('level >= ?'); params.push(filters.minLevel); }
+    if (Number.isFinite(filters.maxLevel)) { clauses.push('level <= ?'); params.push(filters.maxLevel); }
+
+    const sortMap = {
+      recente: 'caught_at DESC', antigo: 'caught_at ASC',
+      nivel: 'level DESC, species_name ASC', nivel_asc: 'level ASC, species_name ASC',
+      nome: 'species_name COLLATE NOCASE ASC', id: 'id ASC', raridade: 'rarity DESC, level DESC'
+    };
+    const orderBy = sortMap[filters.sort] || sortMap.recente;
+    params.push(safeLimit, offset);
+    return db.prepare(`SELECT * FROM pokemon WHERE ${clauses.join(' AND ')} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
       .all(...params).map(parsePokemon);
   } catch (e) {
     console.error('Erro em getBox:', e.message);
@@ -592,15 +612,19 @@ function countPokemon(ownerId, groupId = null) {
 /**
  * Conta o total de Pokémon no box de um treinador
  */
-function countBoxPokemon(ownerId, groupId = null, search = '') {
+function countBoxPokemon(ownerId, groupId = null, search = '', filters = {}) {
   const db = getDB();
   const normalizedSearch = String(search || '').trim().toLowerCase();
-  if (!normalizedSearch) {
-    return db.prepare('SELECT COUNT(*) as c FROM pokemon WHERE owner_id = ? AND in_box = 1').get(ownerId).c;
-  }
-  return db.prepare(`SELECT COUNT(*) as c FROM pokemon
-    WHERE owner_id = ? AND in_box = 1 AND (LOWER(species_name) LIKE ? OR CAST(id AS TEXT) = ?)`)
-    .get(ownerId, `%${normalizedSearch}%`, normalizedSearch).c;
+  const clauses = ['owner_id = ?', 'in_box = 1'];
+  const params = [ownerId];
+  if (normalizedSearch) { clauses.push('(LOWER(species_name) LIKE ? OR CAST(id AS TEXT) = ?)'); params.push(`%${normalizedSearch}%`, normalizedSearch); }
+  if (filters.type) { clauses.push('(LOWER(type1) = ? OR LOWER(type2) = ?)'); params.push(String(filters.type).toLowerCase(), String(filters.type).toLowerCase()); }
+  if (filters.rarity) { clauses.push('LOWER(rarity) = ?'); params.push(String(filters.rarity).toLowerCase()); }
+  if (filters.shiny) clauses.push('is_shiny = 1');
+  if (filters.favorite) clauses.push('is_favorite = 1');
+  if (Number.isFinite(filters.minLevel)) { clauses.push('level >= ?'); params.push(filters.minLevel); }
+  if (Number.isFinite(filters.maxLevel)) { clauses.push('level <= ?'); params.push(filters.maxLevel); }
+  return db.prepare(`SELECT COUNT(*) as c FROM pokemon WHERE ${clauses.join(' AND ')}`).get(...params).c;
 }
 
 /**

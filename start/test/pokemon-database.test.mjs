@@ -12,6 +12,24 @@ process.env.POKEMON_DB_PATH = join(sandbox, 'pokemon.db');
 const { getDB, checkpointPokemonDatabase } = await import('../dados/src/funcs/pokemon/core/database.js');
 const { changePokemonAffinity, applyCaptureAffinity } = await import('../dados/src/funcs/pokemon/core/affinity.js');
 const { createTradeProposal, acceptTrade } = await import('../dados/src/funcs/pokemon/core/trade.js');
+const { getBox, countBoxPokemon } = await import('../dados/src/funcs/pokemon/core/trainer.js');
+
+test('Box filtra por tipo, raridade, nível, shiny e favorito e ordena por nível', () => {
+  const owner = 'box-filter@test';
+  getDB().prepare('INSERT INTO trainers (id, name) VALUES (?, ?)').run(owner, 'Box Filter');
+  const insert = getDB().prepare(`INSERT INTO pokemon
+    (owner_id, species_id, species_name, level, nature, ability, type1, rarity, is_shiny, is_favorite, stat_hp, current_hp, moves, in_box, in_party, caught_at)
+    VALUES (?, ?, ?, ?, 'hardy', 'overgrow', ?, ?, ?, ?, 50, 50, '[]', 1, 0, ?)`);
+  insert.run(owner, 4, 'charmander', 25, 'fire', 'comum', 1, 1, 1);
+  insert.run(owner, 6, 'charizard', 80, 'fire', 'raro', 1, 1, 2);
+  insert.run(owner, 7, 'squirtle', 50, 'water', 'raro', 1, 1, 3);
+  insert.run(owner, 37, 'vulpix', 60, 'fire', 'raro', 0, 1, 4);
+
+  const filters = { type: 'fire', rarity: 'raro', minLevel: 40, maxLevel: 100, shiny: true, favorite: true, sort: 'nivel' };
+  const result = getBox(owner, null, 1, 20, '', filters);
+  assert.deepEqual(result.map(p => p.species_name), ['charizard']);
+  assert.equal(countBoxPokemon(owner, null, '', filters), 1);
+});
 
 test('pokemon database creates its essential schema in an isolated file', () => {
   const db = getDB();

@@ -253,6 +253,45 @@ function normalizePokemonCommand(command, args) {
   return { cmd, args };
 }
 
+const BOX_TYPE_ALIASES = { fogo: 'fire', agua: 'water', água: 'water', grama: 'grass', eletrico: 'electric', elétrico: 'electric', gelo: 'ice', lutador: 'fighting', veneno: 'poison', terra: 'ground', voador: 'flying', psiquico: 'psychic', psíquico: 'psychic', inseto: 'bug', pedra: 'rock', fantasma: 'ghost', dragao: 'dragon', dragão: 'dragon', sombrio: 'dark', aco: 'steel', aço: 'steel', fada: 'fairy', normal: 'normal' };
+const BOX_RARITIES = new Set(['comum', 'incomum', 'raro', 'epico', 'épico', 'lendario', 'lendário', 'mitico', 'mítico']);
+
+function parseBoxArgs(args = []) {
+  const options = { search: '', filters: {}, page: 1 };
+  const searchParts = [];
+  for (let i = 0; i < args.length; i++) {
+    const raw = String(args[i] || '').trim();
+    const token = raw.toLowerCase();
+    const [key, value = ''] = token.split(':', 2);
+    if (/^\d+$/.test(token) && i === 0) options.page = Math.max(1, Number(token));
+    else if (['buscar', 'pesquisar', 'search'].includes(token)) { searchParts.push(...args.slice(i + 1)); break; }
+    else if (key === 'tipo' && value) options.filters.type = BOX_TYPE_ALIASES[value] || value;
+    else if (key === 'raridade' && BOX_RARITIES.has(value)) options.filters.rarity = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    else if (key === 'nivel' && /^\d+-\d+$/.test(value)) {
+      const [min, max] = value.split('-').map(Number);
+      options.filters.minLevel = Math.min(min, max);
+      options.filters.maxLevel = Math.max(min, max);
+    } else if (key === 'ordem' && value) options.filters.sort = value;
+    else if (['shiny', 'brilhante'].includes(token)) options.filters.shiny = true;
+    else if (['favorito', 'favoritos', 'fav'].includes(token)) options.filters.favorite = true;
+    else if (!['buscar', 'pesquisar', 'search'].includes(key)) searchParts.push(raw);
+  }
+  options.search = searchParts.join(' ').trim();
+  return options;
+}
+
+function buildBoxArgs(page, search, filters = {}) {
+  const parts = [String(page)];
+  if (filters.type) parts.push(`tipo:${filters.type}`);
+  if (filters.rarity) parts.push(`raridade:${filters.rarity}`);
+  if (Number.isFinite(filters.minLevel) && Number.isFinite(filters.maxLevel)) parts.push(`nivel:${filters.minLevel}-${filters.maxLevel}`);
+  if (filters.shiny) parts.push('shiny');
+  if (filters.favorite) parts.push('favoritos');
+  if (filters.sort) parts.push(`ordem:${filters.sort}`);
+  if (search) parts.push('buscar', search);
+  return parts.join(' ');
+}
+
 async function handlePokemonCommand(sock, msg, command, args, userId, groupId, prefix, isOwner, isAdmin) {
   if (sock) setPokemonSocket(sock);
   await initPokemon();
@@ -310,6 +349,10 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
 
       case 'box':
         return await cmdBox(sock, msg, userId, groupId, args, prefix);
+
+      case 'comparar':
+      case 'compare':
+        return await cmdComparePokemon(sock, msg, userId, groupId, args, prefix);
 
       case 'favoritar':
       case 'pkfavoritar':
@@ -420,6 +463,14 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
       case 'atacar':
       case 'attack':
         return await cmdAttack(sock, msg, userId, groupId, args, prefix);
+
+      case 'statusbatalha':
+      case 'battleinfo':
+        return await cmdNpcBattleStatus(sock, msg, userId, groupId, false, prefix);
+
+      case 'historicobatalha':
+      case 'battlelog':
+        return await cmdNpcBattleStatus(sock, msg, userId, groupId, true, prefix);
 
       case 'trocar':
       case 'trade':
@@ -1172,29 +1223,64 @@ async function cmdCurar(sock, msg, userId, groupId, prefix = '!') {
   await sendInteractiveMessage(sock, msg.key.remoteJid, '🏥 CENTRO POKÉMON', text, 'Time 100% restaurado!', buttons, msg);
 }
 
+async function ensurePokemonTypesForOwner(userId) {
+  const db = getDB();
+  const missing = db.prepare('SELECT DISTINCT species_id FROM pokemon WHERE owner_id = ? AND in_box = 1 AND type1 IS NULL').all(userId);
+  for (const { species_id: speciesId } of missing) {
+    try {
+      const data = await getPokemon(speciesId);
+      const types = (data?.types || []).map(t => typeof t === 'string' ? t : t?.type?.name).filter(Boolean);
+      if (types.length) db.prepare('UPDATE pokemon SET type1 = ?, type2 = ? WHERE owner_id = ? AND species_id = ?').run(types[0], types[1] || null, userId, speciesId);
+    } catch (error) {
+      console.warn(`[Pokémon Box] Não foi possível identificar o tipo da espécie #${speciesId}:`, error?.message || error);
+    }
+  }
+}
+
 async function cmdBox(sock, msg, userId, groupId, args, prefix = '!') {
-  const firstArg = String(args[0] || '').toLowerCase();
-  const requestedSearch = ['buscar', 'pesquisar', 'search'].includes(firstArg)
-    ? args.slice(1).join(' ').trim()
-    : (Number.isFinite(Number(args[0])) ? args.slice(1).join(' ').trim() : args.join(' ').trim());
-  const page = Number.isFinite(Number(args[0])) ? Math.max(1, parseInt(args[0], 10)) : 1;
+  if (['ajuda', 'help', 'filtros'].includes(String(args[0] || '').toLowerCase())) {
+    return await reply(sock, msg, `🔎 *FILTROS DA POKÉMON BOX*
+
+Combine quantos filtros quiser:
+• *tipo:fogo* — tipo do Pokémon
+• *raridade:raro* — comum, incomum, raro, épico, lendário ou mítico
+• *nivel:30-60* — intervalo de nível
+• *shiny* — somente brilhantes
+• *favoritos* — somente protegidos
+• *ordem:nivel* — recente, antigo, nível, nivel_asc, nome ou id
+• *buscar pikachu* — nome ou ID
+
+Exemplo: *${prefix}pk box tipo:fogo nivel:40-100 shiny ordem:nivel*`);
+  }
+  const { page, search: requestedSearch, filters } = parseBoxArgs(args);
+  if (filters.type) await ensurePokemonTypesForOwner(userId);
   const perPage = 15;
-  const box = getBox(userId, groupId, page, perPage, requestedSearch);
-  const totalCount = countBoxPokemon(userId, groupId, requestedSearch);
+  const box = getBox(userId, groupId, page, perPage, requestedSearch, filters);
+  const totalCount = countBoxPokemon(userId, groupId, requestedSearch, filters);
 
   if (totalCount === 0) {
     const party = getParty(userId, groupId);
     if (party.length > 0) {
       return await reply(sock, msg, `📦 Seu Box está vazio! (Todos os seus ${party.length} Pokémon estão no seu time. Use *${prefix}pk time* para ver sua equipe).`);
     }
-    const searchHint = requestedSearch ? ` para a busca *${requestedSearch}*` : '';
-    return await reply(sock, msg, `📦 Seu Box está vazio${searchHint}! Capture Pokémon para começar.`);
+    const searchHint = requestedSearch ? ` para a busca *${requestedSearch}*` : ' com esses filtros';
+    return await reply(sock, msg, `📦 Nenhum Pokémon encontrado${searchHint}.
+
+Use *${prefix}pk box* para limpar a busca ou confira os filtros informados.`);
   }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / perPage));
 
-  const searchLabel = requestedSearch ? ` • Busca: *${requestedSearch}*` : '';
-  let text = `📦 *_\`POKÉMON BOX\`_* 📦 (${totalCount} no box) - Página ${page}/${totalPages}${searchLabel}\n\n`;
+  const activeFilters = [
+    requestedSearch && `busca=${requestedSearch}`, filters.type && `tipo=${filters.type}`,
+    filters.rarity && `raridade=${filters.rarity}`,
+    filters.shiny && 'shiny', filters.favorite && 'favoritos',
+    Number.isFinite(filters.minLevel) && `nível=${filters.minLevel}-${filters.maxLevel}`,
+    filters.sort && `ordem=${filters.sort}`
+  ].filter(Boolean);
+  let text = `📦 *POKÉMON BOX* • ${totalCount} resultado(s) • pág. ${page}/${totalPages}\n`;
+  if (activeFilters.length) text += `🔎 ${activeFilters.join(' • ')}\n`;
+  text += '\n';
   for (const p of box) {
     const xpInfo = getPokemonXpInfo(p.level, p.exp);
     text += `#${p.id} ${RARITY_EMOJI[p.rarity] || '⚪'} *${formatPokemonName(p.species_name)}* ${p.is_shiny ? '✨' : ''}${p.is_alpha ? '🔴' : ''}${p.is_favorite ? ' ⭐' : ''} Nv.${p.level} | ⭐ XP: ${xpInfo.formattedText}\n`;
@@ -1222,11 +1308,12 @@ async function cmdBox(sock, msg, userId, groupId, args, prefix = '!') {
   }
 
   if (page > 1) {
-    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `⬅️ PÁG ${page - 1}`, id: `${prefix}pk box ${page - 1}${requestedSearch ? ` ${requestedSearch}` : ''}` }) });
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `⬅️ PÁG ${page - 1}`, id: `${prefix}pk box ${buildBoxArgs(page - 1, requestedSearch, filters)}` }) });
   }
   if (page < totalPages) {
-    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `➡️ PÁG ${page + 1}`, id: `${prefix}pk box ${page + 1}${requestedSearch ? ` ${requestedSearch}` : ''}` }) });
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `➡️ PÁG ${page + 1}`, id: `${prefix}pk box ${buildBoxArgs(page + 1, requestedSearch, filters)}` }) });
   }
+  buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🔎 FILTROS', id: `${prefix}pk box ajuda` }) });
   const trainer = getOrCreateTrainer(userId, groupId);
 
   let imgBuffer = null;
@@ -1246,6 +1333,57 @@ async function cmdBox(sock, msg, userId, groupId, args, prefix = '!') {
     msg,
     imgBuffer
   );
+}
+
+function statComparisonLine(label, a, b) {
+  const av = Number(a) || 0;
+  const bv = Number(b) || 0;
+  const markerA = av > bv ? ' ◀' : '';
+  const markerB = bv > av ? ' ▶' : '';
+  return `${label.padEnd(4)} ${String(av).padStart(3)}${markerA} | ${String(bv).padStart(3)}${markerB}`;
+}
+
+async function cmdComparePokemon(sock, msg, userId, groupId, args, prefix = '!') {
+  const terms = args.slice(0, 2).map(value => String(value || '').trim().toLowerCase()).filter(Boolean);
+  if (terms.length < 2) return await reply(sock, msg, `⚖️ Use: *${prefix}pk comparar <ID ou espécie> <ID ou espécie>*\nExemplos: *${prefix}pk comparar 15 42* ou *${prefix}pk comparar raichu pikachu*`);
+
+  const db = getDB();
+  const resolveTerm = (term, excludedId = null) => {
+    const numericId = Number.parseInt(term, 10);
+    if (/^\d+$/.test(term) && numericId > 0) {
+      const pokemon = getPokemonById(numericId);
+      return pokemon?.owner_id === userId && String(pokemon.id) !== String(excludedId) ? pokemon : null;
+    }
+    const row = db.prepare(`SELECT * FROM pokemon
+      WHERE owner_id = ? AND LOWER(species_name) = ? AND (? IS NULL OR id <> ?)
+      ORDER BY is_favorite DESC, level DESC, id ASC LIMIT 1`).get(userId, term.replace(/\s+/g, '-'), excludedId, excludedId);
+    return row ? parsePokemon(row) : null;
+  };
+  const a = resolveTerm(terms[0]);
+  const b = resolveTerm(terms[1], a?.id ?? null);
+  if (!a || !b) {
+    const sameSpeciesHint = terms[0] === terms[1] ? ' Para comparar a mesma espécie, você precisa possuir pelo menos dois exemplares.' : '';
+    return await reply(sock, msg, `❌ Não encontrei dois Pokémon correspondentes na sua coleção.${sameSpeciesHint}\n\nUse os IDs exibidos em *${prefix}pk box* ou informe dois nomes de espécie.`);
+  }
+  const ivTotal = p => ['iv_hp', 'iv_atk', 'iv_def', 'iv_spa', 'iv_spd', 'iv_spe'].reduce((sum, key) => sum + (Number(p[key]) || 0), 0);
+  const aName = formatPokemonName(a.species_name);
+  const bName = formatPokemonName(b.species_name);
+  const lines = [
+    statComparisonLine('HP', a.stat_hp, b.stat_hp), statComparisonLine('ATK', a.stat_atk, b.stat_atk),
+    statComparisonLine('DEF', a.stat_def, b.stat_def), statComparisonLine('SPA', a.stat_spa, b.stat_spa),
+    statComparisonLine('SPD', a.stat_spd, b.stat_spd), statComparisonLine('SPE', a.stat_spe, b.stat_spe),
+    statComparisonLine('IV', ivTotal(a), ivTotal(b))
+  ];
+  return await reply(sock, msg, `⚖️ *COMPARAÇÃO DE POKÉMON*
+
+*#${a.id} ${aName}* (Nv.${a.level})
+versus
+*#${b.id} ${bName}* (Nv.${b.level})
+
+\`ATR   ${aName.slice(0, 8)} | ${bName.slice(0, 8)}\`
+\`${lines.join('\n')}\`
+
+◀/▶ indica o maior valor. IV mostra a soma dos 6 atributos (máx. 186).`);
 }
 
 async function cmdFavoritePokemon(sock, msg, userId, groupId, args, prefix = '!', shouldFavorite) {
@@ -1567,6 +1705,35 @@ async function cmdPokedex(sock, msg, userId, groupId, args) {
   const total = 1025;
   const percent = ((count / total) * 100).toFixed(2);
 
+  const regionRanges = {
+    kanto: [1, 151], johto: [152, 251], hoenn: [252, 386], sinnoh: [387, 493],
+    unova: [494, 649], kalos: [650, 721], alola: [722, 809], galar: [810, 905], paldea: [906, 1025]
+  };
+  if (['regiao', 'região', 'region'].includes(String(args[0] || '').toLowerCase())) {
+    const region = String(args[1] || '').toLowerCase();
+    const range = regionRanges[region];
+    if (!range) return await reply(sock, msg, '🌍 Escolha uma região: Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos, Alola, Galar ou Paldea.');
+    const [min, max] = range;
+    const captured = [];
+    const missing = [];
+    for (let id = min; id <= max; id++) (caughtSpeciesIds.has(id) ? captured : missing).push(id);
+    const regionTotal = max - min + 1;
+    const regionPercent = ((captured.length / regionTotal) * 100).toFixed(1);
+    const sample = values => values.slice(0, 25).map(id => `#${String(id).padStart(4, '0')}`).join(', ') || 'nenhum';
+    return await reply(sock, msg, `🌍 *POKÉDEX DE ${region.toUpperCase()}*
+
+✅ Registrados: *${captured.length}/${regionTotal}* (${regionPercent}%)
+🔒 Faltam: *${missing.length}*
+
+*Capturados (primeiros 25):*
+${sample(captured)}
+
+*Ainda não registrados (primeiros 25):*
+${sample(missing)}
+
+💡 Consulte uma espécie com *!dex <nome ou número>*.`);
+  }
+
   if (args[0]) {
     // Buscar Pokémon específico
     const query = args.join(' ').toLowerCase();
@@ -1638,7 +1805,7 @@ async function cmdPokedex(sock, msg, userId, groupId, args) {
     for (const g of genStats) {
       text += `• *${g.name}:* ${g.count}/${g.total} (${g.pct}%)\n`;
     }
-    text += `\n💡 Use *!dex [nome/número]* para ver detalhes de um Pokémon.`;
+    text += `\n💡 Use *!dex [nome/número]* para ver detalhes ou *!dex regiao kanto* para abrir uma região.`;
 
     try {
       const imgBuffer = await generatePokedexOverviewCard(trainer, count, total, genStats, lead);
@@ -2362,6 +2529,47 @@ async function cmdUseItemInBattle(sock, msg, userId, groupId, args, prefix) {
  * agora parametrizado por arenaTheme/battleMode, e cai em um fallback de
  * texto puro se a imagem falhar por qualquer motivo (nunca trava a batalha).
  */
+function formatBattleCondition(condition) {
+  const value = String(condition || 'none').toLowerCase();
+  const labels = { none: 'normal', burn: 'queimado', burned: 'queimado', poison: 'envenenado', poisoned: 'envenenado', paralysis: 'paralisado', paralyzed: 'paralisado', sleep: 'dormindo', asleep: 'dormindo', freeze: 'congelado', frozen: 'congelado' };
+  return labels[value] || value;
+}
+
+function buildNpcBattleStatusText(session, { includeHistory = false, historyLimit = 6 } = {}) {
+  const playerMon = getSnapshotPokemon(session, session.player_active_id);
+  const npcMon = session.npcTeam?.[session.npc_active_index] || session.npcTeam?.[0];
+  const counts = computeSurvivorCounts(session);
+  const team = [...(session.playerSnapshot || [])].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
+  let text = `⚔️ *STATUS DA BATALHA* • Turno ${session.turn || 1}\n`;
+  text += `👥 Você: ${counts.playerAlive}/${counts.playerTotal} vivos • ${session.npc_label || 'NPC'}: ${counts.npcAlive}/${counts.npcTotal} vivos\n\n`;
+  if (playerMon) {
+    text += `▶️ *${formatPokemonName(playerMon.species_name)}* • Nv.${playerMon.level}\n`;
+    text += `❤️ HP ${playerMon.current_hp}/${playerMon.stat_hp} • Estado: ${formatBattleCondition(playerMon.status_condition)}\n`;
+    text += (playerMon.moves || []).map((move, index) => `${index + 1}. ${formatPokemonName(move.name)} — PP ${move.pp}/${move.maxPp}`).join('\n');
+  }
+  if (npcMon) {
+    text += `\n\n🎯 *${formatPokemonName(npcMon.species_name)}* • Nv.${npcMon.level}\n`;
+    text += `❤️ HP ${npcMon.current_hp}/${npcMon.stat_hp} • Estado: ${formatBattleCondition(npcMon.status_condition)}`;
+  }
+  text += '\n\n👥 *Sua equipe*\n';
+  text += team.map(mon => `${String(mon.id) === String(session.player_active_id) ? '▶️' : Number(mon.current_hp) > 0 ? '✅' : '💤'} ${formatPokemonName(mon.species_name)} — ${mon.current_hp}/${mon.stat_hp} HP`).join('\n');
+  if (includeHistory) {
+    const recent = (session.battleLog || []).slice(-historyLimit);
+    text += `\n\n📜 *ÚLTIMOS ACONTECIMENTOS*\n${recent.length ? recent.join('\n\n') : '_Nenhuma ação registrada ainda._'}`;
+  }
+  return text;
+}
+
+async function cmdNpcBattleStatus(sock, msg, userId, groupId, includeHistory = false, prefix = '!') {
+  const session = getActiveNpcTeamBattle(userId, groupId);
+  if (!session) return await reply(sock, msg, `ℹ️ Você não está em uma batalha de Ginásio/Liga ativa. Use *${prefix}pk ginasio* para ver os desafios.`);
+  const buttons = [
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: includeHistory ? '📊 VER STATUS' : '📜 VER HISTÓRICO', id: `${prefix}pk ${includeHistory ? 'statusbatalha' : 'historicobatalha'}` }) },
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚔️ VOLTAR À BATALHA', id: `${prefix}pk ginasio` }) }
+  ];
+  return await sendInteractiveMessage(sock, msg.key.remoteJid, includeHistory ? '📜 HISTÓRICO DA BATALHA' : '📊 STATUS DA BATALHA', buildNpcBattleStatusText(session, { includeHistory }), `Turno ${session.turn || 1}`, buttons, msg);
+}
+
 async function sendNpcTeamBattleScreen(sock, msg, userId, groupId, session, customNotice = '', prefix = '!') {
   try {
     // Tudo nesta tela vem EXCLUSIVAMENTE do snapshot congelado da sessão
@@ -2378,7 +2586,8 @@ async function sendNpcTeamBattleScreen(sock, msg, userId, groupId, session, cust
 
     let fullText = customNotice ? `${customNotice}\n\n` : '';
     fullText += `⚔️ *COMBATE:* @${trainerNick} 🆚 ${npcLabel}\n`;
-    fullText += `🧬 Seus vivos: *${counts.playerAlive}/${counts.playerTotal}* • Adversário vivos: *${counts.npcAlive}/${counts.npcTotal}*`;
+    fullText += `🧬 Seus vivos: *${counts.playerAlive}/${counts.playerTotal}* • Adversário vivos: *${counts.npcAlive}/${counts.npcTotal}*\n`;
+    fullText += `⏱️ Turno *${session.turn || 1}* • ${formatPokemonName(playerMon?.species_name || '—')} ${playerMon?.current_hp ?? 0}/${playerMon?.stat_hp ?? 0} HP • ${formatBattleCondition(playerMon?.status_condition)}`;
     if (awaitingSwitch && playerMon) {
       fullText += `\n\n💥 *${formatPokemonName(playerMon.species_name)} desmaiou!* Escolha um substituto no botão 🔄 TROCAR.`;
     }
@@ -2422,6 +2631,8 @@ async function sendNpcTeamBattleScreen(sock, msg, userId, groupId, session, cust
     if (switchRows.length > 0) {
       buttons.push({ name: 'single_select', buttonParamsJson: JSON.stringify({ title: '🔄 TROCAR', sections: [{ title: 'Seu Time', rows: switchRows }] }) });
     }
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📊 STATUS', id: `${prefix}pk statusbatalha` }) });
+    buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📜 HISTÓRICO', id: `${prefix}pk historicobatalha` }) });
     buttons.push({
       name: 'single_select',
       buttonParamsJson: JSON.stringify({
@@ -5822,8 +6033,8 @@ export {
   // Exportados apenas para teste direto da integridade da sessão de Ginásio/
   // Liga (ver start/test/npc-battle-session-isolation.test.mjs). O timer de
   // initPokemon usa unref(), então handlePokemonCommand também é testável offline.
-  blockIfNpcBattleActive, guardNpcBattleCommand, normalizePokemonCommand, buildBattleActionToken, extractBattleActionToken, resolveBattleActionArgs,
-  sendNpcTeamBattleScreen, cmdAttack, cmdSwitch, cmdCurar, cmdBattle, cmdGym
+  blockIfNpcBattleActive, guardNpcBattleCommand, normalizePokemonCommand, parseBoxArgs, buildBoxArgs, buildBattleActionToken, extractBattleActionToken, resolveBattleActionArgs,
+  buildNpcBattleStatusText, sendNpcTeamBattleScreen, cmdAttack, cmdSwitch, cmdCurar, cmdBattle, cmdGym
 };
 
 // ═══════════════════════════════════════════════════
