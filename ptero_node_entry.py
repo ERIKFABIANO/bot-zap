@@ -1,8 +1,10 @@
 """Minimal Gameverse Node deploy entrypoint for Pterodactyl."""
 import os
 from pathlib import Path
+import hashlib
 import shutil
 import subprocess
+import time
 
 HOME = Path('/home/container')
 STATE = HOME / '.gameverse-node-production'
@@ -12,6 +14,40 @@ PIN = '[ssh.github.com]:443 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6
 
 def run(args, **kwargs):
     return subprocess.run([str(arg) for arg in args], check=True, **kwargs)
+
+
+def prepare_dependencies(app, env):
+    """Reuse dependencies while package-lock.json is unchanged between releases."""
+    lock = app / 'package-lock.json'
+    manifest = app / 'package.json'
+    source = lock if lock.exists() else manifest
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()[:20]
+    cache = STATE / 'dependencies' / digest
+    marker = cache / '.prepared'
+    modules = cache / 'node_modules'
+    started = time.monotonic()
+
+    if not marker.exists() or not modules.exists():
+        if cache.exists():
+            shutil.rmtree(cache)
+        cache.mkdir(parents=True)
+        shutil.copy2(manifest, cache / 'package.json')
+        if lock.exists():
+            shutil.copy2(lock, cache / 'package-lock.json')
+        print(f'BOOT dependencies: preparando cache {digest}...', flush=True)
+        run(['npm', 'ci', '--omit=dev', '--no-audit', '--no-fund'], cwd=cache, env=env)
+        marker.write_text(digest)
+        print(f'BOOT dependencies: cache criado em {time.monotonic() - started:.1f}s', flush=True)
+    else:
+        print(f'BOOT dependencies: cache reutilizado em {time.monotonic() - started:.1f}s', flush=True)
+
+    target = app / 'node_modules'
+    if target.is_symlink() and target.resolve() != modules.resolve():
+        target.unlink()
+    elif target.exists() and not target.is_symlink():
+        shutil.rmtree(target)
+    if not target.exists():
+        os.symlink(modules, target, target_is_directory=True)
 
 
 def persist_release_database(app):
@@ -44,8 +80,9 @@ def persist_release_database(app):
 
 
 def main():
+    boot_started = time.monotonic()
     os.umask(0o077)
-    for folder in (STATE, STATE / 'releases', STATE / 'database'):
+    for folder in (STATE, STATE / 'releases', STATE / 'database', STATE / 'dependencies'):
         folder.mkdir(parents=True, exist_ok=True)
         folder.chmod(0o700)
 
@@ -94,8 +131,8 @@ def main():
     missing_files = [str(file.relative_to(app)) for file in required_files if not file.exists()]
     if missing_files:
         raise RuntimeError(f'Invalid release: required files are missing: {", ".join(missing_files)}')
-    if not (app / 'node_modules').exists():
-        run(['npm', 'ci', '--omit=dev', '--no-audit', '--no-fund'], cwd=app, env=env)
+    print(f'BOOT git: release {sha[:12]} pronta em {time.monotonic() - boot_started:.1f}s', flush=True)
+    prepare_dependencies(app, env)
 
     # Make the legacy direct database paths persistent as well.  This is done
     # before Node starts, so a deploy cannot recreate empty release-local data.
@@ -118,7 +155,7 @@ def main():
     if not runtime_env.exists():
         raise RuntimeError('Persistent R2 environment file is missing')
     env['DATABASE_PATH'] = str(STATE / 'database')
-    print(f'DEPLOY ACTIVE: {sha}; Gameverse Node runtime; persistent state preserved', flush=True)
+    print(f'DEPLOY ACTIVE: {sha}; preparação concluída em {time.monotonic() - boot_started:.1f}s; persistent state preserved', flush=True)
     os.chdir(app)
     os.execvpe('node', ['node', f'--env-file={runtime_env}', 'bootstrap.js'], env)
 

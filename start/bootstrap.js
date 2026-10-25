@@ -48,13 +48,16 @@ function persistLegacyDatabase() {
 }
 
 async function main() {
+  const bootStarted = Date.now();
   let r2SyncResult = null;
   try {
     persistLegacyDatabase();
     // O bot não deve ficar indisponível aguardando uma restauração grande de
     // mídia. O primeiro passe recupera o que for rápido; o restante continua
     // depois que a conexão WhatsApp já estiver iniciando.
-    r2SyncResult = await syncR2Assets({ timeoutMs: Number(process.env.R2_BOOT_TIMEOUT_MS || 8000) });
+    const r2Started = Date.now();
+    r2SyncResult = await syncR2Assets({ timeoutMs: Number(process.env.R2_BOOT_TIMEOUT_MS || 2500) });
+    console.log(`⏱️ BOOT R2 inicial: ${Date.now() - r2Started}ms`);
   } catch (error) {
     // Assets are restored from R2 opportunistically. A transient R2 failure
     // must never prevent the command gateway from coming online.
@@ -68,7 +71,7 @@ async function main() {
   }
 
   console.log('✅ Projeto Gameverse pronto para execução!');
-  console.log('🚀 Iniciando o Gameverse Bot...');
+  console.log(`🚀 Iniciando o Gameverse Bot após ${Date.now() - bootStarted}ms...`);
   const startScript = path.join(process.cwd(), 'dados', 'src', '.scripts', 'start.js');
   const target = fs.existsSync(startScript) ? startScript : connectScript;
   const child = spawn('node', [target], { stdio: 'inherit', cwd: process.cwd() });

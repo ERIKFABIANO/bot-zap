@@ -1324,7 +1324,9 @@ async function createBotSocket(authDir) {
         if (!version || version[2] < 1043984129) {
             version = [2, 3000, 1043984129];
         }
-        const syncFullHistory = process.env.SYNC_FULL_HISTORY !== 'false';
+        // Histórico completo pode atrasar o boot por vários minutos. Só ativa
+        // quando o operador pedir explicitamente SYNC_FULL_HISTORY=true.
+        const syncFullHistory = process.env.SYNC_FULL_HISTORY === 'true';
         const fireInitQueries = process.env.FIRE_INIT_QUERIES !== 'false';
         const markOnlineOnConnect = process.env.MARK_ONLINE_ON_CONNECT !== 'false';
         console.log(`📱 Usando versão do WhatsApp: ${version.join('.')} (Latest: ${isLatest}) | syncFullHistory=${syncFullHistory}`);
@@ -1584,59 +1586,74 @@ async function createBotSocket(authDir) {
                 }
                 // ──────────────────────────────────────────────────────────────────
 
-                await initializeOptimizedCaches();
-                
-                await updateOwnerLid(GameverseSock);
-                await performMigration(GameverseSock);
-                
-                rentalExpirationManager.nazu = GameverseSock;
-                await rentalExpirationManager.initialize();
-                await rentalExpirationManager.sendStartupReportToOwner();
-                
+                // O gateway de comandos entra no ar assim que o WhatsApp abre.
+                // Caches, migrações e workers não devem manter o bot mudo por
+                // vários minutos durante um restart.
+                const onlineAt = Date.now();
                 attachMessagesListener();
                 startCacheCleanup(); // Inicia o sistema de limpeza de cache
                 referralManager.startBackgroundValidation(GameverseSock); // Inicia validação de indicações de 48h
-
-                try {
-                    const { setPokemonSocket, initAllGroupSpawns } = await import('./funcs/pokemon/index.js');
-                    setPokemonSocket(GameverseSock);
-                    initAllGroupSpawns(GameverseSock);
-                } catch (errPk) {
-                    console.error('❌ Erro ao atualizar socket do Pokémon:', errPk.message);
-                }
-                
-                // Inicializa o sistema de spawns automáticos de Quiz
-                try {
-                    const { startQuizSpawnInterval } = await import('./utils/quizGameManager.js');
-                    startQuizSpawnInterval(GameverseSock);
-                } catch (errQuiz) {
-                    console.error('❌ Erro ao iniciar interval do Quiz:', errQuiz.message);
-                }
-                
-                // Inicializa o serviço de monitoramento do Mercado Pago PIX e o Handler de Aluguel (+30 dias)
-                try {
-                    const { startPixPoller } = await import('./utils/pixManager.js');
-                    const { initAluguelPixHandler } = await import('./utils/aluguelManager.js');
-                    initAluguelPixHandler(GameverseSock);
-                    startPixPoller(GameverseSock);
-                } catch (errPix) {
-                    console.error('❌ Erro ao inicializar poller do PIX Mercado Pago:', errPix.message);
-                }
-                
-                // Inicializa sub-bots automaticamente
-                try {
-                    const subBotManagerModule = await import('./utils/subBotManager.js');
-                    const subBotManager = subBotManagerModule.default ?? subBotManagerModule;
-                    console.log('🤖 Verificando sub-bots cadastrados...');
-                    setTimeout(async () => {
-                        await subBotManager.initializeAllSubBots();
-                    }, 5000);
-                } catch (error) {
-                    console.error('❌ Erro ao inicializar sub-bots:', error.message);
-                }
-                
                 console.log(`✅ Bot ${nomebot} iniciado com sucesso! Prefixo: ${prefixo} | Dono: ${nomedono}`);
                 console.log(`📊 Configuração: ${messageQueue.batchSize} lotes de ${messageQueue.messagesPerBatch} mensagens (${messageQueue.batchSize * messageQueue.messagesPerBatch} msgs paralelas)`);
+                console.log(`⏱️ BOOT gateway disponível: ${Date.now() - onlineAt}ms após conexão aberta`);
+
+                void (async () => {
+                    const secondaryStarted = Date.now();
+                    try {
+                        const cacheStarted = Date.now();
+                        await initializeOptimizedCaches();
+                        console.log(`⏱️ BOOT caches: ${Date.now() - cacheStarted}ms`);
+
+                        const migrationStarted = Date.now();
+                        await updateOwnerLid(GameverseSock);
+                        await performMigration(GameverseSock);
+                        console.log(`⏱️ BOOT identidade/migração: ${Date.now() - migrationStarted}ms`);
+
+                        const rentalStarted = Date.now();
+                        rentalExpirationManager.nazu = GameverseSock;
+                        await rentalExpirationManager.initialize();
+                        await rentalExpirationManager.sendStartupReportToOwner();
+                        console.log(`⏱️ BOOT aluguéis: ${Date.now() - rentalStarted}ms`);
+
+                        try {
+                            const { setPokemonSocket, initAllGroupSpawns } = await import('./funcs/pokemon/index.js');
+                            setPokemonSocket(GameverseSock);
+                            initAllGroupSpawns(GameverseSock);
+                        } catch (errPk) {
+                            console.error('❌ Erro ao atualizar socket do Pokémon:', errPk.message);
+                        }
+
+                        try {
+                            const { startQuizSpawnInterval } = await import('./utils/quizGameManager.js');
+                            startQuizSpawnInterval(GameverseSock);
+                        } catch (errQuiz) {
+                            console.error('❌ Erro ao iniciar interval do Quiz:', errQuiz.message);
+                        }
+
+                        try {
+                            const { startPixPoller } = await import('./utils/pixManager.js');
+                            const { initAluguelPixHandler } = await import('./utils/aluguelManager.js');
+                            initAluguelPixHandler(GameverseSock);
+                            startPixPoller(GameverseSock);
+                        } catch (errPix) {
+                            console.error('❌ Erro ao inicializar poller do PIX Mercado Pago:', errPix.message);
+                        }
+
+                        try {
+                            const subBotManagerModule = await import('./utils/subBotManager.js');
+                            const subBotManager = subBotManagerModule.default ?? subBotManagerModule;
+                            console.log('🤖 Verificando sub-bots cadastrados...');
+                            setTimeout(() => {
+                                void subBotManager.initializeAllSubBots().catch(error => console.error('❌ Erro ao iniciar sub-bots:', error.message));
+                            }, 5000);
+                        } catch (error) {
+                            console.error('❌ Erro ao inicializar sub-bots:', error.message);
+                        }
+                        console.log(`⏱️ BOOT serviços secundários: ${Date.now() - secondaryStarted}ms`);
+                    } catch (error) {
+                        console.error('❌ Falha em serviço secundário de inicialização (gateway continua online):', error.message);
+                    }
+                })();
             }
             if (connection === 'close') {
                 const reason = new Boom(lastDisconnect?.error)?.output?.statusCode;

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -78,8 +79,29 @@ def prepare(sha: str, env: dict[str, str]) -> Path:
     package_dir = release / "start"
     if not (package_dir / "package.json").exists():
         raise RuntimeError("Invalid Gameverse release: start/package.json is missing")
-    print("DEPLOY PREPARE:", sha, flush=True)
-    run(["npm", "ci", "--omit=dev", "--no-audit", "--no-fund"], cwd=package_dir, env=env, timeout=1200)
+    lock = package_dir / "package-lock.json"
+    source = lock if lock.exists() else package_dir / "package.json"
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()[:20]
+    cache = STATE / "dependencies" / digest
+    cache_marker = cache / ".prepared"
+    modules = cache / "node_modules"
+    print("DEPLOY PREPARE:", sha, "; dependencies:", digest, flush=True)
+    if not cache_marker.exists() or not modules.exists():
+        if cache.exists():
+            shutil.rmtree(cache)
+        cache.mkdir(parents=True)
+        shutil.copy2(package_dir / "package.json", cache / "package.json")
+        if lock.exists():
+            shutil.copy2(lock, cache / "package-lock.json")
+        run(["npm", "ci", "--omit=dev", "--no-audit", "--no-fund"], cwd=cache, env=env, timeout=1200)
+        cache_marker.write_text(digest)
+    target = package_dir / "node_modules"
+    if target.exists() or target.is_symlink():
+        if target.is_symlink():
+            target.unlink()
+        else:
+            shutil.rmtree(target)
+    target.symlink_to(modules, target_is_directory=True)
     marker.write_text(sha)
     return release
 
@@ -134,7 +156,7 @@ def stop(*_):
 def main():
     global child
     os.umask(0o077)
-    for directory in (STATE, STATE / "releases", STATE / "database", STATE / "logs"):
+    for directory in (STATE, STATE / "releases", STATE / "database", STATE / "logs", STATE / "dependencies"):
         directory.mkdir(parents=True, exist_ok=True)
         directory.chmod(0o700)
     env = git_environment()
