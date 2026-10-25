@@ -46,6 +46,13 @@ function getNpcHpMultiplier(kind, difficulty = 1) {
   return 1.25;
 }
 
+// Elite Four (membros comuns): Pokémon líder >= 70 para iniciar; qualquer Pokémon
+// do jogador acima de 90 luta como nível 90 (só no snapshot de combate). O Campeão
+// fica fora desta regra por enquanto.
+const ELITE_MIN_LEAD_LEVEL = 70;
+const ELITE_MIN_TRAINER_LEVEL = 11; // = mínimo do treinador no Ginásio 8 (GYM_MIN_TRAINER_LEVELS)
+const ELITE_PLAYER_LEVEL_CAP = 90;
+
 // Nível mínimo do TREINADOR por ginásio (índice = difficulty - 1), compatível
 // com a progressão natural pelo XP dos ginásios anteriores. O Pokémon líder
 // continua exigindo difficulty * 10. Ver docs/COMBATE_GINASIO_2_0.md, seção 3.2.
@@ -637,18 +644,26 @@ async function startEliteFourChallenge(userId, groupId, { isOwner = false } = {}
 
   const leadPokemon = getLeadPokemon(userId, groupId);
   if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
+  const trainerLevel = Number(trainer.level) || 1;
+  if (!isOwner && (trainerLevel < ELITE_MIN_TRAINER_LEVEL || leadPokemon.level < ELITE_MIN_LEAD_LEVEL)) {
+    const mark = ok => (ok ? '✅' : '❌');
+    return {
+      success: false,
+      message: `🔒 *REQUISITOS DA ELITE FOUR!*\n\n${mark(trainerLevel >= ELITE_MIN_TRAINER_LEVEL)} Treinador: Nv. *${trainerLevel}* (mínimo *${ELITE_MIN_TRAINER_LEVEL}*)\n${mark(leadPokemon.level >= ELITE_MIN_LEAD_LEVEL)} Pokémon líder: Nv. *${leadPokemon.level}* (mínimo *${ELITE_MIN_LEAD_LEVEL}*)`
+    };
+  }
 
   const elite = ELITE_FOUR[eliteProgress];
   const npcTeam = await buildNpcTeamFromSpecs(elite.pokemon, { hpMultiplier: getNpcHpMultiplier('elite') });
 
   const startResult = await startNpcTeamBattle(userId, groupId, {
     mode: 'elite', contextId: String(eliteProgress), arenaTheme: getEliteArenaThemeId(eliteProgress), battleMode: 'elite',
-    npcTeam, npcLabel: elite.name, maxPlayerTeam: LEAGUE_PLAYER_TEAM_LIMIT,
+    npcTeam, npcLabel: elite.name, maxPlayerTeam: LEAGUE_PLAYER_TEAM_LIMIT, maxPlayerLevel: ELITE_PLAYER_LEVEL_CAP,
     rewardPayload: { kind: 'elite', stage: eliteProgress, coins: 5000, trainerExp: 3000 }
   });
 
   if (!startResult.success) return startResult;
-  return { success: true, session: startResult.session, elite, stage: eliteProgress, battleTeam: startResult.battleTeam, partySize: startResult.partySize, aliveCount: startResult.aliveCount, teamLimit: startResult.teamLimit };
+  return { success: true, session: startResult.session, elite, stage: eliteProgress, levelCap: startResult.levelCap, cappedIds: startResult.cappedIds, battleTeam: startResult.battleTeam, partySize: startResult.partySize, aliveCount: startResult.aliveCount, teamLimit: startResult.teamLimit };
 }
 
 function resolveEliteBattleOutcome(session) {
@@ -794,5 +809,6 @@ export {
   startEliteFourChallenge, resolveEliteBattleOutcome,
   startChampionChallenge, resolveChampionBattleOutcome,
   resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories,
-  getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT, GYM_MIN_TRAINER_LEVELS, getGymRequirements, getNpcHpMultiplier
+  getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT, GYM_MIN_TRAINER_LEVELS, getGymRequirements, getNpcHpMultiplier,
+  ELITE_MIN_LEAD_LEVEL, ELITE_MIN_TRAINER_LEVEL, ELITE_PLAYER_LEVEL_CAP
 };

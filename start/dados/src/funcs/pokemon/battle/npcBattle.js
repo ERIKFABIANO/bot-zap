@@ -316,6 +316,51 @@ export async function buildNpcTeamFromSpecs(specs, opts = {}) {
 }
 
 /**
+ * Teto de nível na batalha (ex.: Elite Four = 90). Pokémon acima do teto lutam
+ * no teto: o ENTRY do snapshot (nunca o Pokémon real) recebe nível e stats
+ * recalculados com os IV/EV/nature reais já gravados. HP atual é mantido
+ * proporcional ao HP máximo anterior: round(hp * novoMax / maxAnterior), mínimo
+ * 1 se vivo; HP 0 continua 0. Guarda `real_level`/`real_stat_hp` para a
+ * finalização reconverter o HP (ver applyFinalSnapshotToDatabase). Sem teto ou
+ * Pokémon <= teto: entry inalterado. Se a espécie não puder ser resolvida,
+ * cai em escala proporcional dos stats atuais (cap / nível).
+ */
+export async function applyBattleLevelCap(entry, mon, cap) {
+  if (!cap || Number(mon.level) <= cap) return entry;
+
+  let stats = null;
+  try {
+    const pokeData = await getPokemon(mon.species_id);
+    if (pokeData?.stats) {
+      const base = { hp: 45, attack: 45, defense: 45, special_attack: 45, special_defense: 45, speed: 45 };
+      for (const s of pokeData.stats) {
+        const key = s.stat.name.replace('-', '_');
+        if (key in base) base[key] = s.base_stat;
+      }
+      const ivs = { hp: mon.iv_hp ?? 0, atk: mon.iv_atk ?? 0, def: mon.iv_def ?? 0, spa: mon.iv_spa ?? 0, spd: mon.iv_spd ?? 0, spe: mon.iv_spe ?? 0 };
+      const evs = { hp: mon.ev_hp ?? 0, atk: mon.ev_atk ?? 0, def: mon.ev_def ?? 0, spa: mon.ev_spa ?? 0, spd: mon.ev_spd ?? 0, spe: mon.ev_spe ?? 0 };
+      stats = calculateStats(base, ivs, evs, cap, mon.nature);
+    }
+  } catch (e) { stats = null; }
+  if (!stats) {
+    const ratio = cap / Math.max(1, Number(mon.level));
+    const scale = v => Math.max(1, Math.floor(Number(v) * ratio));
+    stats = { hp: scale(mon.stat_hp), atk: scale(mon.stat_atk), def: scale(mon.stat_def), spa: scale(mon.stat_spa), spd: scale(mon.stat_spd), spe: scale(mon.stat_spe) };
+  }
+
+  const oldMax = Math.max(1, Number(mon.stat_hp) || 1);
+  const currentHp = Number(mon.current_hp) > 0
+    ? Math.max(1, Math.min(stats.hp, Math.round(Number(mon.current_hp) * stats.hp / oldMax)))
+    : 0;
+  return {
+    ...entry,
+    level: cap, real_level: mon.level, real_stat_hp: mon.stat_hp,
+    stat_hp: stats.hp, stat_atk: stats.atk, stat_def: stats.def, stat_spa: stats.spa, stat_spd: stats.spd, stat_spe: stats.spe,
+    current_hp: currentHp
+  };
+}
+
+/**
  * Equipe que entra na batalha: os `limit` primeiros Pokémon VIVOS do time, na
  * ordem de `party_slot` (o time já vem ordenado). Desmaiados não ocupam vaga;
  * time menor que o limite entra inteiro. Determinístico, sem estado extra: o
@@ -337,7 +382,7 @@ export async function startNpcTeamBattle(userId, groupId, opts = {}) {
   const {
     mode, contextId = null, arenaTheme = 'default', battleMode = mode,
     npcTeam, npcLabel = 'Treinador NPC', rewardPayload = {}, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS,
-    maxPlayerTeam = MAX_PARTY_SIZE
+    maxPlayerTeam = MAX_PARTY_SIZE, maxPlayerLevel = null
   } = opts;
 
   if (!mode) throw new Error('startNpcTeamBattle: "mode" é obrigatório (gym|elite|champion|ranked).');
@@ -395,7 +440,7 @@ export async function startNpcTeamBattle(userId, groupId, opts = {}) {
     }
     movesCache[mon.id] = profile.moves;
     typesCache[mon.id] = profile.types;
-    playerSnapshot.push({
+    playerSnapshot.push(await applyBattleLevelCap({
       id: mon.id,
       slot: mon.party_slot ?? playerSnapshot.length,
       species_id: mon.species_id,
@@ -411,7 +456,7 @@ export async function startNpcTeamBattle(userId, groupId, opts = {}) {
       status_condition: mon.status_condition || 'none',
       types: profile.types,
       moves: profile.moves.map(mv => ({ ...mv }))
-    });
+    }, mon, maxPlayerLevel));
   }
 
   const normalizedNpcTeam = npcTeam.map((mon, idx) => normalizeNpcMon(mon, idx));
@@ -434,7 +479,7 @@ export async function startNpcTeamBattle(userId, groupId, opts = {}) {
 
   const session = getSessionById(result.lastInsertRowid);
   addLog(LOG_TYPES.BATTLE, { type: 'npc_team', mode, contextId, started: true }, groupId, userId);
-  return { success: true, session, playerActive, npcActive: session.npcTeam[0], battleTeam, partySize: party.length, aliveCount: aliveParty.length, teamLimit: clampTeamLimit(maxPlayerTeam) };
+  return { success: true, session, playerActive, npcActive: session.npcTeam[0], battleTeam, partySize: party.length, aliveCount: aliveParty.length, teamLimit: clampTeamLimit(maxPlayerTeam), levelCap: maxPlayerLevel, cappedIds: playerSnapshot.filter(m => m.real_level).map(m => m.id) };
 }
 
 function buildEngineMove(move) {
@@ -819,7 +864,12 @@ export function applyFinalSnapshotToDatabase(session) {
         return snapMove ? { ...liveMove, pp: Math.max(0, Math.min(Number(snapMove.maxPp ?? liveMove.maxPp ?? snapMove.pp), Number(snapMove.pp))) } : liveMove;
       });
 
-      const finalHp = Math.max(0, Math.min(Number(live.stat_hp) || Number(mon.stat_hp) || 0, Number(mon.current_hp) || 0));
+      // Pokémon com teto de nível: reconverte o HP proporcionalmente ao HP máximo REAL (nunca altera nível/stats reais).
+      let snapshotHp = Number(mon.current_hp) || 0;
+      if (mon.real_stat_hp && Number(mon.stat_hp) > 0 && Number(mon.real_stat_hp) !== Number(mon.stat_hp)) {
+        snapshotHp = snapshotHp > 0 ? Math.max(1, Math.round(snapshotHp * Number(mon.real_stat_hp) / Number(mon.stat_hp))) : 0;
+      }
+      const finalHp = Math.max(0, Math.min(Number(live.stat_hp) || Number(mon.real_stat_hp) || Number(mon.stat_hp) || 0, snapshotHp));
       db.prepare('UPDATE pokemon SET current_hp = ?, status_condition = ?, moves = ? WHERE id = ?')
         .run(finalHp, mon.status_condition || 'none', JSON.stringify(mergedMoves), mon.id);
     }

@@ -2554,7 +2554,11 @@ async function sendInteractiveGymMenu(sock, msg, userId, groupId, prefix = '!', 
  */
 function buildTeamPreviewNotice(startResult, prefix = '!') {
   const team = startResult.battleTeam || [];
-  const names = team.map((p, i) => `${i + 1}. ${formatPokemonName(p.species_name)} (Nv. ${p.level})`).join('\n');
+  const capped = new Set((startResult.cappedIds || []).map(String));
+  const names = team.map((p, i) => {
+    const levelText = capped.has(String(p.id)) ? `Nv. ${p.level} → ${startResult.levelCap}` : `Nv. ${p.level}`;
+    return `${i + 1}. ${formatPokemonName(p.species_name)} (${levelText})`;
+  }).join('\n');
   let notice = `⚔️ *DESAFIO INICIADO!*
 
 👥 *Sua equipe (${team.length}):*
@@ -2571,6 +2575,11 @@ ${names}`;
     notice += `
 
 💤 *${fainted}* Pokémon desmaiado(s) não entram na batalha (use *${prefix}curar* antes de desafiar).`;
+  }
+  if (startResult.levelCap) {
+    notice += `
+
+📐 Na Elite Four, Pokémon acima do nível *${startResult.levelCap}* são ajustados para o nível *${startResult.levelCap}* durante a luta (seu Pokémon real não muda).`;
   }
   return notice;
 }

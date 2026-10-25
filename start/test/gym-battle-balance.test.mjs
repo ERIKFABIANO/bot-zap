@@ -11,9 +11,9 @@ const { getDB } = await import('../dados/src/funcs/pokemon/core/database.js');
 const {
   ELITE_FOUR, startGymChallenge, resolveGymBattleOutcome, startEliteFourChallenge, resolveEliteBattleOutcome,
   recoverPendingNpcTeamVictories, startChampionChallenge, getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT,
-  GYM_MIN_TRAINER_LEVELS, getGymRequirements, getNpcHpMultiplier, CHAMPION
+  GYM_MIN_TRAINER_LEVELS, getGymRequirements, getNpcHpMultiplier, CHAMPION, ELITE_MIN_LEAD_LEVEL, ELITE_MIN_TRAINER_LEVEL, ELITE_PLAYER_LEVEL_CAP
 } = await import('../dados/src/funcs/pokemon/battle/gym.js');
-const { getActiveNpcTeamBattle, performPlayerMove, performSwitch, buildNpcTeamFromSpecs, startNpcTeamBattle, applyFinalSnapshotToDatabase, selectBattleTeam } = await import('../dados/src/funcs/pokemon/battle/npcBattle.js');
+const { getActiveNpcTeamBattle, performPlayerMove, performSwitch, buildNpcTeamFromSpecs, startNpcTeamBattle, applyFinalSnapshotToDatabase, selectBattleTeam, applyBattleLevelCap } = await import('../dados/src/funcs/pokemon/battle/npcBattle.js');
 const { getGymArenaThemeId, getEliteArenaThemeId, resolveArenaTheme } = await import('../dados/src/funcs/pokemon/canvas/arenaThemes.js');
 
 const db = getDB();
@@ -23,7 +23,7 @@ function insertTrainer(ownerId, extra = {}) {
   db.prepare('INSERT INTO trainers (id, name, pokecoins, badges, gym_progress, level) VALUES (?, ?, ?, ?, ?, ?)')
     .run(ownerId, ownerId, 1000, JSON.stringify(extra.badges || []), extra.gym_progress || 0, extra.level ?? 50);
 }
-function insertStrongTeam(ownerId, count = 6) {
+function insertStrongTeam(ownerId, count = 6, level = 100) {
   const moves = [
     { name: 'thunderbolt', pp: 15, maxPp: 15 },
     { name: 'earthquake', pp: 10, maxPp: 10 },
@@ -36,8 +36,8 @@ function insertStrongTeam(ownerId, count = 6) {
         owner_id, species_id, species_name, nature, ability, level,
         stat_hp, stat_atk, stat_def, stat_spa, stat_spd, stat_spe, current_hp,
         moves, in_party, party_slot, in_box
-      ) VALUES (?, ?, ?, 'hardy', 'static', 100, 500, 400, 300, 400, 300, 300, 500, ?, 1, ?, 0)
-    `).run(ownerId, 1 + i, `species-${i}`, JSON.stringify(moves), i);
+      ) VALUES (?, ?, ?, 'hardy', 'static', ?, 500, 400, 300, 400, 300, 300, 500, ?, 1, ?, 0)
+    `).run(ownerId, 1 + i, `species-${i}`, level, JSON.stringify(moves), i);
   }
 }
 
@@ -139,7 +139,8 @@ test('Lance (Elite Four) é vencível por uma equipe de 6 Pokémon bem preparada
   insertTrainer(ownerId, { badges: new Array(8).fill('x'), gym_progress: 8 });
   // elite_progress = 3 -> próximo desafio é exatamente o Lance (índice 3 do array ELITE_FOUR).
   db.prepare('UPDATE trainers SET elite_progress = 3 WHERE id = ?').run(ownerId);
-  insertStrongTeam(ownerId, 6);
+  // Nível 90 = exatamente o teto da Elite Four: stats do banco usados como estão (sem recálculo).
+  insertStrongTeam(ownerId, 6, 90);
 
   assert.equal(ELITE_FOUR[3].name, 'Lance');
 
@@ -607,6 +608,151 @@ test('Ginásio/Elite/Campeão montam o time NPC com o multiplicador da etapa (HP
     const champ = await startChampionChallenge(ownerId, 'g-hp-champ', { isOwner: true });
     await check(champ.session, CHAMPION.pokemon, 1.3);
   });
+});
+
+// ─── Elite Four: líder >= 70 (membro comum) e teto de nível 90 na batalha ──────
+function insertEliteMember(level) {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { badges: new Array(8).fill('x').map((v, i) => `b${i}`), gym_progress: 8, level: 50 });
+  insertLeadPokemon(ownerId, level);
+  return ownerId;
+}
+
+test('Elite Four: membro comum com líder Nv.69 é bloqueado (mostra nível atual e mínimo 70); Nv.70 entra', async () => {
+  assert.equal(ELITE_MIN_LEAD_LEVEL, 70);
+  const low = insertEliteMember(69);
+  const blocked = await startEliteFourChallenge(low, 'g-elite-69');
+  assert.equal(blocked.success, false);
+  assert.match(blocked.message, /Nv\. \*69\* \(mínimo \*70\*\)/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM npc_battles WHERE user_id = ?').get(low).n, 0);
+
+  const ok = insertEliteMember(70);
+  const started = await startEliteFourChallenge(ok, 'g-elite-70');
+  assert.equal(started.success, true);
+  assert.equal(started.session.mode, 'elite');
+});
+
+test('Elite Four: nível do treinador — Nv.10 + líder 70 bloqueado (sem sessão); Nv.11 + líder 70 permitido; dono ignora ambos', async () => {
+  assert.equal(ELITE_MIN_TRAINER_LEVEL, 11);
+  assert.equal(ELITE_MIN_TRAINER_LEVEL, GYM_MIN_TRAINER_LEVELS[7], 'mesmo mínimo do Ginásio 8');
+
+  const low = insertEliteMember(70);
+  db.prepare('UPDATE trainers SET level = 10 WHERE id = ?').run(low);
+  const blocked = await startEliteFourChallenge(low, 'g-elite-t10');
+  assert.equal(blocked.success, false);
+  assert.match(blocked.message, /Treinador: Nv\. \*10\* \(mínimo \*11\*\)/);
+  assert.match(blocked.message, /Pokémon líder: Nv\. \*70\* \(mínimo \*70\*\)/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM npc_battles WHERE user_id = ?').get(low).n, 0, 'bloqueio não cria sessão');
+
+  const ok = insertEliteMember(70);
+  db.prepare('UPDATE trainers SET level = 11 WHERE id = ?').run(ok);
+  const started = await startEliteFourChallenge(ok, 'g-elite-t11');
+  assert.equal(started.success, true);
+  assert.equal(started.session.mode, 'elite');
+
+  // Ambos abaixo: a mensagem mostra os dois requisitos; dono (treinador Nv.1, líder Nv.5) ignora ambos.
+  const both = insertEliteMember(69);
+  db.prepare('UPDATE trainers SET level = 5 WHERE id = ?').run(both);
+  const bothBlocked = await startEliteFourChallenge(both, 'g-elite-both');
+  assert.match(bothBlocked.message, /Treinador: Nv\. \*5\* \(mínimo \*11\*\)/);
+  assert.match(bothBlocked.message, /Pokémon líder: Nv\. \*69\* \(mínimo \*70\*\)/);
+
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { level: 1 });
+  insertLeadPokemon(ownerId, 5);
+  assert.equal((await startEliteFourChallenge(ownerId, 'g-elite-t-owner', { isOwner: true })).success, true);
+});
+
+test('Elite Four: dono com líder abaixo de 70 continua podendo entrar', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { level: 1 });
+  insertLeadPokemon(ownerId, 5);
+  const res = await startEliteFourChallenge(ownerId, 'g-elite-owner-low', { isOwner: true });
+  assert.equal(res.success, true);
+});
+
+test('Elite Four: Pokémon Nv.100 luta como 90 (stats recalculados no snapshot); Pokémon real não muda após a finalização', async () => {
+  const { getPokemon, calculateStats } = await import('../dados/src/funcs/pokemon/core/pokeapi.js');
+  const ownerId = insertEliteMember(100);
+  const pokemonId = db.prepare('SELECT id FROM pokemon WHERE owner_id = ?').get(ownerId).id;
+
+  // Pokémon real: stats de Nv.100 com IV/EV/nature gravados, metade do HP.
+  const poke = await getPokemon(25);
+  const base = { hp: 45, attack: 45, defense: 45, special_attack: 45, special_defense: 45, speed: 45 };
+  for (const s of poke.stats) { const key = s.stat.name.replace('-', '_'); if (key in base) base[key] = s.base_stat; }
+  const ivs = { hp: 31, atk: 20, def: 10, spa: 25, spd: 5, spe: 15 };
+  const evs = { hp: 100, atk: 80, def: 60, spa: 40, spd: 20, spe: 0 };
+  const real = calculateStats(base, ivs, evs, 100, 'modest');
+  const halfHp = Math.floor(real.hp / 2);
+  // 4 golpes gravados (parsePokemon regenera listas com <= 1 golpe ao ler o Pokémon).
+  const fourMoves = ['thunderbolt', 'quick-attack', 'iron-tail', 'surf'].map(name => ({ name, pp: 15, maxPp: 15 }));
+  db.prepare('UPDATE pokemon SET moves = ? WHERE id = ?').run(JSON.stringify(fourMoves), pokemonId);
+  db.prepare(`UPDATE pokemon SET nature = 'modest', exp = 5000000, stat_hp = ?, stat_atk = ?, stat_def = ?, stat_spa = ?, stat_spd = ?, stat_spe = ?, current_hp = ?,
+    iv_hp = 31, iv_atk = 20, iv_def = 10, iv_spa = 25, iv_spd = 5, iv_spe = 15, ev_hp = 100, ev_atk = 80, ev_def = 60, ev_spa = 40, ev_spd = 20, ev_spe = 0 WHERE id = ?`)
+    .run(real.hp, real.atk, real.def, real.spa, real.spd, real.spe, halfHp, pokemonId);
+  const before = db.prepare('SELECT * FROM pokemon WHERE id = ?').get(pokemonId);
+
+  const start = await startEliteFourChallenge(ownerId, 'g-cap');
+  assert.equal(start.success, true);
+  assert.equal(start.levelCap, 90);
+  assert.deepEqual(start.cappedIds, [pokemonId]);
+
+  const snap = start.session.playerSnapshot[0];
+  const capped = calculateStats(base, ivs, evs, 90, 'modest');
+  assert.equal(snap.level, 90);
+  assert.equal(snap.real_level, 100);
+  assert.deepEqual([snap.stat_hp, snap.stat_atk, snap.stat_def, snap.stat_spa, snap.stat_spd, snap.stat_spe], [capped.hp, capped.atk, capped.def, capped.spa, capped.spd, capped.spe]);
+  assert.equal(snap.current_hp, Math.max(1, Math.round(halfHp * capped.hp / real.hp)), 'HP proporcional ao máximo anterior, arredondado');
+
+  // Banco real intocado durante a sessão.
+  assert.deepEqual(db.prepare('SELECT * FROM pokemon WHERE id = ?').get(pokemonId), before);
+
+  // Finalização (desistir): só HP/status/PP; nível, exp, stats, nature, espécie e golpes reais permanecem.
+  const { fleeNpcTeamBattle } = await import('../dados/src/funcs/pokemon/battle/npcBattle.js');
+  assert.equal(fleeNpcTeamBattle(ownerId, 'g-cap').success, true);
+  const after = db.prepare('SELECT * FROM pokemon WHERE id = ?').get(pokemonId);
+  const { current_hp: hpAfter, moves: movesAfter, ...restAfter } = after;
+  const { current_hp: _hpBefore, moves: movesBefore, ...restBefore } = before;
+  assert.deepEqual(restAfter, restBefore, 'nível/exp/stats/IV/EV/nature/espécie/dono reais não podem mudar');
+  assert.equal(after.level, 100);
+  assert.equal(after.exp, 5000000);
+  assert.deepEqual(JSON.parse(movesAfter).map(m => m.name), JSON.parse(movesBefore).map(m => m.name));
+  assert.equal(hpAfter, Math.max(1, Math.round(snap.current_hp * real.hp / capped.hp)), 'HP reconvertido para o máximo real');
+  assert.ok(Math.abs(hpAfter - halfHp) <= Math.ceil(real.hp / capped.hp), 'HP percentual preservado (arredondamento documentado)');
+});
+
+test('applyBattleLevelCap: HP 0 continua 0, vivo nunca cai abaixo de 1, abaixo do teto não altera nada', async () => {
+  const mon = { species_id: 25, level: 100, nature: 'hardy', stat_hp: 300, stat_atk: 200, stat_def: 150, stat_spa: 200, stat_spd: 150, stat_spe: 100 };
+  const entry = { id: 1, level: 100, stat_hp: 300, current_hp: 0, moves: [] };
+
+  const fainted = await applyBattleLevelCap({ ...entry }, { ...mon, current_hp: 0 }, 90);
+  assert.equal(fainted.current_hp, 0);
+  assert.equal(fainted.level, 90);
+
+  const lastBreath = await applyBattleLevelCap({ ...entry, current_hp: 1 }, { ...mon, current_hp: 1 }, 90);
+  assert.equal(lastBreath.current_hp, 1);
+
+  for (const level of [90, 85, 50]) {
+    const untouched = { id: 2, level, stat_hp: 111, stat_atk: 55, current_hp: 80 };
+    const result = await applyBattleLevelCap(untouched, { ...mon, level, stat_hp: 111, current_hp: 80 }, 90);
+    assert.deepEqual(result, untouched, `Nv.${level} (<= 90) não deve ser alterado`);
+    assert.equal(result.real_level, undefined);
+  }
+});
+
+test('Campeão não recebe teto de nível: Pokémon Nv.100 luta como 100 com os stats do banco', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId, { level: 1 });
+  insertStrongTeam(ownerId, 6, 100);
+  const res = await startChampionChallenge(ownerId, 'g-champ-nocap', { isOwner: true });
+  assert.equal(res.success, true);
+  assert.equal(res.session.playerSnapshot.length, 6);
+  for (const mon of res.session.playerSnapshot) {
+    assert.equal(mon.level, 100);
+    assert.equal(mon.stat_hp, 500);
+    assert.equal(mon.real_level, undefined);
+  }
+  assert.ok(!res.levelCap, 'Campeão não tem teto de nível');
 });
 
 test.after(() => {

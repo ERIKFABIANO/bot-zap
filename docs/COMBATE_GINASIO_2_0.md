@@ -364,6 +364,36 @@ ataque, defesa, velocidade, nível, precisão e golpes **não mudam**.
 - Ajustes futuros de dificuldade devem mexer nesta tabela (e não no limite de
   equipe, seção 3.1).
 
+### 3.4 Elite Four: líder mínimo 70 e teto de nível 90
+
+- **Requisito (membro comum)**: para iniciar qualquer membro da Elite Four
+  (Lorelei, Bruno, Agatha e Lance) é preciso **treinador Nv. ≥ 11**
+  (`ELITE_MIN_TRAINER_LEVEL`, o mesmo mínimo do Ginásio 8) **e** Pokémon líder
+  **Nv. ≥ 70** (`ELITE_MIN_LEAD_LEVEL`). Soma-se às 8 insígnias, ao cooldown e à
+  sessão livre. A mensagem de bloqueio mostra, para os dois, o nível atual e o
+  mínimo (✅/❌). O dono (`isOwner`) ignora ambos, como os demais gates. O
+  Campeão não tem estes requisitos de nível.
+- **Teto de nível 90** (`ELITE_PLAYER_LEVEL_CAP`, só Elite Four incluindo Lance;
+  **o Campeão fica fora por enquanto**, mantém 6 Pokémon e o buff de HP):
+  qualquer Pokémon selecionado acima do Nv. 90 luta como Nv. 90.
+  - Aplicado apenas no **snapshot de combate** (`applyBattleLevelCap` em
+    `battle/npcBattle.js`): nível e stats são recalculados com a fórmula oficial
+    (`calculateStats`), usando os IV/EV/nature já gravados do Pokémon e os
+    stats-base da espécie. Se os dados da espécie não puderem ser resolvidos,
+    cai numa escala proporcional dos stats atuais (nível teto / nível real).
+  - **HP atual** proporcional ao HP máximo anterior:
+    `round(HP_atual * novoHPmax / HPmax_anterior)`, mínimo 1 se estava vivo;
+    **HP 0 continua 0**. Pokémon com nível ≤ 90 mantêm nível e stats.
+  - O snapshot guarda `real_level` e `real_stat_hp`. Na finalização
+    (`applyFinalSnapshotToDatabase`) o HP é reconvertido proporcionalmente ao
+    HP máximo **real** (`round(HP_snapshot * HPmax_real / HPmax_snapshot)`,
+    mínimo 1 se vivo; a ida e volta preserva o percentual com erro de
+    arredondamento). A finalização continua gravando **somente HP/status/PP**:
+    nível, exp, stats, IV/EV, nature, espécie, dono e golpes reais nunca mudam.
+- **Aviso na tela**: ao iniciar a Elite Four a mensagem lista cada Pokémon
+  afetado como `Nv. 100 → 90` e informa que níveis acima de 90 são ajustados
+  para 90 durante a luta.
+
 ## 4. Decisão documentada: itens em combate PvE
 
 Itens (incluindo revive) ficam **desabilitados dentro** de batalhas de

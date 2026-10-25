@@ -505,6 +505,30 @@ test('botão DESAFIAR ELITE FOUR: membro só com 8 insígnias; dono sempre; cliq
   assert.equal(getActiveNpcTeamBattle(stale, 'g-elite-s'), null);
 });
 
+test('tela da Elite Four informa o teto de nível 90; líder abaixo de 70 mostra nível atual e mínimo', async () => {
+  const makeMember = (level, badges = 8) => {
+    const id = freshOwnerId();
+    insertTrainer(id);
+    db.prepare('UPDATE trainers SET badges = ?, gym_progress = 8, level = 50 WHERE id = ?')
+      .run(JSON.stringify(new Array(badges).fill('x').map((v, i) => `badge-${i}`)), id);
+    insertPartyPokemon(id, { level, hp: 300, slot: 0 });
+    return id;
+  };
+
+  const strong = makeMember(100);
+  const sockStrong = makeMockSock();
+  await handlePokemonCommand(sockStrong, makeMsg('g-cap-ui'), 'pk', ['ginasio', 'elite'], strong, 'g-cap-ui', '!', false, false);
+  const textStrong = allText(sockStrong.sent);
+  assert.match(textStrong, /Nv\. 100 → 90/);
+  assert.match(textStrong, /acima do nível \*90\* são ajustados para o nível \*90\*/);
+
+  const weak = makeMember(69);
+  const sockWeak = makeMockSock();
+  await handlePokemonCommand(sockWeak, makeMsg('g-cap-ui-w'), 'pk', ['ginasio', 'elite'], weak, 'g-cap-ui-w', '!', false, false);
+  assert.match(allText(sockWeak.sent), /Nv\. \*69\* \(mínimo \*70\*\)/);
+  assert.equal(getActiveNpcTeamBattle(weak, 'g-cap-ui-w'), null);
+});
+
 test('bloqueio central não atua sem batalha de Ginásio/Liga ativa', async () => {
   const ownerId = freshOwnerId();
   insertTrainer(ownerId);
