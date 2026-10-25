@@ -22,7 +22,7 @@ const { startNpcTeamBattle, getActiveNpcTeamBattle, fleeNpcTeamBattle } = await 
 const {
   blockIfNpcBattleActive, buildBattleActionToken, extractBattleActionToken,
   resolveBattleActionArgs, cmdAttack, cmdSwitch, cmdCurar, cmdBattle, cmdGym,
-  guardNpcBattleCommand, normalizePokemonCommand
+  guardNpcBattleCommand, normalizePokemonCommand, handlePokemonCommand
 } = await import('../dados/src/funcs/pokemon/commands/handler.js');
 
 const db = getDB();
@@ -394,6 +394,115 @@ test('prévia com desmaiados: o limite exibido é o da etapa e desmaiados não c
   assert.match(textB, /no máximo \*3\* Pokémon/);
   assert.match(textB, /\*1\* ficaram de fora/);
   assert.match(textB, /\*1\* Pokémon desmaiado\(s\)/);
+});
+
+// ─── isOwner propagado por handlePokemonCommand -> cmdGym -> start* ───────────
+// (o timer de initPokemon agora é unref(), então handlePokemonCommand pode ser testado.)
+const GYM_COMMAND_FORMS = [
+  ['ginasio', ['8']],
+  ['gym', ['8']],
+  ['pkginasio', ['8']],
+  ['pk', ['ginasio', '8']],
+  ['pokemon', ['gym', '8']]
+];
+
+for (const [command, args] of GYM_COMMAND_FORMS) {
+  test(`isOwner: "!${command} ${args.join(' ')}" — dono nível 1 entra no ginásio 8; membro comum é bloqueado`, async () => {
+    const gym8 = db.prepare('SELECT * FROM gyms WHERE difficulty = 8').get();
+
+    const ownerId = freshOwnerId();
+    insertTrainer(ownerId);
+    insertPartyPokemon(ownerId, { level: 5, hp: 100, slot: 0 });
+    const ownerGroup = `group-owner-${command}-${args.length}`;
+    const ownerSock = makeMockSock();
+    await handlePokemonCommand(ownerSock, makeMsg(ownerGroup), command, [...args], ownerId, ownerGroup, '!', true, false);
+    const ownerSession = getActiveNpcTeamBattle(ownerId, ownerGroup);
+    assert.ok(ownerSession, 'dono deve ter sessão ativa');
+    assert.equal(ownerSession.context_id, String(gym8.id));
+
+    const memberId = freshOwnerId();
+    insertTrainer(memberId);
+    insertPartyPokemon(memberId, { level: 5, hp: 100, slot: 0 });
+    const memberGroup = `group-member-${command}-${args.length}`;
+    const memberSock = makeMockSock();
+    await handlePokemonCommand(memberSock, makeMsg(memberGroup), command, [...args], memberId, memberGroup, '!', false, false);
+    assert.equal(getActiveNpcTeamBattle(memberId, memberGroup), null, 'membro comum nunca recebe bypass');
+    assert.match(allText(memberSock.sent), /em ordem|GINÁSIO BLOQUEADO/);
+  });
+}
+
+test('menu de ginásios: membro comum só tem botão do próximo; dono vê todos; texto traz requisitos', async () => {
+  const rowsOf = sock => sock.sent.flatMap(s => {
+    const buttons = s.payload?.interactiveMessage?.nativeFlowMessage?.buttons || [];
+    return buttons.flatMap(b => {
+      try { return (JSON.parse(b.buttonParamsJson).sections || []).flatMap(sec => sec.rows || []); } catch { return []; }
+    });
+  });
+
+  const memberId = freshOwnerId();
+  insertTrainer(memberId);
+  db.prepare('UPDATE trainers SET gym_progress = 2, level = 10 WHERE id = ?').run(memberId);
+  insertPartyPokemon(memberId, { level: 50, hp: 100, slot: 0 });
+  const memberSock = makeMockSock();
+  await handlePokemonCommand(memberSock, makeMsg('group-menu-m'), 'ginasio', [], memberId, 'group-menu-m', '!', false, false);
+  const memberRows = rowsOf(memberSock);
+  assert.equal(memberRows.length, 1);
+  assert.match(memberRows[0].id, /pk ginasio \d+$/);
+  const gym3 = db.prepare('SELECT * FROM gyms WHERE difficulty = 3').get();
+  assert.match(memberRows[0].id, new RegExp(`ginasio ${gym3.id}$`));
+  const memberText = allText(memberSock.sent);
+  assert.match(memberText, /Treinador Nv\. \*10\*/);
+  assert.match(memberText, /próximo/);
+  assert.match(memberText, /bloqueado/);
+  assert.match(memberText, /concluído/);
+
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId);
+  const ownerSock = makeMockSock();
+  insertPartyPokemon(ownerId, { level: 5, hp: 100, slot: 0 });
+  await handlePokemonCommand(ownerSock, makeMsg('group-menu-o'), 'ginasio', [], ownerId, 'group-menu-o', '!', true, false);
+  assert.equal(rowsOf(ownerSock).length, 8);
+});
+
+test('botão DESAFIAR ELITE FOUR: membro só com 8 insígnias; dono sempre; clique antigo/manual segue validado no backend', async () => {
+  const buttonLabels = sock => sock.sent.flatMap(s => {
+    const buttons = s.payload?.interactiveMessage?.nativeFlowMessage?.buttons || [];
+    return buttons.map(b => { try { return JSON.parse(b.buttonParamsJson).display_text; } catch { return undefined; } }).filter(Boolean);
+  });
+  const hasEliteButton = sock => buttonLabels(sock).some(label => /ELITE FOUR/.test(label));
+  const setup = (badgeCount) => {
+    const id = freshOwnerId();
+    insertTrainer(id);
+    db.prepare('UPDATE trainers SET badges = ?, gym_progress = ?, level = 50 WHERE id = ?')
+      .run(JSON.stringify(new Array(badgeCount).fill('x').map((v, i) => `badge-${i}`)), badgeCount, id);
+    insertPartyPokemon(id, { level: 90, hp: 300, slot: 0 });
+    return id;
+  };
+
+  // Membro com 7 insígnias: sem botão.
+  const m7 = setup(7);
+  const sock7 = makeMockSock();
+  await handlePokemonCommand(sock7, makeMsg('g-elite-7'), 'ginasio', [], m7, 'g-elite-7', '!', false, false);
+  assert.equal(hasEliteButton(sock7), false);
+
+  // Membro com 8 insígnias: botão aparece.
+  const m8 = setup(8);
+  const sock8 = makeMockSock();
+  await handlePokemonCommand(sock8, makeMsg('g-elite-8'), 'ginasio', [], m8, 'g-elite-8', '!', false, false);
+  assert.equal(hasEliteButton(sock8), true);
+
+  // Dono sem insígnia nenhuma: botão sempre disponível (atalho de teste).
+  const owner = setup(0);
+  const sockO = makeMockSock();
+  await handlePokemonCommand(sockO, makeMsg('g-elite-o'), 'ginasio', [], owner, 'g-elite-o', '!', true, false);
+  assert.equal(hasEliteButton(sockO), true);
+
+  // Clique antigo/manual de membro com 7 insígnias (outro usuário: o rate limit é por usuário): backend recusa e nada é criado.
+  const stale = setup(7);
+  const sockStale = makeMockSock();
+  await handlePokemonCommand(sockStale, makeMsg('g-elite-s'), 'pk', ['ginasio', 'elite'], stale, 'g-elite-s', '!', false, false);
+  assert.match(allText(sockStale.sent), /8 insígnias/);
+  assert.equal(getActiveNpcTeamBattle(stale, 'g-elite-s'), null);
 });
 
 test('bloqueio central não atua sem batalha de Ginásio/Liga ativa', async () => {

@@ -31,6 +31,31 @@ function getGymPlayerTeamLimit(difficulty) {
   return Number(difficulty) <= 3 ? GYM_PLAYER_TEAM_LIMIT_EARLY : GYM_PLAYER_TEAM_LIMIT_LATE;
 }
 
+// Multiplicador de dificuldade aplicado SOMENTE ao HP máximo/inicial dos Pokémon
+// NPC (ataque, defesa, velocidade, nível, precisão e golpes não mudam).
+// Ginásios 1-3: 1.15 | 4-6: 1.20 | 7-8: 1.25 | Elite Four (incl. Lance): 1.25 | Campeão: 1.30.
+const NPC_HP_MULTIPLIER_ELITE = 1.25;
+const NPC_HP_MULTIPLIER_CHAMPION = 1.30;
+
+function getNpcHpMultiplier(kind, difficulty = 1) {
+  if (kind === 'champion') return NPC_HP_MULTIPLIER_CHAMPION;
+  if (kind === 'elite') return NPC_HP_MULTIPLIER_ELITE;
+  const d = Number(difficulty) || 1;
+  if (d <= 3) return 1.15;
+  if (d <= 6) return 1.20;
+  return 1.25;
+}
+
+// Nível mínimo do TREINADOR por ginásio (índice = difficulty - 1), compatível
+// com a progressão natural pelo XP dos ginásios anteriores. O Pokémon líder
+// continua exigindo difficulty * 10. Ver docs/COMBATE_GINASIO_2_0.md, seção 3.2.
+const GYM_MIN_TRAINER_LEVELS = Object.freeze([1, 3, 4, 5, 6, 8, 9, 11]);
+
+function getGymRequirements(difficulty) {
+  const d = Math.max(1, Math.min(GYM_MIN_TRAINER_LEVELS.length, Math.floor(Number(difficulty)) || 1));
+  return { trainerLevel: GYM_MIN_TRAINER_LEVELS[d - 1], pokemonLevel: d * 10 };
+}
+
 // Elite Four e Campeão
 const ELITE_FOUR = [
   {
@@ -459,7 +484,7 @@ function setGymCooldown(userId, gymId) {
 }
 
 /** Inicia (ou retoma, se já ativa) a batalha interativa de um Ginásio específico. */
-async function startGymChallenge(userId, groupId, gymId = null) {
+async function startGymChallenge(userId, groupId, gymId = null, { isOwner = false } = {}) {
   const existing = getActiveNpcTeamBattle(userId, groupId);
   if (existing) return { success: false, alreadyActive: true, session: existing, message: '❌ Você já tem uma batalha de Ginásio/Liga em andamento! Use *!atacar*, *!trocar* ou *!fugir*.' };
 
@@ -471,34 +496,52 @@ async function startGymChallenge(userId, groupId, gymId = null) {
   else gym = getNextGym(trainer);
 
   if (!gym) {
-    if ((trainer.gym_progress || 0) >= 8) return await startEliteFourChallenge(userId, groupId);
+    if ((trainer.gym_progress || 0) >= 8) return await startEliteFourChallenge(userId, groupId, { isOwner });
     return { success: false, message: '❌ Ginásio não encontrado!' };
   }
 
-  const badges = trainer.badges || [];
-  if (badges.includes(gym.badge_name)) {
-    return { success: false, message: `🏅 Você já tem o *${gym.badge_name}*!` };
-  }
-
-  const remainingCd = getGymCooldownRemainingMs(userId, groupId, gym.id);
-  if (remainingCd > 0) {
-    const minutes = Math.max(1, Math.ceil(remainingCd / 60000));
-    return {
-      success: false,
-      message: `⏳ *RECARGA DO LÍDER!*\n\nVocê acabou de perder para *${gym.leader_name}*.\n⏱️ Aguarde *${minutes} minuto(s)* para desafiá-lo(a) novamente.\n\n📌 Suas insígnias conquistadas e o progresso nos outros ginásios foram *mantidos*.`
-    };
-  }
-
   const leadPokemon = getLeadPokemon(userId, groupId);
-  if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
 
-  const minLevel = gym.difficulty * 10;
-  if (leadPokemon.level < minLevel) {
-    return { success: false, message: `❌ Seu Pokémon líder precisa ser pelo menos nível *${minLevel}* para este ginásio!` };
+  // Dono (isOwner explícito, nunca derivado aqui): escolhe/repete qualquer
+  // ginásio ignorando ordem, insígnia já obtida, cooldown e níveis mínimos.
+  // Ainda precisa de sessão livre (acima) e de time válido (startNpcTeamBattle).
+  if (!isOwner) {
+    const badges = trainer.badges || [];
+    const progress = trainer.gym_progress || 0;
+    if (badges.includes(gym.badge_name) || gym.difficulty <= progress) {
+      return { success: false, message: `🏅 Você já conquistou o *${gym.badge_name}*!` };
+    }
+    if (gym.difficulty !== progress + 1) {
+      const next = getNextGym(trainer);
+      return { success: false, message: `🔒 *GINÁSIO BLOQUEADO!*\n\nOs ginásios devem ser enfrentados em ordem.${next ? `\n👉 Seu próximo desafio é *${next.name}* (Líder ${next.leader_name}).` : ''}` };
+    }
+
+    const remainingCd = getGymCooldownRemainingMs(userId, groupId, gym.id);
+    if (remainingCd > 0) {
+      const minutes = Math.max(1, Math.ceil(remainingCd / 60000));
+      return {
+        success: false,
+        message: `⏳ *RECARGA DO LÍDER!*\n\nVocê acabou de perder para *${gym.leader_name}*.\n⏱️ Aguarde *${minutes} minuto(s)* para desafiá-lo(a) novamente.\n\n📌 Suas insígnias conquistadas e o progresso nos outros ginásios foram *mantidos*.`
+      };
+    }
+
+    if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
+
+    const req = getGymRequirements(gym.difficulty);
+    const trainerLevel = Number(trainer.level) || 1;
+    if (trainerLevel < req.trainerLevel || leadPokemon.level < req.pokemonLevel) {
+      const mark = ok => (ok ? '✅' : '❌');
+      return {
+        success: false,
+        message: `🔒 *REQUISITOS NÃO ATENDIDOS!*\n\n🏟️ ${gym.name} (Líder ${gym.leader_name})\n\n${mark(trainerLevel >= req.trainerLevel)} Treinador: Nv. *${trainerLevel}* (mínimo *${req.trainerLevel}*)\n${mark(leadPokemon.level >= req.pokemonLevel)} Pokémon líder: Nv. *${leadPokemon.level}* (mínimo *${req.pokemonLevel}*)`
+      };
+    }
+  } else if (!leadPokemon) {
+    return { success: false, message: '❌ Você não tem Pokémon no time!' };
   }
 
   const gymPokemonSpecs = JSON.parse(gym.leader_pokemon);
-  const npcTeam = await buildNpcTeamFromSpecs(gymPokemonSpecs);
+  const npcTeam = await buildNpcTeamFromSpecs(gymPokemonSpecs, { hpMultiplier: getNpcHpMultiplier('gym', gym.difficulty) });
 
   const startResult = await startNpcTeamBattle(userId, groupId, {
     mode: 'gym', contextId: gym.id, arenaTheme: getGymArenaThemeId(gym.difficulty), battleMode: 'gym',
@@ -566,33 +609,37 @@ function resolveGymBattleOutcome(session) {
 const ELITE_FOUR_COOLDOWN_MS = 15 * 24 * 60 * 60 * 1000; // 15 dias (inalterado — ver docs)
 
 /** Inicia (ou retoma) a batalha interativa contra o próximo membro da Elite Four. */
-async function startEliteFourChallenge(userId, groupId) {
+async function startEliteFourChallenge(userId, groupId, { isOwner = false } = {}) {
   const existing = getActiveNpcTeamBattle(userId, groupId);
   if (existing) return { success: false, alreadyActive: true, session: existing, message: '❌ Você já tem uma batalha de Ginásio/Liga em andamento! Use *!atacar*, *!trocar* ou *!fugir*.' };
 
   const trainer = getOrCreateTrainer(userId, groupId);
-  if (trainer.is_champion) return { success: false, message: '🏆 Você já é o Campeão Pokémon!' };
-  if ((trainer.badges || []).length < 8) {
+  // Dono (isOwner explícito): ignora insígnias, progresso, cooldown e is_champion.
+  if (!isOwner && trainer.is_champion) return { success: false, message: '🏆 Você já é o Campeão Pokémon!' };
+  if (!isOwner && (trainer.badges || []).length < 8) {
     return { success: false, message: '❌ Você precisa conquistar as 8 insígnias de Ginásio antes de desafiar a Elite Four!' };
   }
 
   const now = Date.now();
   const lastLoss = trainer.last_elite_loss || 0;
-  if (lastLoss > 0 && (now - lastLoss) < ELITE_FOUR_COOLDOWN_MS) {
+  if (!isOwner && lastLoss > 0 && (now - lastLoss) < ELITE_FOUR_COOLDOWN_MS) {
     const remaining = ELITE_FOUR_COOLDOWN_MS - (now - lastLoss);
     const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
     const hours = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
     return { success: false, message: `⏳ *COOLDOWN DA ELITE FOUR!*\n\n⏱️ Aguarde ainda *${days}d ${hours}h* para tentar novamente.` };
   }
 
-  const eliteProgress = trainer.elite_progress || 0;
-  if (eliteProgress >= 4) return await startChampionChallenge(userId, groupId);
+  let eliteProgress = trainer.elite_progress || 0;
+  if (eliteProgress >= 4) {
+    if (!isOwner) return await startChampionChallenge(userId, groupId, { isOwner });
+    eliteProgress = 3; // dono pediu a Elite Four explicitamente: repete o último membro (Lance)
+  }
 
   const leadPokemon = getLeadPokemon(userId, groupId);
   if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
 
   const elite = ELITE_FOUR[eliteProgress];
-  const npcTeam = await buildNpcTeamFromSpecs(elite.pokemon);
+  const npcTeam = await buildNpcTeamFromSpecs(elite.pokemon, { hpMultiplier: getNpcHpMultiplier('elite') });
 
   const startResult = await startNpcTeamBattle(userId, groupId, {
     mode: 'elite', contextId: String(eliteProgress), arenaTheme: getEliteArenaThemeId(eliteProgress), battleMode: 'elite',
@@ -614,7 +661,7 @@ function resolveEliteBattleOutcome(session) {
   if (session.status === 'victory') {
     // Marcação + concessão da recompensa na MESMA transação (ver claimVictoryReward).
     const claimed = claimVictoryReward(session.id, () => {
-      db.prepare('UPDATE trainers SET elite_progress = ?, updated_at = ? WHERE id = ?').run(stage + 1, Date.now(), userId);
+      db.prepare('UPDATE trainers SET elite_progress = MAX(COALESCE(elite_progress, 0), ?), updated_at = ? WHERE id = ?').run(stage + 1, Date.now(), userId);
       addCoins(userId, groupId, 5000);
       addTrainerExp(userId, groupId, 3000);
       grantVictoryProgress(userId, groupId);
@@ -647,17 +694,22 @@ function resolveEliteBattleOutcome(session) {
 }
 
 /** Inicia (ou retoma) a batalha interativa contra o Campeão. */
-async function startChampionChallenge(userId, groupId) {
+async function startChampionChallenge(userId, groupId, { isOwner = false } = {}) {
   const existing = getActiveNpcTeamBattle(userId, groupId);
   if (existing) return { success: false, alreadyActive: true, session: existing, message: '❌ Você já tem uma batalha de Ginásio/Liga em andamento! Use *!atacar*, *!trocar* ou *!fugir*.' };
 
   const trainer = getOrCreateTrainer(userId, groupId);
-  if (trainer.is_champion) return { success: false, message: '🏆 Você já é o Campeão Pokémon!' };
+  if (!isOwner) {
+    if (trainer.is_champion) return { success: false, message: '🏆 Você já é o Campeão Pokémon!' };
+    if ((trainer.elite_progress || 0) < 4) {
+      return { success: false, message: '🔒 Você precisa derrotar os 4 membros da Elite Four antes de desafiar o Campeão!' };
+    }
+  }
 
   const leadPokemon = getLeadPokemon(userId, groupId);
   if (!leadPokemon) return { success: false, message: '❌ Você não tem Pokémon no time!' };
 
-  const npcTeam = await buildNpcTeamFromSpecs(CHAMPION.pokemon);
+  const npcTeam = await buildNpcTeamFromSpecs(CHAMPION.pokemon, { hpMultiplier: getNpcHpMultiplier('champion') });
   const startResult = await startNpcTeamBattle(userId, groupId, {
     mode: 'champion', contextId: 'champion', arenaTheme: getChampionArenaThemeId(), battleMode: 'champion',
     npcTeam, npcLabel: CHAMPION.name, maxPlayerTeam: LEAGUE_PLAYER_TEAM_LIMIT,
@@ -742,5 +794,5 @@ export {
   startEliteFourChallenge, resolveEliteBattleOutcome,
   startChampionChallenge, resolveChampionBattleOutcome,
   resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories,
-  getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT
+  getGymPlayerTeamLimit, LEAGUE_PLAYER_TEAM_LIMIT, GYM_MIN_TRAINER_LEVELS, getGymRequirements, getNpcHpMultiplier
 };

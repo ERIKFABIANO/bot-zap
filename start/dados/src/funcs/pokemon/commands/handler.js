@@ -8,7 +8,7 @@ import { getPokemon, getPokemonSpecies, formatPokemonName, RARITY_EMOJI, TYPE_PT
 import { spawnPokemon, getActiveSpawn, formatSpawnMessage } from '../core/spawn.js';
 import { attemptCapture, POKEBALLS, BERRIES, useBerry } from '../core/capture.js';
 import { startPvPBattle, acceptBattle, executeAttack, fleeBattle, getActiveBattle, switchPokemon, useBattleItem, parseBattle } from '../battle/battle.js';
-import { challengeGym, getAllGyms, startGymChallenge, startEliteFourChallenge, startChampionChallenge, resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories } from '../battle/gym.js';
+import { challengeGym, getAllGyms, getGymRequirements, startGymChallenge, startEliteFourChallenge, startChampionChallenge, resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories } from '../battle/gym.js';
 import { getActiveNpcTeamBattle, performPlayerMove as performNpcTeamAttack, performSwitch as performNpcTeamSwitch, fleeNpcTeamBattle, computeSurvivorCounts, isAwaitingPlayerSwitch, getSnapshotPokemon } from '../battle/npcBattle.js';
 import { createRaid, joinRaid, attackRaidBoss, getActiveRaids, checkRaidCooldown } from '../battle/raid.js';
 import { startNpcBattle, buildNpcPanelMessage, getNpcBattleCooldownStatus } from '../battle/npc.js';
@@ -210,7 +210,7 @@ async function initPokemon() {
           }
         }
       } catch (e) { /* ignore */ }
-    }, 5 * 1000);
+    }, 5 * 1000).unref(); // unref: o timer não deve manter o processo vivo (permite testar handlePokemonCommand)
   } catch (err) {
     console.error('[Pokémon MMORPG] Erro na inicialização:', err);
   }
@@ -449,7 +449,7 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
       // ─── GINÁSIO ──────────────────────────────────────
       case 'ginasio':
       case 'gym':
-        return await cmdGym(sock, msg, userId, groupId, args, prefix);
+        return await cmdGym(sock, msg, userId, groupId, args, prefix, isOwner);
 
       case 'badges':
         return await cmdBadges(sock, msg, userId, groupId, prefix);
@@ -2461,30 +2461,45 @@ async function sendNpcTeamBattleScreen(sock, msg, userId, groupId, session, cust
   }
 }
 
-async function sendInteractiveGymMenu(sock, msg, userId, groupId, prefix = '!') {
+async function sendInteractiveGymMenu(sock, msg, userId, groupId, prefix = '!', isOwner = false) {
   const allGyms = getAllGyms();
   const trainer = getOrCreateTrainer(userId, groupId);
   const userBadges = trainer.badges || [];
+  const progress = trainer.gym_progress || 0;
+  const trainerLevel = Number(trainer.level) || 1;
+  const leadLevel = getLeadPokemon(userId, groupId)?.level;
 
-  const gymRows = allGyms.map(gym => {
+  // Membro comum: só o PRÓXIMO ginásio é acionável (anteriores = concluídos,
+  // posteriores = bloqueados, ambos só no texto). Dono: botão para todos.
+  const actionableGyms = allGyms.filter(gym => isOwner || gym.difficulty === progress + 1);
+  const gymRows = actionableGyms.map(gym => {
     const hasBadge = userBadges.includes(gym.badge_name);
-    const badgeEmoji = hasBadge ? '✅' : '🔒';
+    const req = getGymRequirements(gym.difficulty);
     return {
-      header: `${badgeEmoji} ${gym.badge_name} (Nv. ${gym.difficulty * 10}+)`,
+      header: `${hasBadge ? '✅' : '▶️'} ${gym.badge_name} (Treinador Nv. ${req.trainerLevel}+ | Pokémon Nv. ${req.pokemonLevel}+)`,
       title: `${gym.name} - Líder ${gym.leader_name}`,
       description: `Recompensa: $${gym.reward_coins} PokéCoins | ${gym.reward_exp} XP`,
       id: `${prefix}pk ginasio ${gym.id}`
     };
   });
 
-  const buttons = [
-    {
+  const statusLines = allGyms.map(gym => {
+    const req = getGymRequirements(gym.difficulty);
+    const status = gym.difficulty <= progress ? '✅ concluído' : gym.difficulty === progress + 1 ? '▶️ próximo' : '🔒 bloqueado';
+    return `${gym.difficulty}. ${gym.leader_name} — ${status} (Treinador Nv. ${req.trainerLevel}+, Pokémon Nv. ${req.pokemonLevel}+)`;
+  }).join('\n');
+
+  const buttons = [];
+  if (gymRows.length > 0) {
+    buttons.push({
       name: 'single_select',
       buttonParamsJson: JSON.stringify({
-        title: '🏟️ SELECIONAR GINÁSIO',
+        title: isOwner ? '🏟️ SELECIONAR GINÁSIO (DONO)' : '🏟️ DESAFIAR PRÓXIMO GINÁSIO',
         sections: [{ title: 'Ginásios da Liga Kanto', rows: gymRows }]
       })
-    },
+    });
+  }
+  buttons.push(...[
     {
       name: 'quick_reply',
       buttonParamsJson: JSON.stringify({
@@ -2499,17 +2514,30 @@ async function sendInteractiveGymMenu(sock, msg, userId, groupId, prefix = '!') 
         id: `${prefix}pk curar`
       })
     }
-  ];
+  ]);
 
-  if (userBadges.length >= 8) {
+  // Dono: Elite Four e Campeão sempre disponíveis (teste). Membro comum: Elite
+  // Four com 8 insígnias; Campeão só depois dos 4 membros (elite_progress >= 4).
+  const canElite = isOwner || userBadges.length >= 8;
+  const canChampion = isOwner || ((trainer.elite_progress || 0) >= 4 && !trainer.is_champion);
+  if (canChampion) {
+    buttons.unshift({
+      name: 'quick_reply',
+      buttonParamsJson: JSON.stringify({ display_text: '👑 DESAFIAR CAMPEÃO', id: `${prefix}pk ginasio campeao` })
+    });
+  }
+  if (canElite) {
     buttons.unshift({
       name: 'quick_reply',
       buttonParamsJson: JSON.stringify({ display_text: '⚔️ DESAFIAR ELITE FOUR', id: `${prefix}pk ginasio elite` })
     });
   }
 
-  const text = `🏟️ *LIGA POKÉMON - DESAFIO DE GINÁSIOS*\n\nVocê possui *${userBadges.length}/8 Insígnias* da Liga Kanto.\nSelecione o ginásio que deseja desafiar nos botões abaixo:` +
-    (userBadges.length >= 8 ? `\n\n🌟 *Todas as insígnias conquistadas! Você pode desafiar a Elite Four!*` : '');
+  const nextGym = allGyms.find(gym => gym.difficulty === progress + 1);
+  let text = `🏟️ *LIGA POKÉMON - DESAFIO DE GINÁSIOS*\n\nVocê possui *${userBadges.length}/8 Insígnias* da Liga Kanto.\n👤 Treinador Nv. *${trainerLevel}* | 🐾 Pokémon líder Nv. *${leadLevel ?? '—'}*\n\n${statusLines}`;
+  if (isOwner) text += '\n\n🛠️ *Modo dono:* todos os ginásios, Elite Four e Campeão liberados, sem requisitos.';
+  else if (nextGym) text += `\n\nOs ginásios devem ser enfrentados em ordem. Próximo: *${nextGym.leader_name}*.`;
+  else text += '\n\n🌟 *Todas as insígnias conquistadas! Você pode desafiar a Elite Four!*';
 
   await sendInteractiveMessage(sock, msg.key.remoteJid, '🏟️ GINÁSIOS DE KANTO', text, 'Desafie os Líderes de Ginásio', buttons, msg);
 }
@@ -2547,7 +2575,7 @@ ${names}`;
   return notice;
 }
 
-async function cmdGym(sock, msg, userId, groupId, args, prefix = '!') {
+async function cmdGym(sock, msg, userId, groupId, args, prefix = '!', isOwner = false) {
   // Antes de qualquer novo desafio: uma vitória não paga (queda do processo)
   // deixaria elite_progress/gym_progress atrasados e o jogador repetiria a luta.
   if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
@@ -2557,18 +2585,19 @@ async function cmdGym(sock, msg, userId, groupId, args, prefix = '!') {
   }
 
   if (!args || !args[0]) {
-    return await sendInteractiveGymMenu(sock, msg, userId, groupId, prefix);
+    return await sendInteractiveGymMenu(sock, msg, userId, groupId, prefix, isOwner);
   }
 
+  // isOwner é propagado como opção explícita (default false na camada de batalha).
   let startResult;
   const subArg = String(args[0]).toLowerCase();
   if (subArg === 'elite') {
-    startResult = await startEliteFourChallenge(userId, groupId);
+    startResult = await startEliteFourChallenge(userId, groupId, { isOwner });
   } else if (subArg === 'champion' || subArg === 'campeao') {
-    startResult = await startChampionChallenge(userId, groupId);
+    startResult = await startChampionChallenge(userId, groupId, { isOwner });
   } else {
     const gymId = parseInt(args[0]);
-    startResult = await startGymChallenge(userId, groupId, gymId);
+    startResult = await startGymChallenge(userId, groupId, gymId, { isOwner });
   }
 
   if (!startResult.success) {
@@ -5782,9 +5811,8 @@ export {
   sendSpawnMessageWithButtons, sendInteractiveCaptureMenu, sendInteractiveHelpMenu, sendInteractiveGymMenu, sendInteractiveMessage,
   reply, sendImage, generateHPBar, generateProgressBar,
   // Exportados apenas para teste direto da integridade da sessão de Ginásio/
-  // Liga (ver start/test/npc-battle-session-isolation.test.mjs) — nunca
-  // chamar handlePokemonCommand nos testes offline: ele registra um
-  // setInterval permanente (initPokemon) que trava `node --test`.
+  // Liga (ver start/test/npc-battle-session-isolation.test.mjs). O timer de
+  // initPokemon usa unref(), então handlePokemonCommand também é testável offline.
   blockIfNpcBattleActive, guardNpcBattleCommand, normalizePokemonCommand, buildBattleActionToken, extractBattleActionToken, resolveBattleActionArgs,
   sendNpcTeamBattleScreen, cmdAttack, cmdSwitch, cmdCurar, cmdBattle, cmdGym
 };

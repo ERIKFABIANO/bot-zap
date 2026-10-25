@@ -296,6 +296,74 @@ Os Pokémon fora da sessão ficam fora do `playerPartyIds`/`playerSnapshot`:
 `!trocar` os recusa e a finalização (`applyFinalSnapshotToDatabase`) não toca
 o HP/PP deles.
 
+### 3.2 Progressão obrigatória, requisitos de nível e bypass do dono
+
+**Membro comum**
+- Ginásios em ordem: só é possível desafiar `difficulty = gym_progress + 1`.
+  Ginásio posterior é bloqueado (a mensagem indica o próximo líder); ginásio
+  já conquistado também é recusado.
+- Duplo requisito de nível (`getGymRequirements` / `GYM_MIN_TRAINER_LEVELS` em
+  `battle/gym.js`): nível do **treinador** pela tabela
+  `[1, 3, 4, 5, 6, 8, 9, 11]` (ginásios 1..8, compatível com a progressão
+  natural pelo XP dos ginásios) **e** nível do **Pokémon líder** ≥
+  `difficulty * 10` (mínimo anterior mantido). A mensagem de bloqueio mostra os
+  dois (atual x mínimo, ✅/❌).
+- Ordem de checagem: sessão ativa → ordem/ginásio concluído → cooldown do
+  líder (2 h) → níveis.
+- Elite Four continua exigindo as 8 insígnias (e cooldown de 15 dias após
+  derrota); o Campeão agora também exige `elite_progress >= 4` quando chamado
+  direto (`!ginasio campeao`).
+
+**Dono (`isOwner = true`)** — única exceção, nunca derivada na camada de batalha:
+`handlePokemonCommand` → `cmdGym(…, isOwner)` → `startGymChallenge` /
+`startEliteFourChallenge` / `startChampionChallenge(…, { isOwner })`, com
+default `false`. Todos os aliases (`ginasio`, `gym`, `pkginasio`,
+`!pk ginasio`, `!pokemon gym`, botões do menu) passam pelo mesmo `case`.
+- Escolhe/repete qualquer ginásio ignorando ordem, insígnia já obtida,
+  cooldown e níveis mínimos.
+- Entra direto na Elite Four (no membro atual; com `elite_progress >= 4` repete
+  Lance) ou no Campeão ignorando insígnias, progresso, cooldown e
+  `is_champion`.
+- Continua exigindo ao menos um Pokémon vivo e nenhuma outra sessão ativa;
+  limite 3/4/6, snapshot, idempotência e recompensas são os mesmos. O avanço da
+  Elite Four nunca regride (`MAX(elite_progress, stage + 1)`), então o dono
+  repetir etapas anteriores não zera o próprio progresso.
+
+**Menu (`!ginasio` sem argumento)**: lista os 8 ginásios com status
+(✅ concluído / ▶️ próximo / 🔒 bloqueado) e requisitos (treinador e Pokémon),
+além do nível atual do treinador e do líder. Membro comum só recebe botão do
+próximo ginásio; dono recebe botão de todos, mais Elite Four e Campeão. Elite
+Four aparece com 8 insígnias; Campeão com `elite_progress >= 4`.
+
+Observação de infraestrutura: o `setInterval` de `initPokemon` passou a usar
+`unref()` (não mantém o processo vivo), permitindo testar
+`handlePokemonCommand` de ponta a ponta.
+
+### 3.3 Ajuste de dificuldade: multiplicador de HP dos NPCs
+
+Aprovado pelo coordenador. Aplicado **somente ao HP máximo/inicial** dos
+Pokémon NPC na montagem do time (`buildNpcTeamFromSpecs(specs, { hpMultiplier })`);
+ataque, defesa, velocidade, nível, precisão e golpes **não mudam**.
+
+| Etapa | Multiplicador |
+|---|---|
+| Ginásios 1-3 | 1.15 |
+| Ginásios 4-6 | 1.20 |
+| Ginásios 7-8 | 1.25 |
+| Elite Four inteira (incl. Lance) | 1.25 |
+| Campeão | 1.30 |
+
+- Helper exportado: `getNpcHpMultiplier(kind, difficulty)` em `battle/gym.js`
+  (`kind` = `'gym' | 'elite' | 'champion'`).
+- `stat_hp = max(1, round(HP_base * multiplicador))` (inteiro) e
+  `current_hp = stat_hp`.
+- Aplicado uma única vez, ao montar o time: a sessão persiste o time pronto em
+  `npc_battles.npc_team`; retomada/turnos não reaplicam (testado).
+- O teste determinístico do Lance (`Math.random` fixo, 6 Pokémon Nv.100)
+  continua vencendo com o HP ampliado, sem alterar a equipe do teste.
+- Ajustes futuros de dificuldade devem mexer nesta tabela (e não no limite de
+  equipe, seção 3.1).
+
 ## 4. Decisão documentada: itens em combate PvE
 
 Itens (incluindo revive) ficam **desabilitados dentro** de batalhas de

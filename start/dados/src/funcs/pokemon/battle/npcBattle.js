@@ -270,7 +270,10 @@ function normalizeNpcMon(mon, idx) {
  * falha de rede, cai em um fallback fixo (nunca trava a batalha).
  */
 export async function buildNpcTeamFromSpecs(specs, opts = {}) {
-  const { statMultiplier = 1 } = opts;
+  // hpMultiplier: ajuste de dificuldade aplicado SOMENTE ao HP máximo/inicial, uma única
+  // vez na montagem do time (a sessão guarda o time pronto; retomada não reaplica).
+  const { statMultiplier = 1, hpMultiplier = 1 } = opts;
+  const scaleHp = hp => Math.max(1, Math.round(hp * hpMultiplier));
   const team = [];
   for (const spec of specs) {
     let pokeData = null;
@@ -280,7 +283,7 @@ export async function buildNpcTeamFromSpecs(specs, opts = {}) {
     if (!pokeData) {
       team.push(normalizeNpcMon({
         species_id: spec.id, species_name: spec.name, level,
-        stat_hp: 110 * statMultiplier, stat_atk: 85 * statMultiplier, stat_def: 80 * statMultiplier,
+        stat_hp: scaleHp(110 * statMultiplier), stat_atk: 85 * statMultiplier, stat_def: 80 * statMultiplier,
         stat_spa: 85 * statMultiplier, stat_spd: 80 * statMultiplier, stat_spe: 75 * statMultiplier,
         types: ['normal'],
         moves: [{ name: 'tackle' }, { name: 'hyper-beam', power: 150 }]
@@ -300,7 +303,7 @@ export async function buildNpcTeamFromSpecs(specs, opts = {}) {
 
     team.push(normalizeNpcMon({
       species_id: spec.id, species_name: spec.name || pokeData.name, level,
-      stat_hp: Math.floor(stats.hp * statMultiplier),
+      stat_hp: scaleHp(Math.floor(stats.hp * statMultiplier)),
       stat_atk: Math.floor(stats.atk * statMultiplier),
       stat_def: Math.floor(stats.def * statMultiplier),
       stat_spa: Math.floor(stats.spa * statMultiplier),
