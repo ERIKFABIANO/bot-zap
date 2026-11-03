@@ -8,6 +8,7 @@
 
 
 import localPokeApi from '../../../../../dadospokeapi/index.js';
+import { buildStatusMoveData, defaultPpForPower, normalizeMoveKey } from './moveMeta.js';
 
 // Map de IDs especiais > 10000 da PokeAPI oficial para seus nomes e espécies base
 const SPECIAL_FORM_MAP = {
@@ -910,7 +911,11 @@ const KNOWN_MOVES = {
  * Busca dados de um move (com dicionário offline e inferência dinâmica refinada)
  */
 async function getMove(idOrName) {
-  const key = String(idOrName).toLowerCase().trim().replace(/[^a-z0-9-]/g, '');
+  const key = normalizeMoveKey(idOrName);
+
+  // Golpes de status/cura/estágio têm tabela própria: nunca podem virar dano.
+  const statusMove = buildStatusMoveData(key);
+  if (statusMove) return statusMove;
 
   if (KNOWN_MOVES[key]) {
     const k = KNOWN_MOVES[key];
@@ -918,8 +923,13 @@ async function getMove(idOrName) {
       name: key,
       power: k.power,
       accuracy: k.accuracy,
+      pp: k.pp ?? defaultPpForPower(k.power),
+      priority: k.priority || 0,
       type: { name: k.type },
-      damage_class: { name: k.category }
+      damage_class: { name: k.category },
+      target: { name: 'selected-pokemon' },
+      stat_changes: [],
+      meta: { ailment: { name: 'none' }, ailment_chance: 0, healing: 0, crit_rate: 0, stat_chance: 0 }
     };
   }
 
@@ -951,9 +961,26 @@ async function getMove(idOrName) {
     name: key,
     power,
     accuracy,
+    pp: defaultPpForPower(power),
+    priority: 0,
     type: { name: type },
-    damage_class: { name: category }
+    damage_class: { name: category },
+    target: { name: 'selected-pokemon' },
+    stat_changes: [],
+    meta: { ailment: { name: 'none' }, ailment_chance: 0, healing: 0, crit_rate: 0, stat_chance: 0 }
   };
+}
+
+/**
+ * PP inicial de um golpe sem I/O (usado ao gerar golpes de um Pokémon novo).
+ */
+function getMovePpSync(idOrName) {
+  const key = normalizeMoveKey(idOrName);
+  const status = buildStatusMoveData(key);
+  if (status) return status.pp;
+  const known = KNOWN_MOVES[key];
+  if (known) return known.pp ?? defaultPpForPower(known.power);
+  return defaultPpForPower(65);
 }
 
 /**
@@ -1117,8 +1144,8 @@ function calculateStats(baseStats, ivs, evs, level, nature) {
 
   const mods = natureModifiers[nature] || {};
 
-  // Fórmula oficial de HP
-  const hp = Math.floor(((2 * baseStats.hp + ivs.hp + Math.floor(evs.hp / 4)) * level) / 100) + level + 10;
+  // Fórmula oficial de HP (Shedinja, base HP 1, tem sempre 1 de HP máximo)
+  const hp = baseStats.hp === 1 ? 1 : Math.floor(((2 * baseStats.hp + ivs.hp + Math.floor(evs.hp / 4)) * level) / 100) + level + 10;
 
   // Fórmula oficial de outros stats
   const calcStat = (base, iv, ev, statKey) => {
@@ -1245,7 +1272,7 @@ function getOfficialArtUrl(speciesId, isShiny = false) {
 }
 
 export {
-  getPokemon, getPokemonSpecies, getEvolutionChain, getMove, getAbility, getGeneration,
+  getPokemon, getPokemonSpecies, getEvolutionChain, getMove, getMovePpSync, getAbility, getGeneration,
   getRandomPokemonId, getPokemonRarity, getSpriteUrl, getOfficialArtUrl,
   calculateStats, generateIVs, generateEVs, getRandomNature, formatPokemonName,
   TYPE_PT, NATURE_PT, RARITY_EMOJI, TYPE_EMOJI, MAX_POKEMON_ID,

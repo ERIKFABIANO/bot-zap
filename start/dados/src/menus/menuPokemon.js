@@ -1,9 +1,6 @@
 export default async function menuPokemon(prefix, botName = "MeuBot", userName = "Usuário", customDesign = {}) {
-    let officialGroupUrl = 'https://chat.whatsapp.com/ExemploGrupoOficial';
-    try {
-        const { getSystemSetting } = await import('../funcs/pokemon/core/database.js');
-        officialGroupUrl = getSystemSetting('pokemon_group_url', officialGroupUrl);
-    } catch (e) {}
+    const {menuInvite}=await import('../funcs/pokemon/ranked/identity.js');
+    const officialGroupUrl=await menuInvite();
 
     const header = customDesign.header || `╭━━━⚔️ ❲ *POKÉMON MMORPG* ❳ ⚔️━━━╮\n│ 👤 Treinador: *#user#*\n│ 🤖 Sistema: *#botname#*\n╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯`;
     const formattedHeader = header
@@ -14,7 +11,7 @@ export default async function menuPokemon(prefix, botName = "MeuBot", userName =
 
 ⚡ *BEM-VINDO AO MUNDO POKÉMON MMORPG!* ⚡
 ───────────────────────────────
-💬 *Grupo Oficial:* ${officialGroupUrl}
+💬 *Grupo Oficial:* ${officialGroupUrl || "Convite temporariamente indisponível"}
 ───────────────────────────────
 🎮 *Navegue no Painel Interativo:*
 Toque no botão *📋 MENU DE NAVEGAÇÃO* abaixo para acessar todas as funcionalidades (Perfil, Time, Ginásios de Kanto, Raids, PokéShop, Mercado e Clãs).
@@ -86,7 +83,7 @@ Toque no botão *📋 MENU DE NAVEGAÇÃO* abaixo para acessar todas as funciona
                             { header: '📊 Status', title: 'Status da Batalha Atual', description: 'HP, PP, efeitos e sobreviventes do Ginásio/Liga', id: `${prefix}pk statusbatalha` },
                             { header: '🎖️ Badges', title: 'Coleção de Insígnias', description: 'Ver suas insígnias conquistadas', id: `${prefix}pkbadges` },
                             { header: '🚨 Raids', title: 'Raids Coletivas', description: 'Batalhas cooperativas de Boss', id: `${prefix}pkraid` },
-                            { header: '🏆 Ranked', title: 'Liga Ranqueada', description: 'Subir no Ranking ELO', id: `${prefix}pkranked` }
+                            { header: '🏆 Ranked', title: 'Liga Ranqueada', description: 'Elos Pokémon, RP e time competitivo', id: `${prefix}menurank` }
                         ]
                     },
                     {
@@ -117,14 +114,8 @@ Toque no botão *📋 MENU DE NAVEGAÇÃO* abaixo para acessar todas as funciona
                 ]
             })
         },
-        {
-            name: 'cta_url',
-            buttonParamsJson: JSON.stringify({
-                display_text: '💬 GRUPO OFICIAL',
-                url: officialGroupUrl,
-                merchant_url: officialGroupUrl
-            })
-        },
+        ...(officialGroupUrl ? [{name:'cta_url',buttonParamsJson:JSON.stringify({display_text:'💬 GRUPO OFICIAL',url:officialGroupUrl,merchant_url:officialGroupUrl})}] : [{name:'quick_reply',buttonParamsJson:JSON.stringify({display_text:'TENTAR CONVITE NOVAMENTE',id:prefix+'menupk'})}]),
+        {name:'quick_reply',buttonParamsJson:JSON.stringify({display_text:'🏆 RANQUEADA',id:prefix+'menurank'})},
         {
             name: 'quick_reply',
             buttonParamsJson: JSON.stringify({ display_text: '📖 TUTORIAL', id: `${prefix}pktutorial` })

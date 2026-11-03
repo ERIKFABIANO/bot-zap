@@ -8,6 +8,7 @@ import { getDB } from '../../funcs/pokemon/core/database.js';
 import { startAutoSpawn } from '../../funcs/pokemon/index.js';
 
 const aliases = [
+  ['modorankeado','modorankeado'], ['menurank','rank'], ['pkrank','rank'], ['rankpokemon','rank'],
   ['pokemon', 'pokemon'], ['pk', 'pk'], ['pkperfil', 'pokemon'], ['timepk', 'time'], ['pktime', 'time'], ['pkparty', 'party'],
   ['pkcurar', 'curar'], ['pkheal', 'heal'], ['centropokemon', 'centropokemon'], ['pkcentro', 'centropokemon'],
   ['pkbox', 'box'], ['pkcomparar', 'comparar'], ['comparar', 'comparar'], ['pkcompare', 'compare'], ['equipar', 'equipar'], ['colocar', 'equipar'], ['pkequipar', 'equipar'], ['guardar', 'guardar'], ['remover', 'guardar'], ['pkguardar', 'guardar'], ['lider', 'lider'], ['lead', 'lider'], ['pklider', 'lider'], ['pokedex', 'pokedex'], ['dex', 'pokedex'], ['pkdex', 'pokedex'], ['pkinfo', 'pkinfo'],
@@ -18,7 +19,7 @@ const aliases = [
   ['pkevoluir', 'evoluir'], ['pkevolve', 'evolve'], ['pkdaily', 'daily'], ['pkdiario', 'diario'], ['pkshop', 'shop'], ['pkloja', 'loja'], ['pkcomprar', 'comprar'], ['pkbuy', 'buy'], ['pkinventario', 'inventario'], ['pkinv', 'inv'], ['lootbox', 'lootbox'], ['pklootbox', 'lootbox'], ['pkmercado', 'mercado'], ['pkmarket', 'market'], ['pkvender', 'vender'], ['pksell', 'sell'],
   ['comprarpm', 'comprarpm'], ['buypm', 'buypm'], ['pkcomprarpm', 'comprarpm'], ['pkbuypm', 'buypm'], ['lance', 'lance'], ['bid', 'bid'], ['pklance', 'lance'], ['pkbid', 'bid'], ['pkcancelar', 'cancelar'], ['pkcancel', 'cancel'], ['pkclan', 'clan'], ['pkconquistas', 'conquistas'], ['pkachievements', 'achievements'], ['pkmissoes', 'missoes'], ['pkquests', 'quests'], ['pkranking', 'ranking'], ['pktoptreinadores', 'top'],
   ['rankglobal', 'rankglobal'], ['topglobal', 'topglobal'], ['pkrankglobal', 'rankglobal'], ['pktopglobal', 'topglobal'], ['modopoke', 'modopoke'], ['pokeon', 'pokeon'], ['pokeoff', 'pokeoff'], ['ranked', 'ranked'], ['ranqueado', 'ranqueado'], ['pkranked', 'ranked'], ['titulo', 'titulo'], ['titulos', 'titulos'], ['title', 'titulo'], ['pktitulo', 'titulo'], ['bioma', 'bioma'], ['biome', 'bioma'], ['pkbioma', 'bioma'],
-  ['pokedono', 'pokedono'], ['pkdono', 'pokedono'], ['spawnpoke', 'spawnpoke'], ['spawnpokegp', 'spawnpokegp'], ['spawngp', 'spawngp'], ['spawngrupo', 'spawngrupo'], ['menucampeonato', 'menucampeonato'], ['campeonato', 'menucampeonato'], ['pkcampeonato', 'menucampeonato'], ['pkgrupos', 'pkgrupos'], ['gruposon', 'gruposon'], ['listagrupos', 'listagrupos'], ['transmissao', 'transmissao'], ['broadcast', 'broadcast'], ['bcpoke', 'bcpoke'], ['avisopoke', 'avisopoke'],
+  ['pokedono', 'pokedono'], ['pkdono', 'pokedono'], ['spawnpoke', 'spawnpoke'], ['spawnpokegp', 'spawnpokegp'], ['spawngp', 'spawngp'], ['spawngrupo', 'spawngrupo'], ['menucampeonato', 'menucampeonato'], ['campeonato', 'menucampeonato'], ['pkcampeonato', 'menucampeonato'], ['pkgrupos', 'pkgrupos'], ['gruposon', 'gruposon'], ['listagrupos', 'listagrupos'], ['transmissao', 'transmissao'], ['pktransmissao', 'transmissao'], ['testemsg', 'testemsg'], ['broadcast', 'broadcast'], ['bcpoke', 'bcpoke'], ['avisopoke', 'avisopoke'],
   ['favoritar', 'favoritar'], ['pkfavoritar', 'pkfavoritar'], ['fav', 'fav'], ['desfavoritar', 'desfavoritar'], ['pkdesfavoritar', 'pkdesfavoritar'], ['unfav', 'unfav'],
   ['setraidcooldown', 'setraidcooldown'], ['setraidcootdown', 'setraidcootdown'], ['raidcooldown', 'raidcooldown'], ['cooldownraid', 'cooldownraid'], ['setraidcd', 'setraidcd'], ['raidcd', 'raidcd'], ['curajoy', 'curajoy'], ['pkcurajoy', 'curajoy'], ['setcurajoy', 'curajoy'], ['curacd', 'curajoy'], ['setcuracd', 'curajoy'], ['sethealcooldown', 'curajoy'], ['healcooldown', 'curajoy'], ['curacooldown', 'curajoy'], ['setcuracooldown', 'curajoy'], ['joycooldown', 'curajoy'], ['setjoycooldown', 'curajoy'],
   ['pkvencedor1', 'pkvencedor1'], ['pkvencedor2', 'pkvencedor2'], ['pkvencedor3', 'pkvencedor3'], ['vencedor1', 'vencedor1'], ['vencedor2', 'vencedor2'], ['vencedor3', 'vencedor3'], ['setvencedor', 'setvencedor'], ['setvencedores', 'setvencedores'], ['pktutorial', 'pktutorial'], ['tutorialpoke', 'pktutorial'], ['poketutorial', 'pktutorial'], ['menupk', 'menupoke'], ['menupokemon', 'menupoke'], ['pokemonmenu', 'menupoke'],
@@ -27,6 +28,7 @@ const aliases = [
 
 export const POKEMON_COMMAND_ALIASES = new Map(aliases);
 const POKEMON_EXCLUSIVE_COMMANDS = new Set([
+  'modorankeado','menurank','pkrank','rankpokemon',
   'pokemon', 'pk', 'pkperfil', 'perfilpk', 'pktime', 'timepk', 'pkparty', 'pkcurar', 'pkheal', 'centropokemon', 'pkcentro', 'pkbox', 'pkcomparar', 'pkcompare', 'pkequipar',
   'pkcolocar', 'pkguardar', 'pkremover', 'pklider', 'pklead', 'pokedex', 'dex', 'pkdex', 'pkinfo', 'pkcatch', 'pkcapturar', 'pkberry', 'pkusar', 'pkusaritem',
   'pkbatalhar', 'pkbattle', 'pkaceitar', 'pkaccept', 'pkatacar', 'pkattack', 'atacar', 'attack', 'pkstatusbatalha', 'statusbatalha', 'pkhistoricobatalha', 'historicobatalha', 'pktrocar', 'pkswitch', 'trocar', 'switch', 'pkusaritem', 'usaritem', 'item', 'pkdoar', 'pkrun', 'pkfugir', 'run', 'fugir', 'pkginasio', 'pkgym',
@@ -34,7 +36,7 @@ const POKEMON_EXCLUSIVE_COMMANDS = new Set([
   'pkinv', 'lootbox', 'pklootbox', 'pkmercado', 'pkmarket', 'pkvender', 'pksell', 'comprarpm', 'buypm', 'pkcomprarpm', 'pkbuypm', 'lance', 'bid', 'pklance',
   'pkbid', 'pkcancelar', 'pkcancel', 'pkclan', 'pkconquistas', 'pkachievements', 'pkmissoes', 'pkquests', 'pkranking', 'pktoptreinadores', 'pkrankglobal',
   'pktopglobal', 'modopoke', 'pokeon', 'pokeoff', 'pkranked', 'pktitulo', 'titulos', 'pkbioma', 'pokedono', 'pkdono', 'spawnpoke', 'spawnpokegp', 'spawngp', 'spawngrupo',
-  'menucampeonato', 'campeonato', 'pkcampeonato', 'pkgrupos', 'gruposon', 'listagrupos', 'transmissao', 'broadcast', 'bcpoke', 'avisopoke', 'menupoke', 'pkmenu', 'pokemenu',
+  'menucampeonato', 'campeonato', 'pkcampeonato', 'pkgrupos', 'gruposon', 'listagrupos', 'transmissao', 'pktransmissao', 'testemsg', 'broadcast', 'bcpoke', 'avisopoke', 'menupoke', 'pkmenu', 'pokemenu',
   'setraidcooldown', 'setraidcootdown', 'raidcooldown', 'cooldownraid', 'setraidcd', 'raidcd', 'curajoy', 'pkcurajoy', 'setcurajoy', 'curacd', 'setcuracd', 'sethealcooldown', 'healcooldown', 'curacooldown', 'setcuracooldown', 'joycooldown', 'setjoycooldown',
   'pkvencedor1', 'pkvencedor2', 'pkvencedor3', 'vencedor1', 'vencedor2', 'vencedor3', 'setvencedor', 'setvencedores', 'pktutorial', 'tutorialpoke', 'poketutorial', 'menupk', 'menupokemon', 'pokemonmenu',
   'pkfazenda', 'fazenda', 'farm', 'pkfarm', 'pokepet', 'pkpet', 'pet', 'pknpc', 'pknpcepico', 'pknpclendario', 'npcpk', 'batalhanpc', 'npcbattle', 'npc', 'npcepico', 'npclendario',

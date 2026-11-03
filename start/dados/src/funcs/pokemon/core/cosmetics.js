@@ -1,3 +1,4 @@
+import {RANKS} from '../ranked/rules.js';
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║        POKÉMON MMORPG - MÓDULO DE COSMÉTICOS (FUNDOS & BORDAS)   ║
@@ -81,6 +82,14 @@ export function getCosmeticRegistry() {
     }
   }
 
+  // Recursos de execução da ranqueada pertencem ao mesmo catálogo de cosméticos.
+  const rankedDir=join(__dirname,'../ranked/assets');
+  for (const rank of RANKS) {
+    const id='rank_borda_'+rank.id.replaceAll('-','_'),filename='borda-'+rank.id+'.png',filePath=join(rankedDir,filename);
+    if(existsSync(filePath))registry.set(id,{id,name:'Borda '+rank.name,type:'borda',emoji:'🔲',filename,filePath});
+  }
+  const rankedBackground=join(rankedDir,'fundogameverse.png');
+  if(existsSync(rankedBackground))registry.set('rank_fundogameverse',{id:'rank_fundogameverse',name:'Fundo Gameverse',type:'fundo',emoji:'🖼️',filename:'fundogameverse.png',filePath:rankedBackground});
   return registry;
 }
 

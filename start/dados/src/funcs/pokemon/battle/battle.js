@@ -1,3 +1,5 @@
+import {TYPE_CHART, STATUS_CONDITIONS, getTypeEffectiveness, calculateDamage, checkAccuracy, checkCrit, normalizeCombatMove, selectCombatMove, STRUGGLE, resolveCombatTurn, resolveCombatSwitch, formatCombatResult} from './combatEngine.js';
+import {lockFor} from '../ranked/store.js';
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║          POKÉMON MMORPG - SISTEMA DE BATALHA                   ║
@@ -17,152 +19,6 @@ import { applyBattleVictoryAffinity } from '../core/affinity.js';
 // ═══════════════════════════════════════════════════
 // TABELA DE EFICÁCIA DE TIPOS
 // ═══════════════════════════════════════════════════
-const TYPE_CHART = {
-  normal:   { rock: 0.5, ghost: 0, steel: 0.5 },
-  fire:     { fire: 0.5, water: 0.5, grass: 2, ice: 2, bug: 2, rock: 0.5, dragon: 0.5, steel: 2 },
-  water:    { fire: 2, water: 0.5, grass: 0.5, ground: 2, rock: 2, dragon: 0.5 },
-  electric: { water: 2, electric: 0.5, grass: 0.5, ground: 0, flying: 2, dragon: 0.5 },
-  grass:    { fire: 0.5, water: 2, grass: 0.5, poison: 0.5, ground: 2, flying: 0.5, bug: 0.5, rock: 2, dragon: 0.5, steel: 0.5 },
-  ice:      { fire: 0.5, water: 0.5, grass: 2, ice: 0.5, ground: 2, flying: 2, dragon: 2, steel: 0.5 },
-  fighting: { normal: 2, ice: 2, poison: 0.5, flying: 0.5, psychic: 0.5, bug: 0.5, rock: 2, ghost: 0, dark: 2, steel: 2, fairy: 0.5 },
-  poison:   { grass: 2, poison: 0.5, ground: 0.5, rock: 0.5, ghost: 0.5, steel: 0, fairy: 2 },
-  ground:   { fire: 2, electric: 2, grass: 0.5, poison: 2, flying: 0, bug: 0.5, rock: 2, steel: 2 },
-  flying:   { electric: 0.5, grass: 2, fighting: 2, bug: 2, rock: 0.5, steel: 0.5 },
-  psychic:  { fighting: 2, poison: 2, psychic: 0.5, dark: 0, steel: 0.5 },
-  bug:      { fire: 0.5, grass: 2, fighting: 0.5, flying: 0.5, psychic: 2, ghost: 0.5, dark: 2, steel: 0.5, fairy: 0.5 },
-  rock:     { fire: 2, ice: 2, fighting: 0.5, ground: 0.5, flying: 2, bug: 2, steel: 0.5 },
-  ghost:    { normal: 0, psychic: 2, ghost: 2, dark: 0.5 },
-  dragon:   { dragon: 2, steel: 0.5, fairy: 0 },
-  dark:     { fighting: 0.5, psychic: 2, ghost: 2, dark: 0.5, fairy: 0.5 },
-  steel:    { fire: 0.5, water: 0.5, electric: 0.5, ice: 2, rock: 2, steel: 0.5, fairy: 2 },
-  fairy:    { fire: 0.5, fighting: 2, poison: 0.5, dragon: 2, dark: 2, steel: 0.5 }
-};
-
-// ═══════════════════════════════════════════════════
-// CONDIÇÕES DE STATUS
-// ═══════════════════════════════════════════════════
-const STATUS_CONDITIONS = {
-  none: { name: 'Nenhum', emoji: '' },
-  burn: { name: 'Queimadura', emoji: '🔥', damagePercent: 0.0625 },
-  poison: { name: 'Envenenamento', emoji: '☠️', damagePercent: 0.125 },
-  bad_poison: { name: 'Envenenamento Grave', emoji: '💜', damagePercent: 0.0625, stacks: true },
-  freeze: { name: 'Congelamento', emoji: '❄️', skipTurn: 0.5 },
-  sleep: { name: 'Sono', emoji: '💤', skipTurn: 1.0, turns: [1, 3] },
-  paralysis: { name: 'Paralisia', emoji: '⚡', skipTurn: 0.25, speedReduction: 0.5 },
-  confusion: { name: 'Confusão', emoji: '😵', selfDamage: 0.25 }
-};
-
-/**
- * Calcula a eficácia de um tipo de ataque contra tipos defensores
- */
-function getTypeEffectiveness(attackType, defenderTypes) {
-  let multiplier = 1.0;
-  for (const defType of defenderTypes) {
-    const chart = TYPE_CHART[attackType] || {};
-    multiplier *= (chart[defType] !== undefined ? chart[defType] : 1.0);
-  }
-  return multiplier;
-}
-
-/**
- * Calcula o dano de um ataque
- */
-function calculateDamage(attacker, defender, move, options = {}) {
-  const { weather = 'none', isCrit = false, isSTAB = false } = options;
-
-  if (!move || typeof move !== 'object') {
-    move = { power: 50, damage_class: { name: 'physical' }, type: { name: 'normal' } };
-  }
-
-  // Categoria do move (suporta objeto ou string)
-  let damageClassName = '';
-  if (typeof move.damage_class === 'string') {
-    damageClassName = move.damage_class;
-  } else if (move.damage_class?.name) {
-    damageClassName = move.damage_class.name;
-  } else {
-    damageClassName = 'physical';
-  }
-
-  if (damageClassName === 'status' || move.power === 0) {
-    return { damage: 0, typeMod: 1.0, isCrit: false, stabMod: 1.0 };
-  }
-
-  const isPhysical = damageClassName === 'physical';
-  const isSpecial = damageClassName === 'special';
-
-  // Stats do atacante e defensor
-  const atkStat = Math.max(1, (isPhysical ? attacker.stat_atk : attacker.stat_spa) || 10);
-  const defStat = Math.max(1, (isPhysical ? defender.stat_def : defender.stat_spd) || 10);
-  const level = Math.max(1, attacker.level || 1);
-
-  // Poder base do move de ataque (mínimo 25, padrão 50 se não especificado)
-  const power = Math.max(25, (move.power && move.power > 0) ? move.power : 50);
-
-  // Fórmula de dano: ((2*Level/5+2) * Power * Atk/Def) / 50 + 2
-  let damage = Math.floor(((2 * level / 5 + 2) * power * atkStat / defStat) / 50 + 2);
-
-  // Modificadores
-  const stabMod = isSTAB ? 1.5 : 1.0;
-
-  // Eficácia de tipo
-  const defenderTypes = options.defenderTypes || ['normal'];
-  const moveType = (typeof move.type === 'string' ? move.type : move.type?.name) || 'normal';
-  const typeMod = getTypeEffectiveness(moveType, defenderTypes);
-
-  // Crítico: 1.5x
-  const critMod = isCrit ? 1.5 : 1.0;
-
-  // Variação aleatória (85-100%)
-  const randomMod = (Math.floor(Math.random() * 16) + 85) / 100;
-
-  // Clima
-  let weatherMod = 1.0;
-  if (weather === 'chuva') {
-    if (moveType === 'water') weatherMod = 1.5;
-    if (moveType === 'fire') weatherMod = 0.5;
-  } else if (weather === 'sol') {
-    if (moveType === 'fire') weatherMod = 1.5;
-    if (moveType === 'water') weatherMod = 0.5;
-  }
-
-  // Fator de balanceamento autêntico (ajustado para batalhas durarem 30% a mais)
-  const BATTLE_DAMAGE_MODIFIER = 0.65;
-
-  let finalDamage = Math.floor(damage * stabMod * typeMod * critMod * randomMod * weatherMod * BATTLE_DAMAGE_MODIFIER);
-
-  if (typeMod === 0) {
-    finalDamage = 0;
-  } else {
-    // Para ataques que não são imunes, o dano respeita estritamente o tipo (counters)
-    finalDamage = Math.max(1, finalDamage);
-  }
-
-  if (isNaN(finalDamage) || !isFinite(finalDamage)) {
-    finalDamage = 1;
-  }
-
-  return { damage: finalDamage, typeMod, isCrit, stabMod };
-}
-
-/**
- * Verifica se o ataque acerta (precisão)
- */
-function checkAccuracy(move, attacker, defender) {
-  const accuracy = move.accuracy || 100;
-  // Modificadores de evasão/precisão (simplificado)
-  return Math.random() * 100 < accuracy;
-}
-
-/**
- * Verifica se é um crítico
- */
-function checkCrit(move) {
-  const critRatio = move.meta?.crit_rate || 0;
-  const critChances = [0.0417, 0.125, 0.5, 1.0];
-  return Math.random() < (critChances[Math.min(critRatio, 3)] || 0.0417);
-}
-
 /**
  * Aplica efeito de status
  */
@@ -231,6 +87,7 @@ function processStatusEffect(pokemon) {
  * Inicia uma batalha PvP
  */
 async function startPvPBattle(challengerId, defenderId, groupId) {
+  if(lockFor(challengerId)||lockFor(defenderId))return {success:false,message:'❌ Um dos jogadores possui convite ou partida ranqueada. Finalize ou cancele antes de iniciar outro duelo.'};
   const db = getDB();
 
   if (challengerId === defenderId) {
@@ -380,6 +237,52 @@ function acceptBattle(defenderId, groupId) {
 /**
  * Executa um ataque em batalha
  */
+
+/** Leitura sem os reparos de cadastro que poderiam repor PP durante o duelo. */
+function getPvpParty(userId){
+  return getDB().prepare('SELECT * FROM pokemon WHERE owner_id=? AND in_party=1 ORDER BY party_slot ASC').all(userId).map(p=>({...p,moves:JSON.parse(p.moves||'[]')}));
+}
+/** Snapshot local; nenhuma espera de rede dentro da transação de aplicação. */
+async function executeSharedPvpAttack(battle,parsed,userId,groupId,value){
+  const db=getDB(),author=battle.challenger_id===userId;
+  const ownActive=author?parsed.challengerPokemon:parsed.defenderPokemon;
+  const enemyActive=author?parsed.defenderPokemon:parsed.challengerPokemon;
+  const own=[ownActive,...getPvpParty(userId).filter(p=>String(p.id)!==String(ownActive.id))];
+  const enemyId=author?battle.defender_id:battle.challenger_id;
+  const enemy=[enemyActive,...getPvpParty(enemyId).filter(p=>String(p.id)!==String(enemyActive.id))];
+  const hydrate=async mon=>{
+    mon.types=[mon.type1,mon.type2].filter(Boolean);
+    if(!mon.types.length){const data=await getPokemon(mon.species_id||mon.species_name).catch(()=>null);mon.types=(data?.types||[]).map(t=>typeof t==='string'?t:t.type?.name).filter(Boolean);}
+    if(!mon.types.length)mon.types=['normal'];
+    mon.stat_stages??={};
+    mon.moves=await Promise.all((mon.moves||[]).map(async entry=>normalizeCombatMove(entry,await getMove(entry.name).catch(()=>null)||{name:entry.name,power:50,accuracy:100,type:'normal'})));
+  };
+  await Promise.all([hydrate(ownActive),hydrate(enemyActive)]);
+  const move=selectCombatMove(ownActive,value);
+  if(!move||move!==STRUGGLE&&move.pp<=0)return {success:false,message:'❌ Golpe inválido ou sem PP. Escolha um movimento disponível.'};
+  const settings=getGroupChampionshipSettings(battle.group_id);
+  const turnMs=battle.is_championship&&settings.championship_turn_time>0?settings.championship_turn_time*1000:300000;
+  const applied=db.transaction(()=>{
+    const fresh=db.prepare('SELECT * FROM battles WHERE id=?').get(battle.id);
+    if(!fresh||fresh.status!=='active'||fresh.current_turn!==userId||fresh.turn!==battle.turn||fresh.last_action!==battle.last_action||fresh.expires_at<=Date.now()||fresh.challenger_pokemon!==battle.challenger_pokemon||fresh.defender_pokemon!==battle.defender_pokemon)return null;
+    const result=resolveCombatTurn(own,enemy,0,0,move,{weather:parsed.weather||'none'});
+    for(const mon of [ownActive,enemyActive])updatePokemon(mon.id,{current_hp:mon.current_hp,status_condition:mon.status_condition||'none',moves:JSON.stringify(mon.moves)});
+    const a=author?own[result.ownIndex]:enemy[result.enemyIndex],b=author?enemy[result.enemyIndex]:own[result.ownIndex];
+    const nextTurn=result.nextActor==='own'?userId:enemyId;
+    db.prepare('UPDATE battles SET challenger_pokemon=?,defender_pokemon=?,current_turn=?,turn=turn+1,last_action=?,expires_at=?,battle_log=? WHERE id=?').run(JSON.stringify(a),JSON.stringify(b),nextTurn,Date.now(),Date.now()+turnMs,JSON.stringify([...parsed.battleLog,...result.messages]),battle.id);
+    return {result,nextTurn,battle:parseBattle(db.prepare('SELECT * FROM battles WHERE id=?').get(battle.id))};
+  }).immediate();
+  if(!applied)return {success:false,message:'⚠️ O turno mudou. Atualize o status da batalha.'};
+  const {result,nextTurn}=applied;
+  if(result.winner){
+    const winner=result.winner==='own'?userId:enemyId;
+    // O encerramento legado também grava este log: forneça a versão anterior para não duplicar.
+    const ended=await handleBattleEnd(battle,winner,winner===battle.challenger_id,result.messages,result.damageResult,result.winner==='own'?ownActive:enemyActive);
+    return {...ended,battleEnded:true,attackerPokemon:ownActive,defenderPokemon:enemyActive};
+  }
+  return {success:true,message:result.messages.join('\n\n'),battle:applied.battle,nextTurn,damage:result.damageResult?.damage,skipped:result.skipped,missed:result.missed,attackerPokemon:own[result.ownIndex],defenderPokemon:enemy[result.enemyIndex]};
+}
+
 async function executeAttack(userId, groupId, moveName) {
   const db = getDB();
   const battle = findUserBattle(userId, groupId, 'active');
@@ -411,6 +314,8 @@ async function executeAttack(userId, groupId, moveName) {
   const isChallenger = battle.challenger_id === userId;
   const myPokemon = isChallenger ? parsedBattle.challengerPokemon : parsedBattle.defenderPokemon;
   const opponentPokemon = isChallenger ? parsedBattle.defenderPokemon : parsedBattle.challengerPokemon;
+
+  if(battle.type==='pvp')return executeSharedPvpAttack(battle,parsedBattle,userId,groupId,moveName);
 
   // Auto-reparar movimentos se o Pokémon possui 1 ou 0 ataques conhecidos
   if (!myPokemon.moves || myPokemon.moves.length <= 1) {
@@ -862,10 +767,7 @@ async function handleBattleEnd(battle, winnerId, isChallenger, battleLog, damage
     const champMsg = [
       ...battleLog,
       ``,
-      `🏆 *CAMPEONATO — FIM DA BATALHA!* 🏆`,
-      `👑 *Vencedor:* *@${winnerName}*`,
-      `💀 *Derrotado:* *@${loserName}*`,
-      `🔢 *Turnos:* ${battle.turn || '?'}`,
+      formatCombatResult({winnerName,loserName,turn:battle.turn,modeLabel:'🏆 Modo Campeonato'}),
       `📌 _Modo Campeonato: sem ganho de XP, PokéCoins ou ELO._`
     ].join('\n');
 
@@ -911,8 +813,7 @@ async function handleBattleEnd(battle, winnerId, isChallenger, battleLog, damage
   const finalMsg = [
     ...battleLog,
     ``,
-    `🏆 *VITÓRIA DE ${winnerName.toUpperCase()}!* 🏆`,
-    `🔢 *Turnos:* ${battle.turn || '?'}`,
+    formatCombatResult({winnerName,loserName,turn:battle.turn}),
     `💰 +*${coinReward}* PokéCoins | ✨ +*${expReward}* XP${pokemonLevelMsg}${eloMsg}`
   ].join('\n');
 
@@ -962,7 +863,7 @@ function fleeBattle(userId, groupId) {
       success: true,
       battleEnded: true,
       winnerId,
-      message: `🏃 *DESISTÊNCIA!* *@${runnerName}* fugiu da batalha!\n🏆 *Vitória de Campeonato concedida a *@${winnerName}*!`
+      message: formatCombatResult({winnerName,loserName:runnerName,turn:battle.turn,reason:'surrender',modeLabel:'🏆 Modo Campeonato'})
     };
   }
 
@@ -970,7 +871,7 @@ function fleeBattle(userId, groupId) {
     success: true,
     battleEnded: true,
     winnerId,
-    message: `🏃 *DESISTÊNCIA!* *@${runnerName}* fugiu da batalha!\n👑 *Vitória concedida a *@${winnerName}*!`
+    message: formatCombatResult({winnerName,loserName:runnerName,turn:battle.turn,reason:'surrender'})
   };
 }
 
@@ -987,7 +888,7 @@ async function switchPokemon(userId, groupId, slot) {
   if (normUser(battle.current_turn) !== normUser(userId)) return { success: false, message: '❌ Não é o seu turno!' };
 
   const parsedBattle = parseBattle(battle);
-  const party = getParty(userId, groupId);
+  const party = battle.type==='pvp'?getPvpParty(userId):getParty(userId, groupId);
   const targetPokemon = party[slot - 1];
 
   if (!targetPokemon) return { success: false, message: '❌ Pokémon inválido!' };
@@ -1016,7 +917,8 @@ async function switchPokemon(userId, groupId, slot) {
 
   const userTrainer = getOrCreateTrainer(userId, groupId);
   const userNick = userTrainer?.name || userId.split('@')[0];
-  let switchMsg = `🔄 *TROCA!* *@${userNick}* trocou para *${formatPokemonName(targetPokemon.species_name)}*!`;
+  const switched=resolveCombatSwitch([currentActive,targetPokemon],0,1);
+  let switchMsg = switched.message;
 
   const isNpcBattle = battle.type === 'npc' || (typeof battle.defender_id === 'string' && battle.defender_id.startsWith('npc_'));
 
@@ -1378,5 +1280,5 @@ export {
   TYPE_CHART, STATUS_CONDITIONS, getTypeEffectiveness, calculateDamage,
   checkAccuracy, checkCrit, applyStatusEffect, processStatusEffect,
   startPvPBattle, acceptBattle, executeAttack, handleBattleEnd, fleeBattle, switchPokemon,
-  getActiveBattle, parseBattle, buildBattleStartMessage, cleanExpiredBattles, useBattleItem
+  getActiveBattle, parseBattle, buildBattleStartMessage, cleanExpiredBattles, useBattleItem, getPvpParty
 };

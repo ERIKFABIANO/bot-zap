@@ -398,6 +398,17 @@ function initDatabase() {
     console.log(`[PetClockFix] last_tick resetado para ${fixResult.changes} PokéPet(s) ativo(s) — correção do apagão de 2026-10-18.`);
   }
 
+  // Shedinja (#292) sempre tem 1 de HP máximo. Registros antigos foram criados com a fórmula
+  // regular. UPDATE idempotente: só toca linhas divergentes e preserva o HP atual quando já é 0.
+  try {
+    const shedinjaFix = db.prepare(
+      "UPDATE pokemon SET stat_hp = 1, current_hp = MIN(COALESCE(current_hp, 1), 1) WHERE species_id = 292 AND stat_hp <> 1"
+    ).run();
+    if (shedinjaFix.changes > 0) console.log(`[ShedinjaFix] HP máximo corrigido para 1 em ${shedinjaFix.changes} Shedinja(s).`);
+  } catch (e) {
+    console.warn('[ShedinjaFix] não aplicado:', e.message);
+  }
+
   const gymCount = db.prepare('SELECT COUNT(*) as c FROM gyms').get();
   if (gymCount.c === 0) insertDefaultGyms();
 
@@ -570,6 +581,11 @@ function runMigrations() {
       created_at INTEGER DEFAULT (strftime('%s','now') * 1000),
       FOREIGN KEY (trainer_id) REFERENCES trainers(id),
       FOREIGN KEY (pokemon_id) REFERENCES pokemon(id) ON DELETE CASCADE
+    )`,
+    `CREATE TABLE IF NOT EXISTS profile_jid_aliases (
+      jid TEXT PRIMARY KEY,
+      peer_id TEXT NOT NULL UNIQUE,
+      CHECK(jid <> peer_id)
     )`,
     `CREATE TABLE IF NOT EXISTS profile_likes (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

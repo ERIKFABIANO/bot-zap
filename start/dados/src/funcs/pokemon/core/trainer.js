@@ -5,9 +5,10 @@
  * ╚══════════════════════════════════════════════════════════════════╝
  */
 import { getDB } from './database.js';
+import {profileIdentityIds,profileJid} from './profileIdentity.js';
 import {
   getPokemon, getPokemonSpecies, calculateStats, generateIVs, generateEVs,
-  getRandomNature, getPokemonRarity, formatPokemonName
+  getRandomNature, getPokemonRarity, formatPokemonName, getMovePpSync
 } from './pokeapi.js';
 import { addLog } from './logger.js';
 
@@ -133,11 +134,16 @@ function safeJSON(val, fallback) {
  * Cria um novo Pokémon no banco de dados a partir de dados da PokeAPI
  */
 async function createPokemon(ownerId, groupId, speciesId, options = {}) {
-  const db = getDB();
+  const insert = await preparePokemonCreation(ownerId, groupId, speciesId, options);
+  return insert();
+}
 
+/** Prepara os dados antes da transação; o retorno insere sincronicamente no banco atual. */
+async function preparePokemonCreation(ownerId, groupId, speciesId, options = {}) {
   const pokeData = await getPokemon(speciesId);
   if (!pokeData) throw new Error(`Pokémon #${speciesId} não encontrado na PokeAPI`);
-
+  return () => {
+  const db = getDB();
   const level = options.level || Math.floor(Math.random() * 20) + 1;
   const isShiny = options.isShiny !== undefined ? options.isShiny : (Math.random() < 0.00122);
   const isAlpha = options.isAlpha !== undefined ? options.isAlpha : (Math.random() < 0.005);
@@ -189,8 +195,8 @@ async function createPokemon(ownerId, groupId, speciesId, options = {}) {
   const pokemonTypes = (pokeData.types || []).map(t => typeof t === 'string' ? t : t?.type?.name).filter(Boolean);
 
   // Verificar party
-  const party = getParty(ownerId);
-  const inParty = party.length < PARTY_LIMIT ? 1 : 0;
+  const party = options.forceBox ? [] : getParty(ownerId);
+  const inParty = !options.forceBox && party.length < PARTY_LIMIT ? 1 : 0;
   const partySlot = inParty ? party.length : -1;
 
   const initialExp = Math.floor(5 * Math.pow(Math.max(1, level) - 1, 3));
@@ -250,6 +256,7 @@ async function createPokemon(ownerId, groupId, speciesId, options = {}) {
   );
 
   return parsePokemon(newPokemon);
+  };
 }
 
 /**
@@ -707,7 +714,8 @@ function generateMovesForPokemon(pokeData, level = 1) {
     if (!moveName) return false;
     const clean = String(moveName).toLowerCase().trim();
     if (!selectedMoves.some(m => m.name === clean)) {
-      selectedMoves.push({ name: clean, pp: 20, maxPp: 20 });
+      const pp = getMovePpSync(clean);
+      selectedMoves.push({ name: clean, pp, maxPp: pp });
       return true;
     }
     return false;
@@ -768,45 +776,34 @@ function generateMovesForPokemon(pokeData, level = 1) {
  * Registra uma curtida em um perfil de treinador
  */
 function likeProfile(targetId, likerId) {
-  if (targetId === likerId) {
-    return { success: false, message: '❌ Você não pode curtir seu próprio perfil!' };
-  }
-  const db = getDB();
-  try {
-    db.prepare('INSERT INTO profile_likes (target_id, liker_id, created_at) VALUES (?, ?, ?)')
-      .run(targetId, likerId, Date.now());
-    const count = getProfileLikesCount(targetId);
-    return { success: true, count, message: `❤️ Você curtiu o perfil do treinador com sucesso!` };
-  } catch (err) {
-    return { success: false, message: '⚠️ Você já curtiu o perfil deste treinador!' };
+  targetId=profileJid(targetId);likerId=profileJid(likerId);
+  if(!targetId||!likerId)return {success:false,message:'❌ Identificador do treinador inválido.'};
+  const targets=profileIdentityIds(targetId),likers=profileIdentityIds(likerId);
+  if(targets.some(id=>likers.includes(id)))return {success:false,message:'❌ Você não pode curtir seu próprio perfil!'};
+  const db=getDB();
+  try{
+    return db.transaction(()=>{
+      if(hasLikedProfile(targetId,likerId))return {success:false,count:getProfileLikesCount(targetId),message:'⚠️ Você já curtiu o perfil deste treinador!'};
+      db.prepare('INSERT INTO profile_likes(target_id,liker_id,created_at) VALUES(?,?,?)').run(targetId,likerId,Date.now());
+      return {success:true,count:getProfileLikesCount(targetId),message:'❤️ Você curtiu o perfil do treinador com sucesso!'};
+    }).immediate();
+  }catch(error){
+    console.error('[Profile Likes] Não foi possível gravar a curtida:',error.code||error.name);
+    return {success:false,message:'⚠️ Não foi possível registrar a curtida agora. Tente novamente.'};
   }
 }
-
-/**
- * Obtém a quantidade total de curtidas de um perfil
- */
 function getProfileLikesCount(targetId) {
-  try {
-    const db = getDB();
-    const row = db.prepare('SELECT COUNT(*) as c FROM profile_likes WHERE target_id = ?').get(targetId);
-    return row ? row.c : 0;
-  } catch {
-    return 0;
-  }
+  const ids=profileIdentityIds(targetId);if(!ids.length)return 0;
+  const placeholders=ids.map(()=>'?').join(',');
+  const row=getDB().prepare('SELECT COUNT(DISTINCT CASE WHEN a.peer_id<l.liker_id THEN a.peer_id ELSE l.liker_id END) c FROM profile_likes l LEFT JOIN profile_jid_aliases a ON a.jid=l.liker_id WHERE l.target_id IN ('+placeholders+') AND l.liker_id NOT IN ('+placeholders+')').get(...ids,...ids);
+  return row?.c||0;
+}
+function hasLikedProfile(targetId, likerId) {
+  const targets=profileIdentityIds(targetId),likers=profileIdentityIds(likerId);
+  if(!targets.length||!likers.length)return false;
+  return Boolean(getDB().prepare('SELECT 1 FROM profile_likes WHERE target_id IN ('+targets.map(()=>'?').join(',')+') AND liker_id IN ('+likers.map(()=>'?').join(',')+') LIMIT 1').get(...targets,...likers));
 }
 
-/**
- * Verifica se um treinador curtiu outro perfil
- */
-function hasLikedProfile(targetId, likerId) {
-  try {
-    const db = getDB();
-    const row = db.prepare('SELECT COUNT(*) as c FROM profile_likes WHERE target_id = ? AND liker_id = ?').get(targetId, likerId);
-    return row ? row.c > 0 : false;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Obtém a quantidade total de espécies registradas na Pokédex do treinador
@@ -829,7 +826,7 @@ function getPokedexCount(ownerId) {
 export {
   getOrCreateTrainer, updateTrainer, addCoins, removeCoins, addTrainerExp,
   calculateTrainerLevel, parseTrainer, parsePokemon, safeJSON,
-  createPokemon, getTrainerPokemon, generateMovesForPokemon,
+  createPokemon, preparePokemonCreation, getTrainerPokemon, generateMovesForPokemon,
   getPokemonById, getParty, getBox, getLeadPokemon,
   addToParty, removeFromParty, setLeadPokemon, releasePokemon,
   updatePokemon, healPokemon, addPokemonExp, getPokemonXpInfo,

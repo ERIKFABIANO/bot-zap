@@ -1,3 +1,8 @@
+import {buildCombatView,sendCombatTurn,getCombatSceneOptions} from '../battle/combatPresentation.js';
+import {getPvpParty} from '../battle/battle.js';
+import {resolveProfileTarget,resolveProfileIdentity,profileIdentityIds} from '../core/profileIdentity.js';
+import {handleRankCommand,guardRankMutation,startRankedRuntime,handleRankModeCommand} from '../ranked/ui.js';
+import {menuInvite} from '../ranked/identity.js';
 import { prepareWAMessageMedia, generateWAMessageFromContent, downloadContentFromMessage } from 'whaileys';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -310,6 +315,9 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
   ({ cmd, args } = normalizePokemonCommand(command, args));
 
   try {
+    if (cmd==='modorankeado') return await handleRankModeCommand(sock,msg,args,userId,isOwner,prefix);
+    if (['rank','ranked','ranqueado','menurank'].includes(cmd)) return await handleRankCommand(sock,msg,userId,groupId,args,prefix);
+    if (await guardRankMutation(sock,msg,userId,cmd,args,prefix)) return;
     if (await guardNpcBattleCommand(sock, msg, cmd, userId, groupId)) return;
     switch (cmd) {
       // ─── PERFIL E TREINADOR ───────────────────────────
@@ -648,6 +656,7 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
         return await handlePokedono(sock, msg, [cmd, ...args], userId, isOwner, prefix);
 
       case 'transmissao':
+      case 'testemsg':
       case 'broadcast':
       case 'bcpoke':
       case 'avisopoke':
@@ -941,11 +950,9 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
     return await cmdLikeProfile(sock, msg, userId, groupId, args.slice(1), prefix);
   }
 
-  const mentioned = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
-                    msg.message?.extendedTextMessage?.contextInfo?.participant;
-  
-  const targetId = (mentioned && mentioned.includes('@')) ? mentioned : userId;
-  const isSelf = targetId === userId;
+  const targetId = await resolveProfileTarget(sock,msg,args,userId);
+  const selfId = await resolveProfileIdentity(sock,userId);
+  const isSelf = profileIdentityIds(selfId).includes(targetId);
 
   const trainer = getOrCreateTrainer(targetId, groupId);
   const party = getParty(targetId, groupId);
@@ -979,7 +986,7 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
   const profileRows = [
     { title: '✏️ Alterar Nickname', description: 'Definir novo nome de treinador', id: `${prefix}pk editar nick` },
     { title: '🖼️ Alterar Foto de Perfil', description: 'Alterar foto de perfil marcando imagem', id: `${prefix}pk editar foto` },
-    { title: '❤️ Curtir Perfil', description: 'Curtir este perfil de treinador', id: `${prefix}pk curtir @${targetId.split('@')[0]}` },
+    { title: '❤️ Curtir Perfil', description: 'Curtir este perfil de treinador', id: `${prefix}pk curtir ${targetId}` },
     { title: '⚡ Ver Seu Time', description: 'Ver e gerenciar seu time ativo (6 slots)', id: `${prefix}pk time` },
     { title: '🎒 Abrir Inventário', description: 'Ver Pokébolas, Poções e itens', id: `${prefix}pk inv` },
     { title: '🖼️ Gerenciar Fundo', description: 'Ver e equipar fundos de perfil', id: `${prefix}pk fundo` },
@@ -991,18 +998,18 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
       name: 'single_select',
       buttonParamsJson: JSON.stringify({
         title: '⚙️ GERENCIAR PERFIL DO TREINADOR',
-        sections: [{ title: 'Ações de Perfil', rows: profileRows }]
+        sections: [{ title: 'Ações de Perfil', rows: profileRows.filter(row=>!row.id.includes('pk curtir ')) }]
       })
     },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '✏️ EDITAR NICK', id: `${prefix}pk editar nick` }) },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🖼️ EDITAR FOTO', id: `${prefix}pk editar foto` }) },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🖼️ FUNDO', id: `${prefix}pk fundo` }) },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🔲 BORDA', id: `${prefix}pk borda` }) },
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '❤️ CURTIR', id: `${prefix}pk curtir @${targetId.split('@')[0]}` }) }
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🎖️ CONQUISTAS', id: `${prefix}pkrank conquistas` }) }
   ] : [
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚔️ DESAFIAR', id: `${prefix}pk batalhar @${targetId.split('@')[0]}` }) },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🤝 TROCAR', id: `${prefix}pk trocar @${targetId.split('@')[0]}` }) },
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '❤️ CURTIR', id: `${prefix}pk curtir @${targetId.split('@')[0]}` }) },
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '❤️ CURTIR', id: `${prefix}pk curtir ${targetId}` }) },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚡ MEU TIME', id: `${prefix}pk time` }) }
   ];
 
@@ -1015,23 +1022,17 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
 }
 
 async function cmdLikeProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
-  const mentioned = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
-                    msg.message?.extendedTextMessage?.contextInfo?.participant;
-  
-  let targetId = (mentioned && mentioned.includes('@')) ? mentioned : null;
-  if (!targetId && args[0]) {
-    const cleanArg = args[0].replace('@', '').trim();
-    if (cleanArg) targetId = `${cleanArg}@s.whatsapp.net`;
-  }
+  const targetId = await resolveProfileTarget(sock,msg,args);
+  const likerId = await resolveProfileIdentity(sock,userId);
 
   if (!targetId) {
     return await reply(sock, msg, '❌ Marque ou especifique o treinador que deseja curtir! Ex: *!pk curtir @user*');
   }
 
-  const result = likeProfile(targetId, userId);
+  const result = likeProfile(targetId, likerId);
   if (!result.success) {
     const buttons = [
-      { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🎮 VER PERFIL', id: `${prefix}pk perfil @${targetId.split('@')[0]}` }) }
+      { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🎮 VER PERFIL', id: `${prefix}pk perfil ${targetId}` }) }
     ];
     return await sendInteractiveMessage(sock, msg.key.remoteJid, null, `${result.message}`, 'Sistema de Curtidas', buttons, msg);
   }
@@ -1040,17 +1041,19 @@ async function cmdLikeProfile(sock, msg, userId, groupId, args = [], prefix = '!
   const likesCount = getProfileLikesCount(targetId);
 
   const buttons = [
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🎮 VER PERFIL', id: `${prefix}pk perfil @${targetId.split('@')[0]}` }) },
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🎮 VER PERFIL', id: `${prefix}pk perfil ${targetId}` }) },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚔️ DESAFIAR', id: `${prefix}pk batalhar @${targetId.split('@')[0]}` }) }
   ];
 
+  let updatedImage=null;
+  try{updatedImage=await generateTrainerProfile(targetTrainer,getParty(targetId,groupId));}catch{}
   return await sendInteractiveMessage(
     sock, msg.key.remoteJid, null,
     `❤️ *_\`CURTIDA REGISTRADA!\`_*\n\n` +
     `🎉 Você curtiu o perfil do treinador *${targetTrainer.name}*!\n` +
     `❤️ Total de curtidas de *${targetTrainer.name}*: *${likesCount}*`,
     'Sistema de Curtidas',
-    buttons, msg
+    buttons, msg, updatedImage
   );
 }
 
@@ -1237,6 +1240,50 @@ async function ensurePokemonTypesForOwner(userId) {
   }
 }
 
+/** Dois catálogos independentes: equipar e filtrar usam o mesmo envio nativo. */
+function buildBoxFilterButton(prefix = '!', search = '', filters = {}) {
+  const row = (title, patch = {}, remove = [], nextSearch = search, selected = false) => {
+    const next = { ...filters, ...patch };
+    for (const key of remove) delete next[key];
+    return {
+      title: `${selected ? '✓ ' : ''}${title}`,
+      description: selected ? 'Opção atual. Os demais filtros serão mantidos.' : 'Aplicar mantendo os outros filtros.',
+      id: `${prefix}pk box ${buildBoxArgs(1, nextSearch, next)}`
+    };
+  };
+  const types = [...new Set(Object.values(BOX_TYPE_ALIASES))];
+  const rarities = [['comum','Comum'],['incomum','Incomum'],['raro','Raro'],['epico','Épico'],['lendario','Lendário'],['mitico','Mítico']];
+  const levels = [[1,20],[21,40],[41,60],[61,80],[81,100]];
+  const sorts = [['recente','Mais recentes'],['antigo','Mais antigos'],['nivel','Maior nível'],['nivel_asc','Menor nível'],['nome','Nome (A–Z)'],['id','ID crescente']];
+  const sections = [
+    { title: 'Tipo do Pokémon', rows: [
+      row('Todos os tipos',{},['type'],search,!filters.type),
+      ...types.map(type => row(TYPE_PT[type] || type,{type},[],search,filters.type === type))
+    ] },
+    { title: 'Raridade', rows: [
+      row('Todas as raridades',{},['rarity'],search,!filters.rarity),
+      ...rarities.map(([rarity,label]) => row(label,{rarity},[],search,filters.rarity === rarity))
+    ] },
+    { title: 'Nível', rows: [
+      row('Qualquer nível',{},['minLevel','maxLevel'],search,!Number.isFinite(filters.minLevel)),
+      ...levels.map(([minLevel,maxLevel]) => row(`Nível ${minLevel} a ${maxLevel}`,{minLevel,maxLevel},[],search,filters.minLevel === minLevel && filters.maxLevel === maxLevel))
+    ] },
+    { title: 'Shiny e favoritos', rows: [
+      row('Somente shiny',{shiny:true},[],search,Boolean(filters.shiny)),
+      row('Shiny e não shiny',{},['shiny'],search,!filters.shiny),
+      row('Somente favoritos',{favorite:true},[],search,Boolean(filters.favorite)),
+      row('Favoritos e não favoritos',{},['favorite'],search,!filters.favorite)
+    ] },
+    { title: 'Ordenação', rows: sorts.map(([sort,label]) => row(label,{sort},[],search,(filters.sort || 'recente') === sort)) },
+    { title: 'Busca e filtros', rows: [
+      ...(search ? [row('Remover busca por nome/ID',{},[],'')] : []),
+      { title: 'Limpar todos os filtros', description: 'Exibir toda a Box, sem busca ou filtros.', id: `${prefix}pk box` },
+      { title: 'Ajuda e filtros personalizados', description: 'Como digitar busca, intervalo de nível e combinações.', id: `${prefix}pk box ajuda` }
+    ] }
+  ];
+  return { name:'single_select', buttonParamsJson:JSON.stringify({title:'🔎 FILTROS DA BOX',sections}) };
+}
+
 async function cmdBox(sock, msg, userId, groupId, args, prefix = '!') {
   if (['ajuda', 'help', 'filtros'].includes(String(args[0] || '').toLowerCase())) {
     return await reply(sock, msg, `🔎 *FILTROS DA POKÉMON BOX*
@@ -1259,6 +1306,14 @@ Exemplo: *${prefix}pk box tipo:fogo nivel:40-100 shiny ordem:nivel*`);
   const totalCount = countBoxPokemon(userId, groupId, requestedSearch, filters);
 
   if (totalCount === 0) {
+    if (requestedSearch || Object.keys(filters).length) {
+      return await sendInteractiveMessage(
+        sock, msg.key.remoteJid, '📦 POKÉMON BOX',
+        '🔎 Nenhum Pokémon corresponde à busca e aos filtros atuais. Ajuste uma opção ou limpe os filtros no catálogo abaixo.',
+        'Seus Pokémon continuam na Box. Altere os filtros para vê-los.',
+        [buildBoxFilterButton(prefix, requestedSearch, filters)], msg
+      );
+    }
     const party = getParty(userId, groupId);
     if (party.length > 0) {
       return await reply(sock, msg, `📦 Seu Box está vazio! (Todos os seus ${party.length} Pokémon estão no seu time. Use *${prefix}pk time* para ver sua equipe).`);
@@ -1313,7 +1368,7 @@ Use *${prefix}pk box* para limpar a busca ou confira os filtros informados.`);
   if (page < totalPages) {
     buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `➡️ PÁG ${page + 1}`, id: `${prefix}pk box ${buildBoxArgs(page + 1, requestedSearch, filters)}` }) });
   }
-  buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🔎 FILTROS', id: `${prefix}pk box ajuda` }) });
+  buttons.push(buildBoxFilterButton(prefix, requestedSearch, filters));
   const trainer = getOrCreateTrainer(userId, groupId);
 
   let imgBuffer = null;
@@ -1328,7 +1383,7 @@ Use *${prefix}pk box* para limpar a busca ou confira os filtros informados.`);
     msg.key.remoteJid,
     null,
     text,
-    'Selecione no menu acima para equipar no time ou use a navegação',
+    'Use os catálogos para equipar Pokémon ou combinar filtros. Navegue pelos botões de página.',
     buttons,
     msg,
     imgBuffer
@@ -2562,6 +2617,10 @@ function buildNpcBattleStatusText(session, { includeHistory = false, historyLimi
 
 async function cmdNpcBattleStatus(sock, msg, userId, groupId, includeHistory = false, prefix = '!') {
   const session = getActiveNpcTeamBattle(userId, groupId);
+  if(!session){
+    const normal=getActiveBattle(userId,groupId);
+    if(normal?.status==='active'&&normal.group_id===groupId)return sendNormalCombatTurn(sock,groupId,normal.id,normal.battleLog.slice(-5).join('\n\n'),prefix,msg);
+  }
   if (!session) return await reply(sock, msg, `ℹ️ Você não está em uma batalha de Ginásio/Liga ativa. Use *${prefix}pk ginasio* para ver os desafios.`);
   const buttons = [
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: includeHistory ? '📊 VER STATUS' : '📜 VER HISTÓRICO', id: `${prefix}pk ${includeHistory ? 'statusbatalha' : 'historicobatalha'}` }) },
@@ -4040,7 +4099,7 @@ async function sendInteractiveHelpMenu(sock, msg, prefix = '!') {
 
 async function cmdTutorial(sock, msg, prefix = '!') {
   const p = prefix;
-  const officialGroupUrl = getSystemSetting('official_group_url', 'https://chat.whatsapp.com/ExemploGrupoOficial');
+  const officialGroupUrl = await menuInvite() || 'Convite temporariamente indisponível';
 
   const text = `📖 *_\`TUTORIAL COMPLETO POKÉMON MMORPG\`_* 📖\n\n` +
     `🎮 Aprenda a jogar e se tornar um Mestre Pokémon!\n\n` +
@@ -4089,7 +4148,7 @@ async function cmdTutorial(sock, msg, prefix = '!') {
     `• *${p}raidataque* ── Ataca o Boss da Raid para causar dano cooperativo e ganhar recompensas raras!\n\n` +
     `───────────────────────────────\n` +
     `7️⃣ *LIGA RANQUEADA & RANKING GLOBAL*\n` +
-    `• *${p}ranked* ── Inicia uma batalha ranqueada para subir sua divisão (Bronze -> Desafiante).\n` +
+    `• *${p}ranked* ── Abre a Liga Ranqueada Pokémon, com RP sazonal e time competitivo.\n` +
     `• *${p}rankglobal* ── Exibe o Ranking ELO com os melhores treinadores globais.\n\n` +
     `───────────────────────────────\n` +
     `8️⃣ *LOJA, MERCADO E ECONOMIA*\n` +
@@ -4134,373 +4193,27 @@ async function cmdHelp(sock, msg, prefix = '!') {
 /**
  * Envia o turno da batalha com imagem e botões interativos
  */
-async function sendBattleTurn(sock, msg, battleId, myPokemon, opponentPokemon, weather, text, currentTurnId, prefix = '!', challengerNick = '', defenderNick = '') {
-  try {
-    const db = getDB();
-    const groupId = msg.key.remoteJid;
+/** Lê o bioma atual sem cache visual, inclusive na passagem automática de turno. */
+function getBattleSceneOptions(db,groupId,battle){return getCombatSceneOptions(db,groupId,battle);}
 
-    // Buscar a batalha para identificar challenger, defender e flags de campeonato
-    const battle = db.prepare('SELECT challenger_id, defender_id, is_championship, challenger_switches, defender_switches FROM battles WHERE id = ?').get(battleId);
-    if (battle) {
-      if (!challengerNick && battle.challenger_id) {
-        const t1 = getOrCreateTrainer(battle.challenger_id, groupId);
-        challengerNick = t1.name || battle.challenger_id.split('@')[0];
-      }
-      if (!defenderNick && battle.defender_id) {
-        const t2 = getOrCreateTrainer(battle.defender_id, groupId);
-        defenderNick = t2.name || battle.defender_id.split('@')[0];
-      }
-    }
-
-    if (!challengerNick) challengerNick = 'Treinador 1';
-    if (!defenderNick) defenderNick = opponentPokemon.is_wild ? `${formatPokemonName(opponentPokemon.species_name)} (Selvagem)` : 'Oponente';
-
-    const isChampionship = battle?.is_championship === 1;
-    const champSettings = getGroupChampionshipSettings(groupId);
-
-    // Inserir Nick VS Nick no texto
-    const vsBanner = isChampionship 
-      ? `🏆 *MODO CAMPEONATO ATIVO!*\n⚔️ *COMBATE:* @${challengerNick} 🆚 @${defenderNick}`
-      : `⚔️ *COMBATE:* @${challengerNick} 🆚 @${defenderNick}`;
-
-    let fullText = text || '';
-    if (!fullText.includes('COMBATE:') && !fullText.includes('DUELO:')) {
-      fullText = `${vsBanner}\n\n${fullText}`;
-    }
-
-    const isOwnerTurn = currentTurnId === myPokemon.owner_id;
-    const imgBuffer = await generateBattleScreen(
-      myPokemon, opponentPokemon, weather, isOwnerTurn, challengerNick, defenderNick,
-      {
-        isChampionship,
-        challengerSwitches: battle?.challenger_switches || 0,
-        defenderSwitches: battle?.defender_switches || 0,
-        maxSwitches: champSettings?.championship_max_switches ?? 2
-      }
-    );
-
-    if (!sock.waUploadToServer) {
-      console.error('[Pokémon] ERRO: waUploadToServer não está disponível no socket!');
-      return await reply(sock, msg, fullText + '\n\n⚠️ Erro ao carregar interface visual, mas a batalha continua!');
-    }
-
-    // Preparar mídia para a mensagem interativa (upload necessário para botões nativos)
-    const media = await prepareWAMessageMedia({ 
-      image: imgBuffer,
-      mimetype: 'image/jpeg'
-    }, { 
-      upload: sock.waUploadToServer,
-      mediaCache: undefined,
-      logger: undefined
-    });
-
-    // Construir seções de ataques (com emoji correspondente ao tipo do golpe ex: 🔥 para Fogo, 💧 para Água)
-    const attackRows = await Promise.all((myPokemon.moves || []).map(async (m, idx) => {
-      let moveData = null;
-      try {
-        moveData = await getMove(m.name);
-      } catch (e) {}
-      const moveType = (moveData?.type?.name || m.type || 'normal').toLowerCase();
-      const moveEmoji = TYPE_EMOJI[moveType] || '⚔️';
-      const moveTypePt = (TYPE_PT[moveType] || moveType).toUpperCase();
-
-      return {
-        header: `${moveEmoji} ${moveTypePt} • Slot ${idx + 1}`,
-        title: `${moveEmoji} ${formatPokemonName(m.name)}`,
-        description: `PP: ${m.pp}/${m.maxPp || m.pp}`,
-        id: `${prefix}pk atacar ${idx + 1}`
-      };
-    }));
-
-    // Construir seções de troca (Pokémon vivos e não em campo)
-    const party = getParty(myPokemon.owner_id, msg.key.remoteJid);
-    const switchRows = party
-      .filter(p => String(p.id) !== String(myPokemon.id) && Number(p.current_hp) > 0)
-      .map((p) => {
-        const slotNum = party.findIndex(item => String(item.id) === String(p.id)) + 1;
-        return {
-          header: `❤️ HP: ${p.current_hp}/${p.stat_hp}`,
-          title: formatPokemonName(p.species_name),
-          description: `Nv. ${p.level} | Nature: ${p.nature || 'Normal'} (Slot ${slotNum})`,
-          id: `${prefix}pk trocar ${slotNum}`
-        };
-      });
-
-    // Construir seções de itens medicinais disponíveis no inventário
-    const inventory = getInventory(myPokemon.owner_id, msg.key.remoteJid);
-    const medicineItems = inventory.medicine || [];
-    let itemRows = [];
-
-    if (medicineItems.length > 0) {
-      itemRows = medicineItems.map(item => ({
-        header: `${item.emoji} Quantidade: ${item.quantity}x`,
-        title: item.name,
-        description: SHOP_ITEMS[item.key]?.description || 'Usar no seu turno',
-        id: `${prefix}pk usaritem ${item.key}`
-      }));
-    } else {
-      itemRows = [{
-        header: '🎒 Inventário Vazio',
-        title: 'Sem itens medicinais',
-        description: `Compre itens com ${prefix}pk shop!`,
-        id: `${prefix}pk shop`
-      }];
-    }
-
-    const buttons = [
-      {
-        name: 'single_select',
-        buttonParamsJson: JSON.stringify({
-          title: '⚔️ ATACAR',
-          sections: [{ title: 'Seus Movimentos', rows: attackRows }]
-        })
-      }
-    ];
-
-    const maxSwitches = champSettings?.championship_max_switches ?? 2;
-    const isChallengerOwner = battle?.challenger_id === myPokemon.owner_id;
-    const currentTurnSwitches = isChallengerOwner ? (battle?.challenger_switches || 0) : (battle?.defender_switches || 0);
-    const hasReachedSwitchLimit = isChampionship && currentTurnSwitches >= maxSwitches;
-
-    if (switchRows.length > 0 && !hasReachedSwitchLimit) {
-      buttons.push({
-        name: 'single_select',
-        buttonParamsJson: JSON.stringify({
-          title: '🔄 TROCAR',
-          sections: [{ title: 'Seu Time', rows: switchRows }]
-        })
-      });
-    }
-
-    buttons.push({
-      name: 'single_select',
-      buttonParamsJson: JSON.stringify({
-        title: '🎒 ITENS',
-        sections: [{ title: 'Itens Medicinais', rows: itemRows }]
-      })
-    });
-
-    buttons.push({
-      name: 'quick_reply',
-      buttonParamsJson: JSON.stringify({
-        display_text: '🏃 FUGIR',
-        id: `${prefix}pk run`
-      })
-    });
-
-    const isSelfTurn = isOwnerTurn;
-    const turnName = isSelfTurn ? myPokemon.species_name : opponentPokemon.species_name;
-
-    if (!media || !media.imageMessage) {
-      console.error('[Pokémon] ERRO: Falha ao gerar imageMessage a partir do buffer!');
-      return await reply(sock, msg, fullText + '\n\n⚠️ Erro ao preparar imagem.');
-    }
-
-    const interactiveMessage = {
-      header: {
-        title: '⚔️ BATALHA POKÉMON',
-        hasMediaAttachment: true,
-        imageMessage: media.imageMessage
-      },
-      body: { text: fullText },
-      footer: { text: `⚔️ ${challengerNick} VS ${defenderNick} • Turno: ${formatPokemonName(turnName)}` },
-      nativeFlowMessage: {
-        buttons,
-        messageVersion: 1
-      }
-    };
-
-    // Usar a mesma lógica do menu principal (sendMessage direto com interactiveMessage)
-    await sock.sendMessage(msg.key.remoteJid, { 
-      interactiveMessage 
-    }, { quoted: msg });
-
-  } catch (err) {
-    console.error('[Pokémon] Erro fatal ao enviar turno de batalha:', err);
-    // Fallback para texto simples se a imagem falhar
-    await reply(sock, msg, (text || '') + '\n\n❌ Erro visual. Use !atacar [nome] para continuar.');
-  }
+async function sendNormalCombatTurn(sock,groupId,battleId,text,prefix='!',quoted=null){
+  const db=getDB(),battle=db.prepare('SELECT * FROM battles WHERE id=?').get(battleId);
+  if(!battle||battle.status!=='active')return;
+  const parsed=parseBattle(battle),author=battle.current_turn===battle.challenger_id;
+  const own=author?parsed.challengerPokemon:parsed.defenderPokemon,enemy=author?parsed.defenderPokemon:parsed.challengerPokemon;
+  const ownName=getOrCreateTrainer(own.owner_id,groupId).name,enemyName=getOrCreateTrainer(author?battle.defender_id:battle.challenger_id,groupId).name;
+  const party=battle.type==='pvp'?getPvpParty(own.owner_id):getParty(own.owner_id,groupId),settings=getGroupChampionshipSettings(groupId),championship=battle.is_championship===1;
+  const used=author?battle.challenger_switches:battle.defender_switches;
+  const commands={attack:n=>`${prefix}pk atacar ${n}`,switch:p=>`${prefix}pk trocar ${party.findIndex(m=>String(m.id)===String(p.id))+1}`,flee:`${prefix}pk run`,shop:`${prefix}pk shop`,status:`${prefix}pk statusbatalha`};
+  const items=(getInventory(own.owner_id,groupId).medicine||[]).map(i=>({header:`${i.emoji} Quantidade: ${i.quantity}x`,title:i.name,description:SHOP_ITEMS[i.key]?.description||'Usar no seu turno',id:`${prefix}pk usaritem ${i.key}`}));
+  const view=await buildCombatView({own,enemy,party,ownName,enemyName,notice:text,turn:battle.turn,expiresAt:battle.expires_at,commands,items,canSwitch:!championship||used<(settings.championship_max_switches??2),modeLabel:championship?'🏆 Modo Campeonato':''});
+  return sendCombatTurn(sock,groupId,view,{own,enemy,ownName,enemyName,weather:parsed.weather||'none',scene:{...getBattleSceneOptions(db,groupId,battle),isChampionship:championship,challengerSwitches:author?battle.challenger_switches:battle.defender_switches,defenderSwitches:author?battle.defender_switches:battle.challenger_switches,maxSwitches:settings.championship_max_switches??2},quoted});
 }
-
-/**
- * Envia o turno da batalha com imagem e botões interativos (sem precisar de msg)
- * Usado para passagem automática de turno quando o tempo expira
- */
-async function sendBattleTurnByGroupId(sock, groupId, battleId, text, currentTurnId, prefix = '!') {
-  try {
-    const db = getDB();
-    const battle = db.prepare('SELECT * FROM battles WHERE id = ?').get(battleId);
-    if (!battle || battle.status !== 'active') return;
-
-    const parsed = parseBattle(battle);
-    const isNextChallenger = currentTurnId === battle.challenger_id;
-    const myPokemon = isNextChallenger ? parsed.challengerPokemon : parsed.defenderPokemon;
-    const opponentPokemon = isNextChallenger ? parsed.defenderPokemon : parsed.challengerPokemon;
-
-    const t1 = getOrCreateTrainer(battle.challenger_id, groupId);
-    const t2 = getOrCreateTrainer(battle.defender_id, groupId);
-    const challengerNick = t1.name || battle.challenger_id.split('@')[0];
-    const defenderNick = t2.name || battle.defender_id.split('@')[0];
-
-    const isChampionship = battle.is_championship === 1;
-    const champSettings = getGroupChampionshipSettings(groupId);
-
-    const vsBanner = isChampionship
-      ? `🏆 *MODO CAMPEONATO ATIVO!*\n⚔️ *COMBATE:* @${challengerNick} 🆚 @${defenderNick}`
-      : `⚔️ *COMBATE:* @${challengerNick} 🆚 @${defenderNick}`;
-
-    let fullText = text || '';
-    if (!fullText.includes('COMBATE:') && !fullText.includes('DUELO:')) {
-      fullText = `${vsBanner}\n\n${fullText}`;
-    }
-
-    const isOwnerTurn = currentTurnId === myPokemon.owner_id;
-    const imgBuffer = await generateBattleScreen(
-      myPokemon, opponentPokemon, parsed.weather || 'none', isOwnerTurn, challengerNick, defenderNick,
-      {
-        isChampionship,
-        challengerSwitches: battle.challenger_switches || 0,
-        defenderSwitches: battle.defender_switches || 0,
-        maxSwitches: champSettings?.championship_max_switches ?? 2
-      }
-    );
-
-    if (!sock.waUploadToServer) {
-      return await sock.sendMessage(groupId, {
-        text: fullText,
-        mentions: [battle.challenger_id, battle.defender_id].filter(Boolean)
-      });
-    }
-
-    const media = await prepareWAMessageMedia({
-      image: imgBuffer,
-      mimetype: 'image/jpeg'
-    }, {
-      upload: sock.waUploadToServer,
-      mediaCache: undefined,
-      logger: undefined
-    });
-
-    const attackRows = await Promise.all((myPokemon.moves || []).map(async (m, idx) => {
-      let moveData = null;
-      try { moveData = await getMove(m.name); } catch (e) {}
-      const moveType = (moveData?.type?.name || m.type || 'normal').toLowerCase();
-      const moveEmoji = TYPE_EMOJI[moveType] || '⚔️';
-      const moveTypePt = (TYPE_PT[moveType] || moveType).toUpperCase();
-      return {
-        header: `${moveEmoji} ${moveTypePt} • Slot ${idx + 1}`,
-        title: `${moveEmoji} ${formatPokemonName(m.name)}`,
-        description: `PP: ${m.pp}/${m.maxPp || m.pp}`,
-        id: `${prefix}pk atacar ${idx + 1}`
-      };
-    }));
-
-    const party = getParty(myPokemon.owner_id, groupId);
-    const switchRows = party
-      .filter(p => String(p.id) !== String(myPokemon.id) && Number(p.current_hp) > 0)
-      .map((p) => {
-        const slotNum = party.findIndex(item => String(item.id) === String(p.id)) + 1;
-        return {
-          header: `❤️ HP: ${p.current_hp}/${p.stat_hp}`,
-          title: formatPokemonName(p.species_name),
-          description: `Nv. ${p.level} | Nature: ${p.nature || 'Normal'} (Slot ${slotNum})`,
-          id: `${prefix}pk trocar ${slotNum}`
-        };
-      });
-
-    const inventory = getInventory(myPokemon.owner_id, groupId);
-    const medicineItems = inventory.medicine || [];
-    let itemRows = [];
-    if (medicineItems.length > 0) {
-      itemRows = medicineItems.map(item => ({
-        header: `${item.emoji} Quantidade: ${item.quantity}x`,
-        title: item.name,
-        description: SHOP_ITEMS[item.key]?.description || 'Usar no seu turno',
-        id: `${prefix}pk usaritem ${item.key}`
-      }));
-    } else {
-      itemRows = [{
-        header: '🎒 Inventário Vazio',
-        title: 'Sem itens medicinais',
-        description: `Compre itens com ${prefix}pk shop!`,
-        id: `${prefix}pk shop`
-      }];
-    }
-
-    const buttons = [
-      {
-        name: 'single_select',
-        buttonParamsJson: JSON.stringify({
-          title: '⚔️ ATACAR',
-          sections: [{ title: 'Seus Movimentos', rows: attackRows }]
-        })
-      }
-    ];
-
-    const maxSwitches = champSettings?.championship_max_switches ?? 2;
-    const isChallengerOwner = battle.challenger_id === myPokemon.owner_id;
-    const currentTurnSwitches = isChallengerOwner ? (battle.challenger_switches || 0) : (battle.defender_switches || 0);
-    const hasReachedSwitchLimit = isChampionship && currentTurnSwitches >= maxSwitches;
-
-    if (switchRows.length > 0 && !hasReachedSwitchLimit) {
-      buttons.push({
-        name: 'single_select',
-        buttonParamsJson: JSON.stringify({
-          title: '🔄 TROCAR',
-          sections: [{ title: 'Seu Time', rows: switchRows }]
-        })
-      });
-    }
-
-    buttons.push({
-      name: 'single_select',
-      buttonParamsJson: JSON.stringify({
-        title: '🎒 ITENS',
-        sections: [{ title: 'Itens Medicinais', rows: itemRows }]
-      })
-    });
-
-    buttons.push({
-      name: 'quick_reply',
-      buttonParamsJson: JSON.stringify({
-        display_text: '🏃 FUGIR',
-        id: `${prefix}pk run`
-      })
-    });
-
-    const turnName = isOwnerTurn ? myPokemon.species_name : opponentPokemon.species_name;
-
-    if (!media || !media.imageMessage) {
-      return await sock.sendMessage(groupId, {
-        text: fullText,
-        mentions: [battle.challenger_id, battle.defender_id].filter(Boolean)
-      });
-    }
-
-    const interactiveMessage = {
-      header: {
-        title: '⚔️ BATALHA POKÉMON',
-        hasMediaAttachment: true,
-        imageMessage: media.imageMessage
-      },
-      body: { text: fullText },
-      footer: { text: `⚔️ ${challengerNick} VS ${defenderNick} • Turno: ${formatPokemonName(turnName)}` },
-      nativeFlowMessage: {
-        buttons,
-        messageVersion: 1
-      }
-    };
-
-    await sock.sendMessage(groupId, { interactiveMessage });
-
-  } catch (err) {
-    console.error('[Pokémon] Erro ao enviar turno automático:', err);
-    try {
-      await sock.sendMessage(groupId, {
-        text: (text || '') + '\n\n👉 Use *!atacar [1-4]* para continuar a batalha!'
-      });
-    } catch (e) {}
-  }
+async function sendBattleTurn(sock,msg,battleId,myPokemon,opponentPokemon,weather,text,currentTurnId,prefix='!'){
+  return sendNormalCombatTurn(sock,msg.key.remoteJid,battleId,text,prefix,msg);
+}
+async function sendBattleTurnByGroupId(sock,groupId,battleId,text,currentTurnId,prefix='!'){
+  return sendNormalCombatTurn(sock,groupId,battleId,text,prefix);
 }
 
 async function sendInteractiveMessage(sock, jid, title, text, footer = '', buttons = [], quotedMsg = null, imageBuffer = null) {
@@ -4602,6 +4315,7 @@ let activePokemonSocket = null;
 function setPokemonSocket(sock) {
   if (sock) {
     activePokemonSocket = sock;
+    startRankedRuntime(sock);
   }
 }
 
@@ -4917,23 +4631,8 @@ async function cmdModoPoke(sock, msg, userId, groupId, args, cmd, isOwner, isAdm
   await reply(sock, msg, text);
 }
 
-async function cmdRankedBattle(sock, msg, userId, groupId, args, prefix) {
-  if (await deliverPendingNpcVictories(sock, msg, userId, groupId)) return;
-  const trainer = getOrCreateTrainer(userId);
-  const party = getParty(userId);
-  if (!party.length) return await reply(sock, msg, '❌ Você precisa de Pokémon no time para batalhar!');
-  if (!args[0]) {
-    const elo = trainer.elo || 1000;
-    const div = trainer.elo_division || 'Bronze';
-    const wins = trainer.ranked_wins || 0;
-    const losses = trainer.ranked_losses || 0;
-    let text = `🏆 *BATALHA RANQUEADA*\n\n`;
-    text += `📊 Seu ELO: *${elo}* (${div})\n`;
-    text += `📈 Temporada: ${wins}V / ${losses}D\n\n`;
-    text += `💡 Use *${prefix}ranked @usuario* para desafiar alguém!`;
-    return await reply(sock, msg, text);
-  }
-  return await reply(sock, msg, '⚔️ Sistema de batalha ranqueada: use *!batalhar @usuario* para batalhar. O ELO é atualizado automaticamente após cada batalha PvP!');
+async function cmdRankedBattle(sock,msg,userId,groupId,args,prefix) {
+  return await handleRankCommand(sock,msg,userId,groupId,args,prefix);
 }
 
 async function cmdTitulos(sock, msg, userId, groupId, args) {

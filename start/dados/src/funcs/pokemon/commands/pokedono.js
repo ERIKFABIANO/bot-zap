@@ -1,9 +1,11 @@
+import { POKEBALL_STICKER_COUNT, preparePokeballSticker, sendPokeballStickerReactions } from '../core/transmissionStickers.js';
+import {handleRankAdmin} from '../ranked/ui.js';
+import {updateOfficialLink} from '../ranked/identity.js';
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join } from 'path';
 import { downloadContentFromMessage } from 'whaileys';
 import { getDB, getSystemSetting, setSystemSetting, resetPokemonDatabase, getGroupChampionshipSettings, updateGroupChampionshipSettings } from '../core/database.js';
 import { getOrCreateTrainer, createPokemon, addCoins, addTrainerExp } from '../core/trainer.js';
-import { resetRankedSeason } from '../core/elo.js';
 import { getPokemon, formatPokemonName } from '../core/pokeapi.js';
 import { spawnPokemon, activateSafariBiome, getCurrentBiomeByTime } from '../core/spawn.js';
 import { createRaid } from '../battle/raid.js';
@@ -180,6 +182,24 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
   const db = getDB();
 
   switch (subCmd) {
+    case 'testemsg': {
+      try {
+        const text = args.slice(1).join(' ').trim() || 'teste';
+        const stickerMessage = await preparePokeballSticker(sock);
+        const chatId = msg.key.remoteJid;
+        const sentMessage = await sock.sendMessage(chatId, { text });
+        const result = await sendPokeballStickerReactions(sock, chatId, sentMessage?.key, stickerMessage);
+        return await reply(sock, msg, `✅ *Teste concluído!*\n\n🎨 Figurinhas enviadas: *${result.sent}*\n❌ Falhas: *${result.failed}*`);
+      } catch (err) {
+        console.error('[Testemsg] Erro no teste das figurinhas:', err.message);
+        return await reply(sock, msg, '❌ Não foi possível concluir o teste das figurinhas da Pokébola. Confira o arquivo da figurinha e a conexão do bot.');
+      }
+    }
+
+
+    case 'rank':
+    case 'ranqueada':
+      return await handleRankAdmin(sock,msg,args.slice(1),userId,isOwner,prefix);
     case 'menucampeonato':
     case 'campeonato': {
       const remoteJid = msg.key.remoteJid;
@@ -264,7 +284,8 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
         return await sendInteractiveMessage(sock, msg.key.remoteJid, null, text, 'Comando Admin', buttons, msg);
       }
 
-      setSystemSetting('pokemon_group_url', newUrl);
+      try { await updateOfficialLink(sock,userId,newUrl); }
+      catch (error) { return await reply(sock,msg,'❌ '+error.message); }
 
       const buttons = [
         { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🎮 VER MENU POKÉMON', id: `${prefix}menupoke` }) },
@@ -623,14 +644,8 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
       }
     }
 
-    case 'resetranked': {
-      const season = parseInt(args[1]) || 2;
-      resetRankedSeason(season);
-      const buttons = [
-        { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚙️ PAINEL ADMIN', id: `${prefix}pokedono` }) }
-      ];
-      return await sendInteractiveMessage(sock, msg.key.remoteJid, null, `✅ Temporada ranqueada resetada com sucesso! Nova Temporada: *${season}*`, 'Painel Admin Pokedono', buttons, msg);
-    }
+    case 'resetranked':
+      return await handleRankAdmin(sock,msg,['temporada','encerrar',...(args[1]==='confirmar'?['confirmar']:[])],userId,isOwner,prefix);
 
     case 'bantrainer':
     case 'banir': {
@@ -903,10 +918,20 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
         return await reply(sock, msg, '❌ Nenhum grupo ativo com ModoPoke encontrado para transmitir.');
       }
 
-      await reply(sock, msg, `🚀 *INICIANDO TRANSMISSÃO POKÉMON*\n\nEnviando para *${activeGroups.length} grupos* ativados com marcação de todos os membros...`);
+      let stickerMessage;
+      try {
+        stickerMessage = await preparePokeballSticker(sock);
+      } catch (errSticker) {
+        console.error('[Transmissão Poke] Erro ao preparar Pokébola:', errSticker.message);
+        return await reply(sock, msg, '❌ Não foi possível preparar a figurinha da Pokébola. Verifique o arquivo assets/pokebola-transmissao.webp e tente novamente.');
+      }
+
+      await reply(sock, msg, `🚀 *INICIANDO TRANSMISSÃO POKÉMON*\n\nEnviando para *${activeGroups.length} grupos* ativados com marcação de todos os membros e ${POKEBALL_STICKER_COUNT} figurinhas de Pokébola em cada aviso...`);
 
       let successCount = 0;
       let failCount = 0;
+      let stickerSuccessCount = 0;
+      let stickerFailCount = 0;
 
       for (const g of activeGroups) {
         try {
@@ -930,8 +955,19 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
             payload.mentions = mentions;
           }
 
-          await sock.sendMessage(groupId, payload);
+          const sentMessage = await sock.sendMessage(groupId, payload);
           successCount++;
+
+          // A associação aponta para o aviso enviado pelo bot neste grupo.
+          try {
+            const result = await sendPokeballStickerReactions(sock, groupId, sentMessage?.key, stickerMessage);
+            stickerSuccessCount += result.sent;
+            stickerFailCount += result.failed;
+          } catch (errSticker) {
+            stickerFailCount += POKEBALL_STICKER_COUNT;
+            console.error(`[Transmissão Poke] Erro nas figurinhas para ${groupId}:`, errSticker.message);
+          }
+
           await new Promise(r => setTimeout(r, 1200));
         } catch (errSend) {
           console.error(`[Transmissão Poke] Erro ao enviar para ${g.group_id}:`, errSend.message);
@@ -939,7 +975,7 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
         }
       }
 
-      return await reply(sock, msg, `✅ *TRANSMISSÃO POKÉMON CONCLUÍDA!*\n\n🟢 Grupos alcançados com sucesso: *${successCount}*\n🔴 Falhas: *${failCount}*`);
+      return await reply(sock, msg, `✅ *TRANSMISSÃO POKÉMON CONCLUÍDA!*\n\n🟢 Grupos alcançados com sucesso: *${successCount}*\n🔴 Falhas no aviso: *${failCount}*\n\n🎨 Figurinhas enviadas: *${stickerSuccessCount}*\n❌ Falhas nas figurinhas: *${stickerFailCount}*`);
     }
 
     case 'resetall':
@@ -1347,7 +1383,7 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
         { header: '⭐ Nível', title: '⭐ Instrução Dar XP', description: 'Ver como enviar XP para treinadores', id: `${prefix}pokedono darxp` },
         { header: '🎁 Presente', title: '🎁 Instrução Dar Pokémon', description: 'Ver como enviar Pokémon diretamente a um jogador', id: `${prefix}pokedono darpokemon` },
         { header: '👑 Dono', title: '👑 Pegar Pokémon para Você', description: 'Instrução para pegar qualquer Pokémon diretamente', id: `${prefix}pokedono pegarpokemon` },
-        { header: '🏆 Ranked', title: '🏆 Resetar Temporada Ranqueada', description: 'Resetar Elo e iniciar nova temporada', id: `${prefix}pokedono resetranked 2` },
+        { header: '🏆 Ranqueada', title: '🏆 Administrar Ranqueada Pokémon', description: 'Grupo, agenda, temporada, regras e auditoria', id: `${prefix}pokedono rank` },
         { header: '🔥 RESET', title: '🔥 Resetar Todo o Sistema Pokémon', description: 'Deletar todos os treinadores, pokémon e dados (requer 2 confirmações)', id: `${prefix}pokedono resetall` }
       ];
 

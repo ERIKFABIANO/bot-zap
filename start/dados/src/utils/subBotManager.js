@@ -1,3 +1,4 @@
+import { installLinkPreviewSupport } from './linkPreviews.js';
 import a, { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, makeCacheableSignalKeyStore, Browsers } from 'whaileys';
 const makeWASocket = a.default;
 import { Boom } from '@hapi/boom';
@@ -204,6 +205,8 @@ async function initializeSubBot(botId, phoneNumber, ownerNumber, generatePairing
                 return undefined;
             }
         });
+
+        installLinkPreviewSupport(sock);
 
         let pairingCode = null;
 

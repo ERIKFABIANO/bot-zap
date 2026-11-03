@@ -1,3 +1,4 @@
+import { preserveLinkPreview } from './utils/linkPreviews.js';
 // Dispatcher legado: mantido como compatibilidade durante a separação por domínio.
 import makeWASocket from 'whaileys';
 import {
@@ -31,6 +32,7 @@ if (ffmpegStatic && typeof ffmpegStatic === 'string') {
 
 import { getBotMessagesInLastMinutes, removeBotMessageRecord, removeBotMessageRecordsBatch } from './utils/botMessageTracker.js';
 import referralManager from './utils/referralManager.js';
+import { handleReferralCommand } from './utils/referral/ui.js';
 import { writeJsonFile as atomicWriteJsonFile, writeJsonFileAsync as atomicWriteJsonFileAsync } from './persistence/atomicJsonFile.js';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -209,7 +211,7 @@ const POKEMON_COMMAND_ALIASES = new Map([
   ['bioma', 'bioma'], ['biome', 'bioma'], ['pkbioma', 'bioma'],
   ['pokedono', 'pokedono'], ['pkdono', 'pokedono'], ['spawnpoke', 'spawnpoke'], ['spawnpokegp', 'spawnpokegp'], ['spawngp', 'spawngp'], ['spawngrupo', 'spawngrupo'],
   ['menucampeonato', 'menucampeonato'], ['campeonato', 'menucampeonato'], ['pkcampeonato', 'menucampeonato'],
-  ['pkgrupos', 'pkgrupos'], ['gruposon', 'gruposon'], ['listagrupos', 'listagrupos'], ['transmissao', 'transmissao'], ['broadcast', 'broadcast'], ['bcpoke', 'bcpoke'], ['avisopoke', 'avisopoke'],
+  ['pkgrupos', 'pkgrupos'], ['gruposon', 'gruposon'], ['listagrupos', 'listagrupos'], ['transmissao', 'transmissao'], ['pktransmissao', 'transmissao'], ['testemsg', 'testemsg'], ['broadcast', 'broadcast'], ['bcpoke', 'bcpoke'], ['avisopoke', 'avisopoke'],
   ['setraidcooldown', 'setraidcooldown'], ['setraidcootdown', 'setraidcootdown'], ['raidcooldown', 'raidcooldown'], ['cooldownraid', 'cooldownraid'], ['setraidcd', 'setraidcd'], ['raidcd', 'raidcd'],
   ['curajoy', 'curajoy'], ['pkcurajoy', 'curajoy'], ['setcurajoy', 'curajoy'], ['curacd', 'curajoy'], ['setcuracd', 'curajoy'], ['sethealcooldown', 'curajoy'], ['healcooldown', 'curajoy'], ['curacooldown', 'curajoy'], ['setcuracooldown', 'curajoy'], ['joycooldown', 'curajoy'], ['setjoycooldown', 'curajoy'],
   ['pkvencedor1', 'pkvencedor1'], ['pkvencedor2', 'pkvencedor2'], ['pkvencedor3', 'pkvencedor3'], ['vencedor1', 'vencedor1'], ['vencedor2', 'vencedor2'], ['vencedor3', 'vencedor3'], ['setvencedor', 'setvencedor'], ['setvencedores', 'setvencedores'],
@@ -239,7 +241,7 @@ const POKEMON_EXCLUSIVE_COMMANDS = new Set([
   'pktopglobal', 'modopoke', 'pokeon', 'pokeoff', 'pkranked', 'pktitulo',
   'titulos', 'pkbioma', 'pokedono', 'pkdono', 'spawnpoke', 'spawnpokegp', 'spawngp', 'spawngrupo',
   'menucampeonato', 'campeonato', 'pkcampeonato',
-  'pkgrupos', 'gruposon', 'listagrupos', 'transmissao', 'broadcast', 'bcpoke', 'avisopoke', 'menupoke', 'pkmenu', 'pokemenu',
+  'pkgrupos', 'gruposon', 'listagrupos', 'transmissao', 'pktransmissao', 'testemsg', 'broadcast', 'bcpoke', 'avisopoke', 'menupoke', 'pkmenu', 'pokemenu',
   'setraidcooldown', 'setraidcootdown', 'raidcooldown', 'cooldownraid', 'setraidcd', 'raidcd',
   'curajoy', 'pkcurajoy', 'setcurajoy', 'curacd', 'setcuracd', 'sethealcooldown', 'healcooldown', 'curacooldown', 'setcuracooldown', 'joycooldown', 'setjoycooldown',
   'pkvencedor1', 'pkvencedor2', 'pkvencedor3', 'vencedor1', 'vencedor2', 'vencedor3', 'setvencedor', 'setvencedores',
@@ -5786,6 +5788,131 @@ Entre em contato com o dono do bot:
         const pokemonResult = await handlePokemonCommand(nazu, info, pokemonCommand, [...args], sender, from, groupPrefix, isOwner, isGroupAdmin);
         if (pokemonResult !== null) return;
       }
+    }
+
+    // Compartilhada pelos handlers pré-switch e pelos cases legados.
+    async function sendMenuWithMedia(menuType, menuFunction) {
+      // Verifica se o grupo tem personalização
+      let customBotName = nomebot;
+      let customMediaPath = null;
+
+      if (isGroup && isGroupCustomizationEnabled()) {
+        const groupCustom = getGroupCustomization(from);
+        if (groupCustom) {
+          if (groupCustom.customName) {
+            customBotName = groupCustom.customName;
+          }
+          if (groupCustom.customPhoto && fs.existsSync(groupCustom.customPhoto)) {
+            customMediaPath = groupCustom.customPhoto;
+          }
+        }
+      }
+
+      // Define a mídia a ser usada sem leitura síncrona, mantendo a aparência atual
+      let mediaPath, useVideo, mediaBuffer;
+
+      if (customMediaPath) {
+        // Usa a foto personalizada do grupo
+        mediaPath = customMediaPath;
+        useVideo = false;
+      } else {
+        // Verifica se o menu solicitado é o menu do Pokémon
+        const isPokemonMenu = menuType && ['pokemon', 'poke', 'menupoke', 'pokemenu', 'menupokemon'].includes(String(menuType).toLowerCase());
+
+        // Verifica se há mídia específica do menuType (ex: midias/menuadm.mp4, midias/adm.mp4, etc.)
+        const menuSpecificVideo = menuType ? [
+          __dirname + `/../midias/menu${menuType}.mp4`,
+          __dirname + `/../midias/${menuType}.mp4`,
+          __dirname + `/../midias/menu_${menuType}.mp4`,
+          ...(isPokemonMenu ? [
+            __dirname + '/../midias/menupoke.mp4',
+            __dirname + '/../midias/pokemenu.mp4'
+          ] : [])
+        ].find(p => fs.existsSync(p)) : null;
+
+        const menuSpecificImage = menuType ? [
+          __dirname + `/../midias/menu${menuType}.jpg`,
+          __dirname + `/../midias/${menuType}.jpg`,
+          __dirname + `/../midias/menu_${menuType}.jpg`,
+          ...(isPokemonMenu ? [
+            __dirname + '/../midias/menupoke.jpg',
+            __dirname + '/../midias/pokemenu.jpg'
+          ] : [])
+        ].find(p => fs.existsSync(p)) : null;
+
+        if (menuSpecificVideo) {
+          mediaPath = menuSpecificVideo;
+          useVideo = true;
+        } else if (menuSpecificImage) {
+          mediaPath = menuSpecificImage;
+          useVideo = false;
+        } else {
+          const menuVideoOptimizedPath = __dirname + '/../midias/menu_optimized.mp4';
+          const menuVideoPath = fs.existsSync(menuVideoOptimizedPath)
+            ? menuVideoOptimizedPath
+            : __dirname + '/../midias/menu.mp4';
+          const menuImagePath = __dirname + '/../midias/menu.jpg';
+          useVideo = fs.existsSync(menuVideoPath);
+          mediaPath = useVideo ? menuVideoPath : menuImagePath;
+        }
+      }
+      ({ buffer: mediaBuffer } = await getCachedMenuMediaBuffer(mediaPath));
+
+      // Obtém o design personalizado do menu
+      const customDesign = getMenuDesignWithDefaults(customBotName, pushname);
+
+      // Aplica o design personalizado ao menu
+      const menuResult = typeof menuFunction === 'function' ?
+        (typeof menuFunction.then === 'function' ?
+          await menuFunction :
+          await menuFunction(prefix, customBotName, pushname, customDesign)) :
+        'Menu não disponível';
+
+      const lerMaisPrefix = getMenuLerMaisText();
+
+      if (typeof menuResult === 'object' && menuResult !== null && menuResult.interactiveButtons) {
+        let mediaMessageObj;
+        try {
+          mediaMessageObj = await prepareCachedMenuMedia(nazu, mediaPath, useVideo, mediaBuffer, null);
+        } catch (uploadErr) {
+          console.error('Erro ao fazer upload da mídia para menu interativo:', uploadErr);
+          mediaMessageObj = null;
+        }
+
+        const mediaKey = useVideo ? 'videoMessage' : 'imageMessage';
+        const processedMediaMsg = mediaMessageObj ? (mediaMessageObj[mediaKey] || {}) : {};
+        if (useVideo && processedMediaMsg) {
+          processedMediaMsg.gifPlayback = true;
+        }
+
+        const interactiveMsg = {
+          interactiveMessage: {
+            header: {
+              hasMediaAttachment: true,
+              [mediaKey]: processedMediaMsg
+            },
+            body: { text: lerMaisPrefix + (menuResult.text || '') },
+            footer: { text: menuResult.footer || customBotName },
+            nativeFlowMessage: {
+              buttons: menuResult.interactiveButtons
+            }
+          }
+        };
+
+        await sendInteractiveWithRetry(nazu, from, interactiveMsg, { quoted: info }, () => menuPreparedMediaCache.clear());
+        return;
+      }
+
+      const menuText = typeof menuResult === 'string' ? menuResult : (menuResult?.text || '');
+
+      await sendInteractiveWithRetry(nazu, from, {
+        [useVideo ? 'video' : 'image']: mediaBuffer,
+        caption: lerMaisPrefix + menuText,
+        gifPlayback: useVideo,
+        mimetype: useVideo ? 'video/mp4' : 'image/jpeg'
+      }, {
+        quoted: info
+      });
     }
 
     if (isCmd && await handleOwnerContactCommand(command, { config, reply })) {
@@ -22353,129 +22480,6 @@ Precisa de ajuda? Entre em contato:
         }
         break;
         
-        async function sendMenuWithMedia(menuType, menuFunction) {
-          // Verifica se o grupo tem personalização
-          let customBotName = nomebot;
-          let customMediaPath = null;
-          
-          if (isGroup && isGroupCustomizationEnabled()) {
-            const groupCustom = getGroupCustomization(from);
-            if (groupCustom) {
-              if (groupCustom.customName) {
-                customBotName = groupCustom.customName;
-              }
-              if (groupCustom.customPhoto && fs.existsSync(groupCustom.customPhoto)) {
-                customMediaPath = groupCustom.customPhoto;
-              }
-            }
-          }
-          
-          // Define a mídia a ser usada sem leitura síncrona, mantendo a aparência atual
-          let mediaPath, useVideo, mediaBuffer;
-          
-          if (customMediaPath) {
-            // Usa a foto personalizada do grupo
-            mediaPath = customMediaPath;
-            useVideo = false;
-          } else {
-            // Verifica se o menu solicitado é o menu do Pokémon
-            const isPokemonMenu = menuType && ['pokemon', 'poke', 'menupoke', 'pokemenu', 'menupokemon'].includes(String(menuType).toLowerCase());
-
-            // Verifica se há mídia específica do menuType (ex: midias/menuadm.mp4, midias/adm.mp4, etc.)
-            const menuSpecificVideo = menuType ? [
-              __dirname + `/../midias/menu${menuType}.mp4`,
-              __dirname + `/../midias/${menuType}.mp4`,
-              __dirname + `/../midias/menu_${menuType}.mp4`,
-              ...(isPokemonMenu ? [
-                __dirname + '/../midias/menupoke.mp4',
-                __dirname + '/../midias/pokemenu.mp4'
-              ] : [])
-            ].find(p => fs.existsSync(p)) : null;
-
-            const menuSpecificImage = menuType ? [
-              __dirname + `/../midias/menu${menuType}.jpg`,
-              __dirname + `/../midias/${menuType}.jpg`,
-              __dirname + `/../midias/menu_${menuType}.jpg`,
-              ...(isPokemonMenu ? [
-                __dirname + '/../midias/menupoke.jpg',
-                __dirname + '/../midias/pokemenu.jpg'
-              ] : [])
-            ].find(p => fs.existsSync(p)) : null;
-
-            if (menuSpecificVideo) {
-              mediaPath = menuSpecificVideo;
-              useVideo = true;
-            } else if (menuSpecificImage) {
-              mediaPath = menuSpecificImage;
-              useVideo = false;
-            } else {
-              const menuVideoOptimizedPath = __dirname + '/../midias/menu_optimized.mp4';
-              const menuVideoPath = fs.existsSync(menuVideoOptimizedPath)
-                ? menuVideoOptimizedPath
-                : __dirname + '/../midias/menu.mp4';
-              const menuImagePath = __dirname + '/../midias/menu.jpg';
-              useVideo = fs.existsSync(menuVideoPath);
-              mediaPath = useVideo ? menuVideoPath : menuImagePath;
-            }
-          }
-          ({ buffer: mediaBuffer } = await getCachedMenuMediaBuffer(mediaPath));
-          
-          // Obtém o design personalizado do menu
-          const customDesign = getMenuDesignWithDefaults(customBotName, pushname);
-          
-          // Aplica o design personalizado ao menu
-          const menuResult = typeof menuFunction === 'function' ? 
-            (typeof menuFunction.then === 'function' ? 
-              await menuFunction : 
-              await menuFunction(prefix, customBotName, pushname, customDesign)) : 
-            'Menu não disponível';
-          
-          const lerMaisPrefix = getMenuLerMaisText();
-          
-          if (typeof menuResult === 'object' && menuResult !== null && menuResult.interactiveButtons) {
-            let mediaMessageObj;
-            try {
-              mediaMessageObj = await prepareCachedMenuMedia(nazu, mediaPath, useVideo, mediaBuffer, null);
-            } catch (uploadErr) {
-              console.error('Erro ao fazer upload da mídia para menu interativo:', uploadErr);
-              mediaMessageObj = null;
-            }
-            
-            const mediaKey = useVideo ? 'videoMessage' : 'imageMessage';
-            const processedMediaMsg = mediaMessageObj ? (mediaMessageObj[mediaKey] || {}) : {};
-            if (useVideo && processedMediaMsg) {
-              processedMediaMsg.gifPlayback = true;
-            }
-            
-            const interactiveMsg = {
-              interactiveMessage: {
-                header: {
-                  hasMediaAttachment: true,
-                  [mediaKey]: processedMediaMsg
-                },
-                body: { text: lerMaisPrefix + (menuResult.text || '') },
-                footer: { text: menuResult.footer || customBotName },
-                nativeFlowMessage: {
-                  buttons: menuResult.interactiveButtons
-                }
-              }
-            };
-            
-            await sendInteractiveWithRetry(nazu, from, interactiveMsg, { quoted: info }, () => menuPreparedMediaCache.clear());
-            return;
-          }
-          
-          const menuText = typeof menuResult === 'string' ? menuResult : (menuResult?.text || '');
-          
-          await sendInteractiveWithRetry(nazu, from, {
-            [useVideo ? 'video' : 'image']: mediaBuffer,
-            caption: lerMaisPrefix + menuText,
-            gifPlayback: useVideo,
-            mimetype: useVideo ? 'video/mp4' : 'image/jpeg'
-          }, {
-            quoted: info
-          });
-        }
       case 'antipv3':
         try {
           if (!isOwner) return reply("Este comando é apenas para o meu dono 💔");
@@ -24216,10 +24220,8 @@ ${prefix}togglecmdvip premium_ia off`);
         }
         break;
         
-      case 'topindica':
-      case 'topindicacao':
-      case 'rankindicacao':
-      case 'rankindicacoes':
+      case 'topindicacoesmanual':
+      case 'rankingindicacaomanual':
         try {
           const indicacoesFile = pathz.join(DATABASE_DIR, 'indicacoes.json');
           let indicacoesData = loadJsonFile(indicacoesFile, { users: {} });
@@ -27557,6 +27559,7 @@ A mensagem será enviada todos os dias às ${normalizedTime} (horário de São P
             registerMassMentionUse(from);
           }
           
+          DFC4 = preserveLinkPreview(DFC4, rsm4 || info.message);
           await nazu.sendMessage(from, DFC4).catch(error => {});
         } catch (e) {
           console.error(e);
@@ -28159,30 +28162,19 @@ Exemplos:
       case 'modoindicação':
       case 'modoindicaçao':
       case 'modoindicacoes':
-        try {
-          if (!isGroup) return reply("❌ Este comando só pode ser usado em grupos!");
-          if (!isGroupAdmin) return reply("❌ Apenas administradores do grupo podem usar este comando!");
-
-          const groupFilePath = buildGroupFilePath(from);
-          if (!groupData.modoindicacao || groupData.modoindicacao === undefined) {
-            groupData.modoindicacao = true;
-          } else {
-            groupData.modoindicacao = !groupData.modoindicacao;
+        await handleReferralCommand({
+          command, sock: nazu, from, sender, target: menc_os2, isGroup, isAdmin: isGroupAdmin,
+          q, prefix, groupData, reply, quoted: info, getName: getUserName,
+          persistMode: async enabled => {
+            const previous = groupData.modoindicacao;
+            groupData.modoindicacao = enabled;
+            if (writeJsonFile(buildGroupFilePath(from), groupData) === false) {
+              groupData.modoindicacao = previous;
+              throw new Error('Falha ao persistir o modo de indicações.');
+            }
+            if (typeof optimizer !== 'undefined' && optimizer.invalidateGroup) optimizer.invalidateGroup(from);
           }
-          writeJsonFile(groupFilePath, groupData);
-          if (typeof optimizer !== 'undefined' && optimizer.invalidateGroup) {
-            optimizer.invalidateGroup(from);
-          }
-
-          if (groupData.modoindicacao) {
-            await reply(`✅ *Modo de Indicações ATIVADO!* 🎉\n\n📢 Agora novos membros receberão a mensagem de boas-vindas com o seu código de indicação individual.\n\n📝 Para personalizar a mensagem, use: *${prefix}legendaindicacao <texto>*\n🖼️ Para definir uma imagem, use: *${prefix}fotoindicacao*`);
-          } else {
-            await reply('⚠️ *Modo de Indicações DESATIVADO!* O sistema de indicações foi pausado neste grupo.');
-          }
-        } catch (e) {
-          console.error('Erro no modoindicacao:', e);
-          await reply("❌ Ocorreu um erro ao alterar o modo de indicação.");
-        }
+        });
         break;
 
       case 'legendaindicacao':
@@ -28256,7 +28248,7 @@ Exemplos:
           groupData.fotoindicacao = '';
           writeJsonFile(groupFilePath, groupData);
           if (typeof optimizer !== 'undefined' && optimizer.invalidateGroup) optimizer.invalidateGroup(from);
-          await reply('✅ Foto de indicação removida com sucesso! Agora as boas-vindas de indicação serão enviadas apenas em texto.');
+          await reply('✅ Foto de indicação removida com sucesso! As boas-vindas voltam a usar o cartão padrão Gameverse gerado automaticamente.');
         } catch (e) {
           console.error('Erro no rmfotoindicacao:', e);
           await reply("❌ Ocorreu um erro ao remover a imagem de indicação.");
@@ -28267,133 +28259,78 @@ Exemplos:
       case 'cadastrarindicacao':
       case 'meucodigoindicacao':
       case 'meucodigoindicaçao':
-        try {
-          const userCode = referralManager.getUserReferralCode(sender);
-          await reply(`🏷️ *SEU CÓDIGO DE INDICAÇÃO EXCLUSIVO*\n\n📌 *Código:* *${userCode}*\n💡 *Comando:* *!codigo ${userCode}*\n\nO Sistema de Indicações permite que você convide novas pessoas para o grupo. Passe seu código para os seus convidados usarem quando entrarem!`);
-        } catch (e) {
-          console.error('Erro no meucodigo:', e);
-          await reply("❌ Ocorreu um erro ao buscar seu código de indicação.");
-        }
+        await handleReferralCommand({
+          command, sock: nazu, from, sender, target: menc_os2, isGroup, isAdmin: isGroupAdmin,
+          q, prefix, groupData, reply, quoted: info, getName: getUserName,
+          persistMode: async enabled => {
+            const previous = groupData.modoindicacao;
+            groupData.modoindicacao = enabled;
+            if (writeJsonFile(buildGroupFilePath(from), groupData) === false) {
+              groupData.modoindicacao = previous;
+              throw new Error('Falha ao persistir o modo de indicações.');
+            }
+            if (typeof optimizer !== 'undefined' && optimizer.invalidateGroup) optimizer.invalidateGroup(from);
+          }
+        });
         break;
 
       case 'codigo':
       case 'indicar':
       case 'indicacao':
       case 'indicaçao':
-        try {
-          if (!isGroup) return reply("❌ Este comando só pode ser usado em grupos!");
-
-          if (!groupData.modoindicacao) {
-            return reply("⚠️ O modo de indicações não está ativo neste grupo no momento.");
-          }
-
-          if (!q) {
-            const myCode = referralManager.getUserReferralCode(sender);
-            return reply(`🏷️ *SISTEMA DE INDICAÇÕES*\n\n📌 Seu código exclusivo: *${myCode}*\n\nPara registrar uma indicação, use: *${prefix}codigo <código_do_amigo>*\n*Exemplo:* ${prefix}codigo ${myCode}`);
-          }
-
-          const inputCode = q.trim();
-          const result = referralManager.registerReferral(from, sender, inputCode);
-
-          if (!result.success) {
-            switch (result.reason) {
-              case 'code_not_found':
-                return reply("❌ Código de indicação inválido ou não encontrado! Verifique o código e tente novamente.");
-              case 'self_referral':
-                return reply("⚠️ Você não pode usar o seu próprio código de indicação!");
-              case 'already_referred':
-                return reply("⚠️ Você já usou um código de indicação neste grupo!");
-              case 'old_member':
-                return reply("⚠️ Este código só pode ser resgatado por novos membros que entrarem no grupo durante o sistema de indicações!");
-              default:
-                return reply("❌ Não foi possível registrar a indicação.");
+        await handleReferralCommand({
+          command, sock: nazu, from, sender, target: menc_os2, isGroup, isAdmin: isGroupAdmin,
+          q, prefix, groupData, reply, quoted: info, getName: getUserName,
+          persistMode: async enabled => {
+            const previous = groupData.modoindicacao;
+            groupData.modoindicacao = enabled;
+            if (writeJsonFile(buildGroupFilePath(from), groupData) === false) {
+              groupData.modoindicacao = previous;
+              throw new Error('Falha ao persistir o modo de indicações.');
             }
+            if (typeof optimizer !== 'undefined' && optimizer.invalidateGroup) optimizer.invalidateGroup(from);
           }
-
-          const referrerTag = result.referrerJid.split('@')[0];
-          const referredTag = result.referredJid.split('@')[0];
-
-          await nazu.sendMessage(from, {
-            text: `✅ *INDICAÇÃO REGISTRADA COM SUCESSO!* 🎉\n\n👤 @${referredTag} registrou a indicação de @${referrerTag} (Código: *${result.code}*).\n\n⏳ *Status:* Pendente por 48 horas (2 dias).\n💡 Se o membro permanecer no grupo por 48h, a indicação será validada automaticamente e adicionada ao ranking!`,
-            mentions: [result.referrerJid, result.referredJid]
-          }, { quoted: info });
-
-        } catch (e) {
-          console.error('Erro no comando codigo:', e);
-          await reply("❌ Ocorreu um erro ao registrar a indicação.");
-        }
+        });
         break;
 
       case 'rankingindicacao':
+      case 'topindica':
       case 'topindicacoes':
       case 'rankindicacao':
       case 'topindicacao':
       case 'rankindicacoes':
-        try {
-          if (!isGroup) return reply("❌ Este comando só pode ser usado em grupos!");
-
-          const ranking = referralManager.getGroupRanking(from);
-
-          if (ranking.length === 0) {
-            return reply("📊 Ainda não há indicações registradas/válidas neste grupo.");
+        await handleReferralCommand({
+          command, sock: nazu, from, sender, target: menc_os2, isGroup, isAdmin: isGroupAdmin,
+          q, prefix, groupData, reply, quoted: info, getName: getUserName,
+          persistMode: async enabled => {
+            const previous = groupData.modoindicacao;
+            groupData.modoindicacao = enabled;
+            if (writeJsonFile(buildGroupFilePath(from), groupData) === false) {
+              groupData.modoindicacao = previous;
+              throw new Error('Falha ao persistir o modo de indicações.');
+            }
+            if (typeof optimizer !== 'undefined' && optimizer.invalidateGroup) optimizer.invalidateGroup(from);
           }
-
-          let mensagem = '🏆 *RANKING DE INDICAÇÕES DO GRUPO* 🏆\n\n';
-          mensagem += '═════════════════════════\n\n';
-
-          const topEmojis = ['🥇', '🥈', '🥉'];
-          const mentions = [];
-
-          ranking.slice(0, 10).forEach((item, index) => {
-            const emoji = index < 3 ? topEmojis[index] : `${index + 1}.`;
-            const userTag = item.userJid.split('@')[0];
-            mentions.push(item.userJid);
-
-            mensagem += `${emoji} @${userTag}\n`;
-            mensagem += `   └─ ✅ *${item.validCount}* válida(s) | ⏳ *${item.pendingCount}* pendente(s)\n\n`;
-          });
-
-          mensagem += '═════════════════════════\n';
-          mensagem += `💡 Acumule 48h com novos membros no grupo para validar suas indicações!`;
-
-          await nazu.sendMessage(from, {
-            text: mensagem,
-            mentions: mentions
-          }, { quoted: info });
-
-        } catch (e) {
-          console.error('Erro no rankingindicacao:', e);
-          await reply("❌ Ocorreu um erro ao buscar o ranking de indicações.");
-        }
+        });
         break;
 
       case 'minhasindicacoes':
       case 'minhasindicaçoes':
       case 'indicacoes':
       case 'minhasindicacao':
-        try {
-          if (!isGroup) return reply("❌ Este comando só pode ser usado em grupos!");
-
-          const targetUser = menc_os2 || sender;
-          const stats = referralManager.getUserReferralStats(from, targetUser);
-          const userTag = targetUser.split('@')[0];
-
-          let txt = `📊 *ESTATÍSTICAS DE INDICAÇÕES*\n\n`;
-          txt += `👤 Usuário: @${userTag}\n`;
-          txt += `🏷️ Código Exclusivo: *${stats.code}*\n\n`;
-          txt += `✅ Indicações Válidas: *${stats.validCount}*\n`;
-          txt += `⏳ Indicações Pendentes (48h): *${stats.pendingCount}*\n\n`;
-          txt += `💡 Use *!codigo ${stats.code}* para convidar mais pessoas!`;
-
-          await nazu.sendMessage(from, {
-            text: txt,
-            mentions: [targetUser]
-          }, { quoted: info });
-
-        } catch (e) {
-          console.error('Erro no minhasindicacoes:', e);
-          await reply("❌ Ocorreu um erro ao consultar as indicações.");
-        }
+        await handleReferralCommand({
+          command, sock: nazu, from, sender, target: menc_os2, isGroup, isAdmin: isGroupAdmin,
+          q, prefix, groupData, reply, quoted: info, getName: getUserName,
+          persistMode: async enabled => {
+            const previous = groupData.modoindicacao;
+            groupData.modoindicacao = enabled;
+            if (writeJsonFile(buildGroupFilePath(from), groupData) === false) {
+              groupData.modoindicacao = previous;
+              throw new Error('Falha ao persistir o modo de indicações.');
+            }
+            if (typeof optimizer !== 'undefined' && optimizer.invalidateGroup) optimizer.invalidateGroup(from);
+          }
+        });
         break;
 
       case 'resetarindicacoes':
@@ -28401,20 +28338,19 @@ Exemplos:
       case 'resetarankindicacao':
       case 'resetarindicacao':
       case 'resetindicacoes':
-        try {
-          if (!isGroup) return reply("❌ Este comando só pode ser usado em grupos!");
-          if (!isGroupAdmin) return reply("❌ Apenas administradores do grupo podem resetar o ranking de indicações!");
-
-          const res = referralManager.resetGroupReferrals(from);
-          if (res) {
-            await reply("🔄 *Ranking de indicações resetado com sucesso!* Todas as indicações deste grupo foram zeradas.");
-          } else {
-            await reply("⚠️ Não havia indicações registradas para resetar neste grupo.");
+        await handleReferralCommand({
+          command, sock: nazu, from, sender, target: menc_os2, isGroup, isAdmin: isGroupAdmin,
+          q, prefix, groupData, reply, quoted: info, getName: getUserName,
+          persistMode: async enabled => {
+            const previous = groupData.modoindicacao;
+            groupData.modoindicacao = enabled;
+            if (writeJsonFile(buildGroupFilePath(from), groupData) === false) {
+              groupData.modoindicacao = previous;
+              throw new Error('Falha ao persistir o modo de indicações.');
+            }
+            if (typeof optimizer !== 'undefined' && optimizer.invalidateGroup) optimizer.invalidateGroup(from);
           }
-        } catch (e) {
-          console.error('Erro no resetarindicacoes:', e);
-          await reply("❌ Ocorreu um erro ao resetar o ranking de indicações.");
-        }
+        });
         break;
 
       case 'banghost':  //corrigido por kauan revil

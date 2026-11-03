@@ -1,3 +1,4 @@
+import { installLinkPreviewSupport } from './utils/linkPreviews.js';
 import a, { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, makeCacheableSignalKeyStore, Browsers } from 'whaileys';
 const makeWASocket = a.default;
 import { Boom } from '@hapi/boom';
@@ -24,6 +25,8 @@ import { initBackupScheduler } from './funcs/pokemon/core/backup.js';
 import { checkpointPokemonDatabase } from './funcs/pokemon/core/database.js';
 import { recordBotMessage } from './utils/botMessageTracker.js';
 import referralManager from './utils/referralManager.js';
+import { trackReferralParticipants, trackReferralMessage } from './utils/referral/events.js';
+import { renderReferralCard } from './utils/referral/cards.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -644,6 +647,8 @@ async function createGroupMessage(GameverseSock, groupMetadata, participants, se
 }
 
 async function sendReferralWelcome(GameverseSock, groupMetadata, participant, groupSettings) {
+    await referralManager.resolveIdentity(GameverseSock, participant);
+    const cmdPrefix = config.prefixo || '!';
     const userCode = referralManager.getUserReferralCode(participant);
     const userTag = participant.split('@')[0];
     const groupName = groupMetadata.subject || 'este grupo';
@@ -662,17 +667,19 @@ async function sendReferralWelcome(GameverseSock, groupMetadata, participant, gr
             .replaceAll('#desc#', groupDesc);
 
         if (!text.includes(userCode)) {
-            text += `\n\n🏷️ *Seu código de indicação:* *!codigo ${userCode}*`;
+            text += `\n\n🏷️ *Seu código de indicação:* *${cmdPrefix}codigo ${userCode}*`;
         }
     } else {
         text = `╭━━━✨ *SISTEMA DE INDICAÇÕES* ✨━━━╮\n\n` +
             `✨ *Bem-vindo(a) ao grupo ${groupName}, @${userTag}!*\n` +
             `Este grupo está com o *modo de indicações ativado*!\n\n` +
             `Convide novos membros e suba no ranking de indicações!\n\n` +
-            `🏷️ *Seu código de indicação exclusivo:* *!codigo ${userCode}*\n\n` +
-            `💡 Divulgue o seu código para novos membros! Ao entrarem, eles devem usar *!codigo ${userCode}* para registrar a indicação.\n` +
+            `🏷️ *Seu código de indicação exclusivo:* *${cmdPrefix}codigo ${userCode}*\n\n` +
+            `💡 Divulgue o seu código para novos membros! Ao entrarem, eles devem usar *${cmdPrefix}codigo ${userCode}* para registrar a indicação.\n` +
             `╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯`;
     }
+
+    text += '\n\n⏱️ O convidado registra o código de quem o convidou em até 24h da primeira entrada. A confirmação exige 48h de observação e 5 mensagens diferentes em pelo menos 2 dias, com intervalo mínimo de 10min. Comandos e repetições não contam. Saída cancela pendentes; pausa/reconexão reinicia as 48h. Você não usa o próprio código.';
 
     const mentions = [participant];
     const imageSetting = groupSettings.fotoindicacao ? String(groupSettings.fotoindicacao).trim() : '';
@@ -700,6 +707,12 @@ async function sendReferralWelcome(GameverseSock, groupMetadata, participant, gr
         if (imagePayload) {
             messageObj = { image: imagePayload, caption: text, mentions };
         }
+    }
+
+    if (!imageSetting) {
+        try {
+            messageObj = { image: await renderReferralCard('code', { code: userCode, name: 'Bem-vindo à Gameverse!', groupName, prefix: cmdPrefix }), mimetype: 'image/png', caption: text, mentions };
+        } catch (error) { console.warn('Cartão de boas-vindas indisponível:', error.message); }
     }
 
     await GameverseSock.sendMessage(groupMetadata.id, messageObj).catch(async err => {
@@ -733,6 +746,12 @@ async function handleGroupParticipantsUpdate(GameverseSock, inf) {
             return;
         }
         
+        try {
+            await trackReferralParticipants(GameverseSock, inf, loadGroupSettings);
+        } catch (error) {
+            console.error('Não foi possível atualizar o controle de indicações:', error.message);
+        }
+
         const botId = GameverseSock.user.id.split(':')[0];
 
         inf.participants = inf.participants.map(isValidParticipant).filter(Boolean);
@@ -832,8 +851,6 @@ async function handleGroupParticipantsUpdate(GameverseSock, inf) {
                         continue;
                     }
 
-                    // Registra a entrada para o sistema de indicações
-                    referralManager.logMemberJoin(from, participant);
 
                     if (groupSettings.bemvindo) {
                         membersToWelcome.push(participant);
@@ -880,9 +897,6 @@ async function handleGroupParticipantsUpdate(GameverseSock, inf) {
                 break;
             }
             case 'remove': {
-                for (const participant of inf.participants) {
-                    referralManager.handleParticipantLeave(from, participant);
-                }
                 if (groupSettings.exit?.enabled) {
                     const message = await createGroupMessage(GameverseSock, groupMetadata, inf.participants, groupSettings.exit, false);
                     await GameverseSock.sendMessage(from, message).catch(async err => {
@@ -1363,6 +1377,8 @@ async function createBotSocket(authDir) {
             }
         });
 
+        installLinkPreviewSupport(GameverseSock);
+
         const originalSendMessage = GameverseSock.sendMessage.bind(GameverseSock);
         GameverseSock.sendMessage = async (...args) => {
             const res = await originalSendMessage(...args);
@@ -1482,6 +1498,12 @@ async function createBotSocket(authDir) {
                 return;
             }
             
+            try {
+                await trackReferralMessage(GameverseSock, info, config.prefixo || '!');
+            } catch (error) {
+                console.error('Não foi possível registrar atividade da indicação:', error.message);
+            }
+
             // Cache da mensagem para uso posterior no processamento (anti-delete, resumirchat, etc)
             if (messagesCache && info.key?.id) {
                 if (info.key.remoteJid) {

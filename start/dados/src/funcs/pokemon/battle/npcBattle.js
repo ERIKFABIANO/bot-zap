@@ -1,3 +1,4 @@
+import {lockFor} from '../ranked/store.js';
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║     POKÉMON MMORPG - BATALHA DE EQUIPE CONTRA NPC (2.0)         ║
@@ -217,7 +218,7 @@ async function resolveMoveData(moveEntry) {
     type: typeName.toLowerCase(),
     damageClass: damageClassName,
     ailment: (ailmentName && ailmentName !== 'none') ? ailmentName : null,
-    ailmentChance: data.meta?.ailment_chance || 0,
+    ailmentChance: data.meta?.ailment_chance || ((damageClassName === 'status' && ailmentName && ailmentName !== 'none') ? 100 : 0),
     critRate: data.meta?.crit_rate || 0
   };
 }
@@ -379,6 +380,7 @@ function clampTeamLimit(limit) {
  * `npcTeam` já deve vir pronto (ver buildNpcTeamFromSpecs ou um array já normalizado).
  */
 export async function startNpcTeamBattle(userId, groupId, opts = {}) {
+  if(lockFor(userId))return {success:false,message:'❌ Termine a partida ranqueada ou cancele o convite antes de iniciar ginásio/liga.'};
   const {
     mode, contextId = null, arenaTheme = 'default', battleMode = mode,
     npcTeam, npcLabel = 'Treinador NPC', rewardPayload = {}, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS,
