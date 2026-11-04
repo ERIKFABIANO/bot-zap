@@ -9,6 +9,7 @@ import { join } from 'path';
 import { initPokemonDB, getDB, getSystemSetting, getBiomeImagePath, getGroupChampionshipSettings } from '../core/database.js';
 import { performDatabaseBackup } from '../core/backup.js';
 import { getOrCreateTrainer, updateTrainer, getLeadPokemon, getParty, getBox, getPokemonById, addCoins, updatePokemon, parsePokemon, setLeadPokemon, countPokemon, countBoxPokemon, healPokemon, addToParty, removeFromParty, getPokemonXpInfo, likeProfile, getProfileLikesCount, hasLikedProfile, getPokedexCount } from '../core/trainer.js';
+import { countAchievements } from '../economy/achievements.js';
 import { getPokemon, getPokemonSpecies, formatPokemonName, RARITY_EMOJI, TYPE_PT, TYPE_EMOJI, getMove } from '../core/pokeapi.js';
 import { spawnPokemon, getActiveSpawn, formatSpawnMessage } from '../core/spawn.js';
 import { attemptCapture, POKEBALLS, BERRIES, useBerry } from '../core/capture.js';
@@ -958,7 +959,7 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
   const party = getParty(targetId, groupId);
   const leadPokemon = party[0];
   const trainerName = trainer?.name || targetId.split('@')[0];
-  const likesCount = getProfileLikesCount(targetId);
+  const achievementCount = countAchievements(trainer);
   const pokedexCount = getPokedexCount(targetId);
 
   let text = isSelf ? `🎮 *_\`PERFIL DO TREINADOR\`_* 🎮\n\n` : `🎮 *_\`PERFIL DE ${trainerName.toUpperCase()}\`_* 🎮\n\n`;
@@ -967,7 +968,7 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
   text += `⭐ Nível: *${trainer.level}* | XP: ${trainer.exp}\n`;
   text += `💰 PokéCoins: *${(trainer.pokecoins || 0).toLocaleString()}*\n`;
   text += `🔥 Streak: *${trainer.streak_count || 0} dias*\n`;
-  text += `❤️ Curtidas: *${likesCount}*\n\n`;
+  text += `🏆 Conquistas: *${achievementCount.unlocked}/${achievementCount.total}*\n\n`;
 
   text += `📊 *Estatísticas:*\n`;
   text += `• 🎯 Capturas: ${trainer.total_catches || 0}\n`;
@@ -986,7 +987,7 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
   const profileRows = [
     { title: '✏️ Alterar Nickname', description: 'Definir novo nome de treinador', id: `${prefix}pk editar nick` },
     { title: '🖼️ Alterar Foto de Perfil', description: 'Alterar foto de perfil marcando imagem', id: `${prefix}pk editar foto` },
-    { title: '❤️ Curtir Perfil', description: 'Curtir este perfil de treinador', id: `${prefix}pk curtir ${targetId}` },
+    { title: '🏆 Conquistas', description: 'Ver conquistas desbloqueadas', id: `${prefix}pk conquistas` },
     { title: '⚡ Ver Seu Time', description: 'Ver e gerenciar seu time ativo (6 slots)', id: `${prefix}pk time` },
     { title: '🎒 Abrir Inventário', description: 'Ver Pokébolas, Poções e itens', id: `${prefix}pk inv` },
     { title: '🖼️ Gerenciar Fundo', description: 'Ver e equipar fundos de perfil', id: `${prefix}pk fundo` },
@@ -998,7 +999,7 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
       name: 'single_select',
       buttonParamsJson: JSON.stringify({
         title: '⚙️ GERENCIAR PERFIL DO TREINADOR',
-        sections: [{ title: 'Ações de Perfil', rows: profileRows.filter(row=>!row.id.includes('pk curtir ')) }]
+        sections: [{ title: 'Ações de Perfil', rows: profileRows }]
       })
     },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '✏️ EDITAR NICK', id: `${prefix}pk editar nick` }) },
@@ -1009,7 +1010,6 @@ async function cmdProfile(sock, msg, userId, groupId, args = [], prefix = '!') {
   ] : [
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚔️ DESAFIAR', id: `${prefix}pk batalhar @${targetId.split('@')[0]}` }) },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🤝 TROCAR', id: `${prefix}pk trocar @${targetId.split('@')[0]}` }) },
-    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '❤️ CURTIR', id: `${prefix}pk curtir ${targetId}` }) },
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚡ MEU TIME', id: `${prefix}pk time` }) }
   ];
 

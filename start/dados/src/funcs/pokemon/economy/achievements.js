@@ -252,6 +252,17 @@ function updateQuestProgress(userId, groupId, questType, increment = 1) {
 }
 
 /**
+ * Conquistas desbloqueadas / total do catálogo (aceita JSON salvo ou objeto).
+ */
+function countAchievements(trainer) {
+  let stored = trainer?.achievements;
+  if (typeof stored === 'string') { try { stored = JSON.parse(stored); } catch { stored = {}; } }
+  const unlocked = stored && typeof stored === 'object'
+    ? Object.keys(stored).filter(key => ACHIEVEMENTS[key]).length : 0;
+  return { unlocked, total: Object.keys(ACHIEVEMENTS).length };
+}
+
+/**
  * Formata a lista de conquistas
  */
 function formatAchievements(trainer) {
@@ -309,5 +320,5 @@ function activateEvent(eventKey, groupId = null) {
 export {
   ACHIEVEMENTS, DAILY_QUESTS, GLOBAL_EVENTS,
   checkAchievements, getDailyQuests, updateQuestProgress,
-  formatAchievements, getActiveEvent, activateEvent
+  formatAchievements, countAchievements, getActiveEvent, activateEvent
 };

@@ -5,7 +5,8 @@ import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname,join} from 'node:path';
 import {drawTrainerBackground,drawTrainerBorder} from '../canvas/cosmeticLayers.js';
-import {getProfileLikesCount,getPokedexCount} from '../core/trainer.js';
+import {getPokedexCount} from '../core/trainer.js';
+import {countAchievements} from '../economy/achievements.js';
 import {rankedDB,player,season} from './store.js';
 import {formatRankDate} from './rules.js';
 const directory=join(dirname(fileURLToPath(import.meta.url)),'assets');
@@ -56,14 +57,17 @@ function panel(ctx,x,y,w,h,r,fill,stroke){
 const number=value=>Number.isFinite(Number(value))?Math.max(0,Number(value)):0;
 const amount=value=>number(value).toLocaleString('pt-BR',{maximumFractionDigits:0});
 function contain(ctx,img,x,y,w,h){const scale=Math.min(w/img.width,h/img.height);ctx.drawImage(img,x+(w-img.width*scale)/2,y+(h-img.height*scale)/2,img.width*scale,img.height*scale);}
-function heart(ctx,x,y,size,color){
-  ctx.save();ctx.translate(x,y);ctx.scale(size/24,size/24);ctx.beginPath();ctx.moveTo(12,22);ctx.bezierCurveTo(8,18,0,12,0,6);ctx.bezierCurveTo(0,-1,9,-2,12,4);ctx.bezierCurveTo(15,-2,24,-1,24,6);ctx.bezierCurveTo(24,12,16,18,12,22);ctx.fillStyle=color;ctx.fill();ctx.restore();
+function trophy(ctx,x,y,size,color){
+  ctx.save();ctx.translate(x,y);ctx.scale(size/24,size/24);ctx.fillStyle=color;
+  ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(19,0);ctx.lineTo(19,8);ctx.bezierCurveTo(19,14,15,17,12,17);ctx.bezierCurveTo(9,17,5,14,5,8);ctx.closePath();ctx.fill();
+  ctx.fillRect(10.5,16,3,4);ctx.fillRect(6,20,12,3);
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(5,2);ctx.lineTo(1,2);ctx.lineTo(1,6);ctx.bezierCurveTo(1,9,3,10,5,10);ctx.moveTo(19,2);ctx.lineTo(23,2);ctx.lineTo(23,6);ctx.bezierCurveTo(23,9,21,10,19,10);ctx.stroke();ctx.restore();
 }
 export function trainerProfileMetrics(trainer,profile=null){
   const level=Math.max(1,Math.min(1000,Math.trunc(number(trainer.level)||1))),xp=number(trainer.exp);
   const start=50*Math.pow(level-1,2),end=50*Math.pow(level,2);
   const badges=Array.isArray(trainer.badges)?trainer.badges:(()=>{try{return JSON.parse(trainer.badges||'[]');}catch{return [];}})();
-  return {level,xp,xpStart:start,xpEnd:end,xpProgress:level>=1000?1:Math.max(0,Math.min(1,(xp-start)/(end-start))),likes:getProfileLikesCount(trainer.id),captures:number(trainer.total_catches),shinies:number(trainer.total_shinies),coins:number(trainer.pokecoins),legendaries:number(trainer.total_legendaries),badges:Array.isArray(badges)?badges.length:0,pokedex:getPokedexCount(trainer.id),streak:number(trainer.streak_count),wins:number(profile?.wins??trainer.battles_won),losses:number(profile?.losses)};
+  return {level,xp,xpStart:start,xpEnd:end,xpProgress:level>=1000?1:Math.max(0,Math.min(1,(xp-start)/(end-start))),achievements:countAchievements(trainer),captures:number(trainer.total_catches),shinies:number(trainer.total_shinies),coins:number(trainer.pokecoins),legendaries:number(trainer.total_legendaries),badges:Array.isArray(badges)?badges.length:0,pokedex:getPokedexCount(trainer.id),streak:number(trainer.streak_count),wins:number(profile?.wins??trainer.battles_won),losses:number(profile?.losses)};
 }
 export async function renderRankProfile(trainer,profile=null,pokemonList=[]){
   const c=createCanvas(2000,1400),ctx=c.getContext('2d'),metrics=trainerProfileMetrics(trainer,profile);
@@ -108,11 +112,11 @@ export async function renderRankProfile(trainer,profile=null,pokemonList=[]){
     profileText(ctx,'JORNADA',780,193,120,11,'#9cbedb');profileText(ctx,'POKÉMON',780,214,122,16,'#d5edff',700);
     profileText(ctx,metrics.badges+' / 8',716,259,180,29,'#fff',750);profileText(ctx,'INSÍGNIAS CONQUISTADAS',716,284,185,11,'#b6d4ed');
   }
-  const stats=[['CURTIDAS',metrics.likes,'#ff70c8'],['CAPTURAS',metrics.captures,'#71e4ff'],['SHINIES',metrics.shinies,'#ffe18e'],['POKÉCOINS',metrics.coins,'#c6b2ff']];
+  const stats=[['CONQUISTAS',metrics.achievements.unlocked+'/'+metrics.achievements.total,'#ff70c8'],['CAPTURAS',metrics.captures,'#71e4ff'],['SHINIES',metrics.shinies,'#ffe18e'],['POKÉCOINS',metrics.coins,'#c6b2ff']];
   stats.forEach(([label,value,color],i)=>{
     const x=86+i*210;panel(ctx,x,319,198,76,12,'#10233bf2',i===0?'#ff65c155':'#85c8ff24');
     profileText(ctx,label,x+15,340,164,11,'#a6b9d2',650);profileText(ctx,amount(value),x+15,378,164,30,color,750);
-    if(i===0)heart(ctx,x+158,333,17,color);
+    if(i===0)trophy(ctx,x+158,333,17,color);
   });
   panel(ctx,86,411,828,43,10,'#07172bf2','#85c8ff19');
   const facts=[['INSÍGNIAS',metrics.badges+'/8'],['POKÉDEX',amount(metrics.pokedex)],['LENDÁRIOS',amount(metrics.legendaries)],['SEQUÊNCIA',amount(metrics.streak)+' dias']];
