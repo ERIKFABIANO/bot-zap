@@ -8,7 +8,7 @@ import { getDB, getSystemSetting, setSystemSetting, resetPokemonDatabase, getGro
 import { getOrCreateTrainer, createPokemon, addCoins, addTrainerExp } from '../core/trainer.js';
 import { getPokemon, formatPokemonName } from '../core/pokeapi.js';
 import { spawnPokemon, activateSafariBiome, getCurrentBiomeByTime } from '../core/spawn.js';
-import { createRaid } from '../battle/raid.js';
+import { announceMegaRaid, createRaid } from '../battle/raid.js';
 import { sendSpawnMessageWithButtons, sendInteractiveMessage, startAutoSpawn } from './handler.js';
 import { SHOP_ITEMS } from '../economy/shop.js';
 import { POKEBALLS, BERRIES } from '../core/capture.js';
@@ -687,28 +687,8 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
         return await reply(sock, msg, result.message || '❌ Erro ao criar Mega Raid.');
       }
 
-      let mentions = [];
-      try {
-        if (sock.groupMetadata) {
-          const meta = await sock.groupMetadata(gId);
-          if (meta?.participants) mentions = meta.participants.map(p => p.id);
-        }
-      } catch (e) {}
-
-      const megaArtUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${result.boss.id}.png`;
-
-      try {
-        const payload = {
-          image: { url: megaArtUrl },
-          caption: result.message,
-          mentions: mentions
-        };
-        await sock.sendMessage(gId, payload);
-        return;
-      } catch (errSend) {
-        console.error('[Mega Raid Pokedono] Erro ao enviar imagem:', errSend);
-        return await reply(sock, msg, result.message);
-      }
+      if (await announceMegaRaid(sock, gId, result)) return;
+      return await reply(sock, msg, result.message);
     }
 
     case 'spawnforcar': {

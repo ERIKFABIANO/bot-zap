@@ -200,3 +200,32 @@ test('migração: Shedinja salvo com HP errado passa a ter 1 e demais espécies 
   assert.deepEqual(rows[1], { species_name: 'shedinja', stat_hp: 1, current_hp: 0 });
   assert.deepEqual(rows[2], { species_name: 'bulbasaur', stat_hp: 120, current_hp: 100 });
 });
+
+test('Mega Raid: HP base de 70 mil no Nv.150 e +1.000 HP por nível até o Nv.300', async () => {
+  const raid = await import('../dados/src/funcs/pokemon/battle/raid.js');
+  const hpAt = (level) => raid.MEGA_RAID_BASE_HP + (level - raid.MEGA_RAID_BASE_LEVEL) * raid.MEGA_RAID_HP_PER_LEVEL;
+  assert.equal(raid.MEGA_RAID_BASE_LEVEL, 150);
+  assert.equal(raid.MEGA_RAID_BASE_HP, 70000);
+  assert.equal(hpAt(150), 70000);
+  assert.equal(hpAt(151), 71000);
+  assert.equal(hpAt(raid.MEGA_RAID_MAX_LEVEL), 220000);
+  const text = raid.buildMegaRaidStartMessage({ name: 'rayquaza-mega', level: 150 }, { minPlayers: 3, maxPlayers: 10 }, 70000, 7);
+  assert.match(text, /70[.,]000/);
+});
+
+test('Mega Raid: anúncio marca todos os participantes do grupo', async () => {
+  const { announceMegaRaid } = await import('../dados/src/funcs/pokemon/battle/raid.js');
+  const sent = [];
+  const sock = {
+    groupMetadata: async () => ({ participants: [{ id: '551111@s.whatsapp.net' }, { id: '552222@s.whatsapp.net' }, { id: '551111@s.whatsapp.net' }] }),
+    sendMessage: async (jid, payload) => { sent.push({ jid, payload }); }
+  };
+  assert.equal(await announceMegaRaid(sock, 'g@g.us', { message: 'MEGARAID', boss: { id: 10079 } }), true);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].payload.mentions, ['551111@s.whatsapp.net', '552222@s.whatsapp.net']);
+  assert.match(sent[0].payload.caption, /@551111 @552222/);
+  // Sem metadados do grupo: ainda anuncia, só sem marcações.
+  const failing = { groupMetadata: async () => { throw new Error('offline'); }, sendMessage: async (jid, payload) => { sent.push({ jid, payload }); } };
+  assert.equal(await announceMegaRaid(failing, 'g@g.us', { message: 'MEGARAID', boss: { id: 10079 } }), true);
+  assert.deepEqual(sent[1].payload.mentions, []);
+});

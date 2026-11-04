@@ -16,7 +16,7 @@ import { attemptCapture, POKEBALLS, BERRIES, useBerry } from '../core/capture.js
 import { startPvPBattle, acceptBattle, executeAttack, fleeBattle, getActiveBattle, switchPokemon, useBattleItem, parseBattle } from '../battle/battle.js';
 import { challengeGym, getAllGyms, getGymRequirements, startGymChallenge, startEliteFourChallenge, startChampionChallenge, resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories } from '../battle/gym.js';
 import { getActiveNpcTeamBattle, performPlayerMove as performNpcTeamAttack, performSwitch as performNpcTeamSwitch, fleeNpcTeamBattle, computeSurvivorCounts, isAwaitingPlayerSwitch, getSnapshotPokemon } from '../battle/npcBattle.js';
-import { createRaid, joinRaid, attackRaidBoss, getActiveRaids, checkRaidCooldown } from '../battle/raid.js';
+import { announceMegaRaid, createRaid, joinRaid, attackRaidBoss, getActiveRaids, checkRaidCooldown } from '../battle/raid.js';
 import { startNpcBattle, buildNpcPanelMessage, getNpcBattleCooldownStatus } from '../battle/npc.js';
 import { createClan, joinClan, leaveClan, getUserClan, getClanRanking, formatClanInfo } from '../social/clan.js';
 import { listPokemon, buyPokemon, placeBid, cancelListing, getMarketListings, formatMarketListing, getMinPrice } from '../economy/market.js';
@@ -2915,29 +2915,7 @@ async function cmdRaid(sock, msg, userId, groupId, args, prefix = '!') {
     const result = await createRaid(groupId, userId);
     if (result.success) updateQuestProgress(userId, groupId, 'raid_join', 1);
 
-    if (result.success && result.isMega) {
-      let mentions = [];
-      try {
-        if (sock.groupMetadata) {
-          const meta = await sock.groupMetadata(groupId);
-          if (meta?.participants) mentions = meta.participants.map(p => p.id);
-        }
-      } catch (e) {}
-
-      const megaArtUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${result.boss.id}.png`;
-
-      try {
-        const payload = {
-          image: { url: megaArtUrl },
-          caption: result.message,
-          mentions: mentions
-        };
-        await sock.sendMessage(msg.key.remoteJid, payload);
-        return;
-      } catch (errSend) {
-        console.error('[Mega Raid] Erro ao enviar notificação de Mega Raid:', errSend);
-      }
-    }
+    if (result.success && result.isMega && await announceMegaRaid(sock, msg.key.remoteJid, result)) return;
 
     const buttons = [
       { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🚨 VER RAIDS ATIVAS', id: `${prefix}pk raid` }) },

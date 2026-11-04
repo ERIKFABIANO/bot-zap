@@ -85,11 +85,11 @@ export const EPIC_DROP_IDS = [
   149, 248, 289, 373, 376, 445, 448, 468, 635, 637, 706, 784, 887, 143, 131, 59, 130, 65, 94, 68, 212
 ];
 
-// A Mega Raid começa no Nv.150 com 80 mil de HP. Cada nível adicional deixa
+// A Mega Raid começa no Nv.150 com 70 mil de HP. Cada nível adicional deixa
 // a dificuldade previsível para o grupo e aumenta o prêmio do MVP.
 export const MEGA_RAID_BASE_LEVEL = 150;
 export const MEGA_RAID_MAX_LEVEL = 300;
-export const MEGA_RAID_BASE_HP = 80000;
+export const MEGA_RAID_BASE_HP = 70000;
 export const MEGA_RAID_HP_PER_LEVEL = 1000;
 const MEGA_MVP_BASE_COINS = 25000;
 const MEGA_MVP_COINS_PER_LEVEL = 500;
@@ -646,7 +646,41 @@ export function buildMegaRaidStartMessage(boss, tierConfig, maxHp, raidId) {
 ⏱️ Expira em 30 minutos!`;
 }
 
+/**
+ * Anuncia a Mega Raid no grupo marcando todos os participantes (marcação visível
+ * e notificação). Se o envio com imagem falhar, devolve false para o chamador
+ * usar a mensagem comum.
+ */
+async function announceMegaRaid(sock, groupId, result) {
+  let ids = [];
+  try {
+    const meta = await sock.groupMetadata?.(groupId);
+    ids = [...new Set((meta?.participants || []).map(p => p.id).filter(Boolean))];
+  } catch (error) {
+    console.error('[Mega Raid] Não foi possível listar os participantes:', error.message);
+  }
+  const tags = ids.map(id => '@' + id.split('@')[0].split(':')[0]).join(' ');
+  const caption = tags ? `${result.message}\n\n📢 ${tags}` : result.message;
+  try {
+    await sock.sendMessage(groupId, {
+      image: { url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${result.boss.id}.png` },
+      caption,
+      mentions: ids
+    });
+    return true;
+  } catch (error) {
+    console.error('[Mega Raid] Erro ao enviar notificação de Mega Raid:', error.message);
+    try {
+      await sock.sendMessage(groupId, { text: caption, mentions: ids });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 export {
+  announceMegaRaid,
   RAID_BOSSES, RAID_TIER_CONFIG, createRaid, joinRaid, attackRaidBoss,
   handleRaidVictory, getRaidInfo, getActiveRaids, buildRaidStartMessage, cleanExpiredRaids
 };
