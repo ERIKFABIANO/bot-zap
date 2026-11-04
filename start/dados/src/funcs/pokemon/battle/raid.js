@@ -657,8 +657,7 @@ function cancelRaids(groupId, raidId = null) {
 }
 
 /**
- * Anuncia a Mega Raid no grupo marcando todos os participantes (marcação visível
- * e notificação). Se o envio com imagem falhar, devolve false para o chamador
+ * Anuncia a Mega Raid no grupo notificando todos os participantes (marcação oculta). Se o envio com imagem falhar, devolve false para o chamador
  * usar a mensagem comum.
  */
 async function announceMegaRaid(sock, groupId, result) {
@@ -669,8 +668,8 @@ async function announceMegaRaid(sock, groupId, result) {
   } catch (error) {
     console.error('[Mega Raid] Não foi possível listar os participantes:', error.message);
   }
-  const tags = ids.map(id => '@' + id.split('@')[0].split(':')[0]).join(' ');
-  const caption = tags ? `${result.message}\n\n📢 ${tags}` : result.message;
+  // Marcação oculta: todos são notificados pelo array de mentions, sem listar nomes.
+  const caption = result.message;
   try {
     await sock.sendMessage(groupId, {
       image: { url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${result.boss.id}.png` },
