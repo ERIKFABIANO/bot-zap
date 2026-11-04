@@ -657,9 +657,10 @@ function cancelRaids(groupId, raidId = null) {
 }
 
 /**
- * Anuncia a Mega Raid no grupo marcando todos os participantes (marcação visível
- * e notificação). Se o envio com imagem falhar, devolve false para o chamador
- * usar a mensagem comum.
+ * Anuncia a Mega Raid no grupo: primeiro a mensagem da raid (imagem + texto) e,
+ * logo em seguida, uma segunda mensagem marcando cada participante. Assim o
+ * anúncio fica limpo mesmo em grupos grandes. Devolve false se nada foi enviado
+ * para o chamador usar a mensagem comum.
  */
 async function announceMegaRaid(sock, groupId, result) {
   let ids = [];
@@ -669,24 +670,32 @@ async function announceMegaRaid(sock, groupId, result) {
   } catch (error) {
     console.error('[Mega Raid] Não foi possível listar os participantes:', error.message);
   }
-  const tags = ids.map(id => '@' + id.split('@')[0].split(':')[0]).join(' ');
-  const caption = tags ? `${result.message}\n\n📢 ${tags}` : result.message;
+  let sent = false;
   try {
     await sock.sendMessage(groupId, {
       image: { url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${result.boss.id}.png` },
-      caption,
+      caption: result.message,
       mentions: ids
     });
-    return true;
+    sent = true;
   } catch (error) {
     console.error('[Mega Raid] Erro ao enviar notificação de Mega Raid:', error.message);
     try {
-      await sock.sendMessage(groupId, { text: caption, mentions: ids });
-      return true;
+      await sock.sendMessage(groupId, { text: result.message, mentions: ids });
+      sent = true;
     } catch {
       return false;
     }
   }
+  if (ids.length) {
+    const tags = ids.map(id => '@' + id.split('@')[0].split(':')[0]).join(' ');
+    try {
+      await sock.sendMessage(groupId, { text: `📢 ${tags}`, mentions: ids });
+    } catch (error) {
+      console.error('[Mega Raid] Erro ao enviar a marcação dos participantes:', error.message);
+    }
+  }
+  return sent;
 }
 
 export {

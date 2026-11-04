@@ -221,13 +221,16 @@ test('Mega Raid: anúncio marca todos os participantes do grupo', async () => {
     sendMessage: async (jid, payload) => { sent.push({ jid, payload }); }
   };
   assert.equal(await announceMegaRaid(sock, 'g@g.us', { message: 'MEGARAID', boss: { id: 10079 } }), true);
-  assert.equal(sent.length, 1);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].payload.caption, 'MEGARAID');
   assert.deepEqual(sent[0].payload.mentions, ['551111@s.whatsapp.net', '552222@s.whatsapp.net']);
-  assert.match(sent[0].payload.caption, /@551111 @552222/);
+  assert.equal(sent[1].payload.text, '📢 @551111 @552222');
+  assert.deepEqual(sent[1].payload.mentions, ['551111@s.whatsapp.net', '552222@s.whatsapp.net']);
   // Sem metadados do grupo: ainda anuncia, só sem marcações.
   const failing = { groupMetadata: async () => { throw new Error('offline'); }, sendMessage: async (jid, payload) => { sent.push({ jid, payload }); } };
   assert.equal(await announceMegaRaid(failing, 'g@g.us', { message: 'MEGARAID', boss: { id: 10079 } }), true);
-  assert.deepEqual(sent[1].payload.mentions, []);
+  assert.equal(sent.length, 3);
+  assert.deepEqual(sent[2].payload.mentions, []);
 });
 
 test('cancelRaids encerra raids abertas do grupo e respeita o ID informado', async () => {
