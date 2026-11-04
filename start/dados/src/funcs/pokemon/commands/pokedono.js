@@ -8,7 +8,7 @@ import { getDB, getSystemSetting, setSystemSetting, resetPokemonDatabase, getGro
 import { getOrCreateTrainer, createPokemon, addCoins, addTrainerExp } from '../core/trainer.js';
 import { getPokemon, formatPokemonName } from '../core/pokeapi.js';
 import { spawnPokemon, activateSafariBiome, getCurrentBiomeByTime } from '../core/spawn.js';
-import { announceMegaRaid, createRaid } from '../battle/raid.js';
+import { announceMegaRaid, cancelRaids, createRaid } from '../battle/raid.js';
 import { sendSpawnMessageWithButtons, sendInteractiveMessage, startAutoSpawn } from './handler.js';
 import { SHOP_ITEMS } from '../economy/shop.js';
 import { POKEBALLS, BERRIES } from '../core/capture.js';
@@ -1079,6 +1079,15 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
         { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚙️ PAINEL ADMIN', id: `${prefix}pokedono` }) }
       ];
       return await sendInteractiveMessage(sock, msg.key.remoteJid, null, `✅ Taxa de decaimento do PokéPet alterada para *-${amount}% nos status a cada 30 minutos*!`, 'Painel Admin Pokedono', buttons, msg);
+    }
+
+    case 'cancelraid':
+    case 'cancelarraid':
+    case 'desfazerraid':
+    case 'fimraid': {
+      const raidId = Number.parseInt(args[1], 10);
+      const closed = cancelRaids(msg.key.remoteJid, Number.isFinite(raidId) ? raidId : null);
+      return await reply(sock, msg, closed ? `✅ ${closed} raid(s) encerrada(s) neste grupo, sem recompensa.` : '⚠️ Não há raid aberta neste grupo' + (Number.isFinite(raidId) ? ` com o ID ${raidId}.` : '.'));
     }
 
     case 'setraidcooldown':

@@ -647,6 +647,16 @@ export function buildMegaRaidStartMessage(boss, tierConfig, maxHp, raidId) {
 }
 
 /**
+ * Encerra raids abertas do grupo (todas, ou só a informada) sem entregar recompensa.
+ * Usa o status 'expired', o mesmo das raids vencidas pelo tempo.
+ */
+function cancelRaids(groupId, raidId = null) {
+  const db = getDB();
+  const sql = "UPDATE raids SET status = 'expired' WHERE group_id = ? AND status IN ('waiting', 'active')" + (raidId ? ' AND id = ?' : '');
+  return db.prepare(sql).run(...(raidId ? [groupId, raidId] : [groupId])).changes;
+}
+
+/**
  * Anuncia a Mega Raid no grupo marcando todos os participantes (marcação visível
  * e notificação). Se o envio com imagem falhar, devolve false para o chamador
  * usar a mensagem comum.
@@ -680,7 +690,7 @@ async function announceMegaRaid(sock, groupId, result) {
 }
 
 export {
-  announceMegaRaid,
+  announceMegaRaid, cancelRaids,
   RAID_BOSSES, RAID_TIER_CONFIG, createRaid, joinRaid, attackRaidBoss,
   handleRaidVictory, getRaidInfo, getActiveRaids, buildRaidStartMessage, cleanExpiredRaids
 };

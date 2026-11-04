@@ -229,3 +229,21 @@ test('Mega Raid: anúncio marca todos os participantes do grupo', async () => {
   assert.equal(await announceMegaRaid(failing, 'g@g.us', { message: 'MEGARAID', boss: { id: 10079 } }), true);
   assert.deepEqual(sent[1].payload.mentions, []);
 });
+
+test('cancelRaids encerra raids abertas do grupo e respeita o ID informado', async () => {
+  const { getDB } = await import('../dados/src/funcs/pokemon/core/database.js');
+  const { cancelRaids } = await import('../dados/src/funcs/pokemon/battle/raid.js');
+  const db = getDB();
+  const now = Date.now();
+  const insert = db.prepare(`INSERT INTO raids (group_id, boss_species_id, boss_species_name, boss_level, boss_max_hp, boss_current_hp,
+    participants, status, min_players, max_players, reward_coins, reward_exp, started_at, expires_at, is_mega)
+    VALUES (?, 1, 'x', 100, 10, 10, '[]', 'active', 1, 5, 0, 0, ?, ?, 0)`);
+  const a = insert.run('cancel@g.us', now, now + 60000).lastInsertRowid;
+  const b = insert.run('cancel@g.us', now, now + 60000).lastInsertRowid;
+  insert.run('outro@g.us', now, now + 60000);
+  assert.equal(cancelRaids('cancel@g.us', Number(a)), 1);
+  assert.equal(db.prepare('SELECT status FROM raids WHERE id = ?').get(b).status, 'active');
+  assert.equal(cancelRaids('cancel@g.us'), 1);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM raids WHERE group_id = 'outro@g.us' AND status = 'active'").get().c, 1);
+  assert.equal(cancelRaids('cancel@g.us'), 0);
+});
