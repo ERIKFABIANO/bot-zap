@@ -669,8 +669,8 @@ async function announceMegaRaid(sock, groupId, result) {
   } catch (error) {
     console.error('[Mega Raid] Não foi possível listar os participantes:', error.message);
   }
-  const tags = ids.map(id => '@' + id.split('@')[0].split(':')[0]).join(' ');
-  const caption = tags ? `${result.message}\n\n📢 ${tags}` : result.message;
+  // "@all" no texto; todos continuam notificados pelo array de mentions.
+  const caption = ids.length ? `${result.message}\n\n📢 @all` : result.message;
   try {
     await sock.sendMessage(groupId, {
       image: { url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${result.boss.id}.png` },
