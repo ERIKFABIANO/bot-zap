@@ -213,7 +213,7 @@ test('Mega Raid: HP base de 70 mil no Nv.150 e +1.000 HP por nível até o Nv.30
   assert.match(text, /70[.,]000/);
 });
 
-test('Mega Raid: anúncio notifica todos os participantes sem listar nomes', async () => {
+test('Mega Raid: anúncio marca todos os participantes do grupo', async () => {
   const { announceMegaRaid } = await import('../dados/src/funcs/pokemon/battle/raid.js');
   const sent = [];
   const sock = {
@@ -223,7 +223,7 @@ test('Mega Raid: anúncio notifica todos os participantes sem listar nomes', asy
   assert.equal(await announceMegaRaid(sock, 'g@g.us', { message: 'MEGARAID', boss: { id: 10079 } }), true);
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].payload.mentions, ['551111@s.whatsapp.net', '552222@s.whatsapp.net']);
-  assert.equal(sent[0].payload.caption, "MEGARAID");
+  assert.match(sent[0].payload.caption, /@551111 @552222/);
   // Sem metadados do grupo: ainda anuncia, só sem marcações.
   const failing = { groupMetadata: async () => { throw new Error('offline'); }, sendMessage: async (jid, payload) => { sent.push({ jid, payload }); } };
   assert.equal(await announceMegaRaid(failing, 'g@g.us', { message: 'MEGARAID', boss: { id: 10079 } }), true);
