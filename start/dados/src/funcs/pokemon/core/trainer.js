@@ -811,9 +811,11 @@ function hasLikedProfile(targetId, likerId) {
 function getPokedexCount(ownerId) {
   try {
     const db = getDB();
-    const dexRow = db.prepare('SELECT COUNT(DISTINCT species_id) as c FROM pokedex WHERE trainer_id = ?').get(ownerId);
+    // Só conta espécies da Pokédex nacional (1–1025): Megas e formas (id > 10000), enviadas
+    // pelo dono, não podem inflar o progresso acima do total.
+    const dexRow = db.prepare('SELECT COUNT(DISTINCT species_id) as c FROM pokedex WHERE trainer_id = ? AND species_id <= 1025').get(ownerId);
     let count = dexRow ? dexRow.c : 0;
-    const pokeRow = db.prepare('SELECT COUNT(DISTINCT species_id) as c FROM pokemon WHERE owner_id = ?').get(ownerId);
+    const pokeRow = db.prepare('SELECT COUNT(DISTINCT species_id) as c FROM pokemon WHERE owner_id = ? AND species_id <= 1025').get(ownerId);
     if (pokeRow && pokeRow.c > count) {
       count = pokeRow.c;
     }
