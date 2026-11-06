@@ -11,7 +11,9 @@ import { formatPokemonName, RARITY_EMOJI } from '../core/pokeapi.js';
 import { addLog, LOG_TYPES } from '../core/logger.js';
 
 const MAX_LISTINGS_PER_USER = 10;
-const MARKET_TAX = 0.05; // 5% de taxa
+// O vendedor recebe o valor integral da venda: não há taxa nem desconto no mercado.
+const MARKET_TAX = 0;
+const MARKET_PAGE_SIZE = 8;
 
 /**
  * Lista um Pokémon no mercado
@@ -41,6 +43,10 @@ function listPokemon(sellerId, groupId, pokemonId, price, isAuction = false, auc
     .get(sellerId, 'active').c;
   if (activeListings >= MAX_LISTINGS_PER_USER) {
     return { success: false, message: `❌ Você já tem ${MAX_LISTINGS_PER_USER} anúncios ativos!` };
+  }
+
+  if (!Number.isSafeInteger(price) || price <= 0) {
+    return { success: false, message: '❌ Informe um preço válido (número inteiro positivo).' };
   }
 
   // Verificar preço mínimo
@@ -86,8 +92,7 @@ async function buyPokemon(buyerId, groupId, listingId) {
   if (listing.is_auction) return { success: false, message: '❌ Este é um leilão! Use *!bid* para dar um lance.' };
 
   const price = listing.price;
-  const tax = Math.floor(price * MARKET_TAX);
-  const sellerReceives = price - tax;
+  const sellerReceives = price - Math.floor(price * MARKET_TAX);
 
   // Verificar se tem dinheiro
   if (!removeCoins(buyerId, groupId, price)) {
@@ -205,8 +210,19 @@ function getMarketListings(arg1, arg2 = {}) {
     query += ` AND p.is_shiny = 1`;
   }
 
-  query += ' ORDER BY ml.created_at DESC LIMIT 20';
+  // Sem LIMIT: o mercado mostra todos os anúncios ativos (a página divide a lista).
+  query += ' ORDER BY ml.created_at DESC, ml.id DESC';
   return db.prepare(query).all(...params);
+}
+
+/**
+ * Anúncios do mercado em páginas. A página é ajustada ao intervalo válido.
+ */
+function getMarketListingsPage(filter = {}, page = 1, pageSize = MARKET_PAGE_SIZE) {
+  const all = getMarketListings(filter);
+  const pages = Math.max(1, Math.ceil(all.length / pageSize));
+  const current = Math.min(pages, Math.max(1, Math.trunc(Number(page)) || 1));
+  return { listings: all.slice((current - 1) * pageSize, current * pageSize), total: all.length, page: current, pages, pageSize };
 }
 
 /**
@@ -242,10 +258,10 @@ async function processExpiredAuctions(groupId = null) {
   for (const listing of expired) {
     if (listing.highest_bidder) {
       // Transferir Pokémon ao vencedor
-      const tax = Math.floor(listing.highest_bid * MARKET_TAX);
+      const sellerReceives = listing.highest_bid - Math.floor(listing.highest_bid * MARKET_TAX);
       db.prepare('UPDATE pokemon SET owner_id = ?, in_box = 1, times_traded = times_traded + 1 WHERE id = ?')
         .run(listing.highest_bidder, listing.pokemon_id);
-      addCoins(listing.seller_id, groupId, listing.highest_bid - tax);
+      addCoins(listing.seller_id, groupId, sellerReceives);
     } else {
       // Sem lances - devolver ao vendedor
       if (listing.pokemon_id) updatePokemon(listing.pokemon_id, { in_box: 1 });
@@ -258,5 +274,5 @@ async function processExpiredAuctions(groupId = null) {
 
 export {
   MAX_LISTINGS_PER_USER, MARKET_TAX, listPokemon, buyPokemon, placeBid,
-  cancelListing, getMarketListings, formatMarketListing, getMinPrice, processExpiredAuctions
+  MARKET_PAGE_SIZE, cancelListing, getMarketListings, getMarketListingsPage, formatMarketListing, getMinPrice, processExpiredAuctions
 };

@@ -19,7 +19,7 @@ import { getActiveNpcTeamBattle, performPlayerMove as performNpcTeamAttack, perf
 import { announceMegaRaid, createRaid, joinRaid, attackRaidBoss, getActiveRaids, checkRaidCooldown } from '../battle/raid.js';
 import { startNpcBattle, buildNpcPanelMessage, getNpcBattleCooldownStatus } from '../battle/npc.js';
 import { createClan, joinClan, leaveClan, getUserClan, getClanRanking, formatClanInfo } from '../social/clan.js';
-import { listPokemon, buyPokemon, placeBid, cancelListing, getMarketListings, formatMarketListing, getMinPrice } from '../economy/market.js';
+import { listPokemon, buyPokemon, placeBid, cancelListing, getMarketListingsPage, formatMarketListing, getMinPrice } from '../economy/market.js';
 import { buyItem, claimDaily, openLootbox, getInventory, formatShopMenu, SHOP_ITEMS } from '../economy/shop.js';
 import { checkAchievements, getDailyQuests, updateQuestProgress, formatAchievements } from '../economy/achievements.js';
 import { evolvePokemon, checkLevelUpEvolution } from '../core/evolution.js';
@@ -3643,13 +3643,17 @@ async function cmdMarket(sock, msg, userId, groupId, args, prefix = '!') {
     return await sendInteractiveMessage(sock, msg.key.remoteJid, null, text, 'Seus Anúncios no Mercado', buttons, msg);
   }
 
+  // Uso: "mercado [todos|shiny|leilao] [página]" ou só "mercado [página]".
+  const onlyPage = /^\d+$/.test(sub);
+  const filterName = onlyPage ? 'todos' : sub;
+  const requestedPage = onlyPage ? parseInt(sub, 10) : (parseInt(args[1], 10) || 1);
   const filter = {};
-  if (sub === 'shiny') filter.isShiny = true;
-  if (sub === 'leilao') filter.isAuction = true;
+  if (filterName === 'shiny') filter.isShiny = true;
+  if (filterName === 'leilao') filter.isAuction = true;
 
-  const listings = getMarketListings(groupId, filter);
+  const { listings, total, page, pages } = getMarketListingsPage(filter, requestedPage);
 
-  if (listings.length === 0) {
+  if (total === 0) {
     const buttons = [
       { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏷️ VENDER POKÉMON', id: `${prefix}pk vender` }) },
       { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏪 MENU DO MERCADO', id: `${prefix}pk mercado` }) }
@@ -3657,7 +3661,7 @@ async function cmdMarket(sock, msg, userId, groupId, args, prefix = '!') {
     return await sendInteractiveMessage(sock, msg.key.remoteJid, null, `Nenhum anúncio encontrado para este filtro!\n\nUse o botão abaixo ou *${prefix}vender* para criar um anúncio.`, 'Mercado Global', buttons, msg);
   }
 
-  let text = `🏪 *_\`MERCADO POKÉMON\`_* 🏪 (${listings.length} anúncios)\n\n`;
+  let text = `🏪 *_\`MERCADO POKÉMON\`_* 🏪 (${total} anúncios • Página ${page}/${pages})\n\n`;
   const buyRows = [];
   const auctionRows = [];
 
@@ -3682,11 +3686,19 @@ async function cmdMarket(sock, msg, userId, groupId, args, prefix = '!') {
     }
   }
 
-  text += `\n💡 Selecione no botão abaixo para comprar ou dar lances com 1 toque!`;
+  text += pages > 1
+    ? `\n📄 Página ${page} de ${pages}. Use os botões de página para ver os outros anúncios.\n💡 Selecione no botão abaixo para comprar ou dar lances com 1 toque!`
+    : `\n💡 Selecione no botão abaixo para comprar ou dar lances com 1 toque!`;
+
+  const pageId = (target) => `${prefix}pk mercado ${filterName} ${target}`;
+  const navRows = [];
+  if (page > 1) navRows.push({ title: '⬅️ Página anterior', description: `Ir para a página ${page - 1} de ${pages}`, id: pageId(page - 1) });
+  if (page < pages) navRows.push({ title: 'Próxima página ➡️', description: `Ir para a página ${page + 1} de ${pages}`, id: pageId(page + 1) });
 
   const sections = [];
   if (buyRows.length > 0) sections.push({ title: '🛒 Comprar Pokémon (Venda Direta)', rows: buyRows });
   if (auctionRows.length > 0) sections.push({ title: '🔨 Leilões em Andamento (Dar Lance)', rows: auctionRows });
+  if (navRows.length > 0) sections.push({ title: '📄 Páginas do Mercado', rows: navRows });
 
   const buttons = [];
   if (sections.length > 0) {
@@ -3699,9 +3711,9 @@ async function cmdMarket(sock, msg, userId, groupId, args, prefix = '!') {
     });
   }
 
+  if (page > 1) buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⬅️ ANTERIOR', id: pageId(page - 1) }) });
+  if (page < pages) buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'PRÓXIMA ➡️', id: pageId(page + 1) }) });
   buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏷️ VENDER POKÉMON', id: `${prefix}pk vender` }) });
-  buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📦 MEUS ANÚNCIOS', id: `${prefix}pk mercado meus` }) });
-  buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏪 ATUALIZAR', id: `${prefix}pk mercado` }) });
 
   await sendInteractiveMessage(sock, msg.key.remoteJid, null, text, 'Anúncios Ativos', buttons, msg);
 }
