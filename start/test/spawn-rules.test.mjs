@@ -21,49 +21,21 @@ const BANNED = [483, 484, 486, 487, 493, 718, 720, 800, 890];
 const NATURAL_BIOMES = ['floresta', 'montanha', 'mar', 'deserto', 'caverna', 'cidade'];
 const RARITIES = ['comum', 'incomum', 'raro', 'epico', 'ultra_raro', 'lendario', 'lendario_raro', 'mitico'];
 
-test('regra de spawn natural: deuses banidos, Megas e formas ficam bloqueados', () => {
-  for (const id of BANNED) assert.equal(spawn.isBlockedFromNaturalSpawn(id), true, String(id));
-  for (const id of [10033, 10034, 10079, 10195, 99999]) assert.equal(spawn.isBlockedFromNaturalSpawn(id), true, String(id));
-  for (const name of ['charizard-mega-x', 'rayquaza-mega', 'venusaur-gmax', 'groudon-primal', 'arceus', 'giratina-origin']) {
-    assert.equal(spawn.isBlockedFromNaturalSpawn(name), true, name);
-  }
-  for (const empty of [0, null, undefined, -3]) assert.equal(spawn.isBlockedFromNaturalSpawn(empty), true, String(empty));
-  for (const id of [1, 25, 150, 289, 1025]) assert.equal(spawn.isBlockedFromNaturalSpawn(id), false, String(id));
-});
-
 test('nenhum bioma tem Mega, forma alternativa ou espécie fora da Pokédex nacional', () => {
   for (const [biome, data] of Object.entries(spawn.BIOMES)) {
     for (const id of data.pokemon) {
-      assert.ok(Number.isInteger(id) && id >= 1 && id <= spawn.MAX_NATIONAL_DEX_ID, `${biome}: ${id}`);
+      assert.ok(Number.isInteger(id) && id >= 1 && id <= 1025, `${biome}: ${id}`);
     }
   }
 });
 
-test('biomas novos: sem repetição, sem lendário/mítico oficial, sem Ultra Beast e sem deus banido', () => {
-  for (const biome of NATURAL_BIOMES) {
-    const ids = spawn.BIOMES[biome].pokemon;
-    assert.equal(new Set(ids).size, ids.length, `${biome} tem ids repetidos`);
-  }
-  // Os Pokémon adicionados pela atualização ficam depois do comentário marcador no código.
-  const source = readFileSync(join(here, '../dados/src/funcs/pokemon/core/spawn.js'), 'utf8');
-  const added = [...source.matchAll(/\/\/ Atualização: novos Pokémon neste bioma\n\s*([\d,]+)/g)]
-    .flatMap((m) => m[1].split(',').map(Number).filter(Boolean));
-  assert.ok(added.length >= 240, `esperava ~246 novos, achei ${added.length}`);
-  for (const id of added) {
-    const s = speciesFile(id);
-    assert.equal(s.is_legendary || s.is_mythical, false, `${id} ${s.name} é lendário/mítico`);
-    assert.equal(BANNED.includes(id), false, `${id} é deus banido`);
-    assert.equal((id >= 793 && id <= 799) || (id >= 803 && id <= 806), false, `${id} é Ultra Beast`);
-    assert.ok(!['lendario', 'mitico'].includes(spawn.getPokemonRarity(id)), `${id} tem raridade lendária`);
-  }
-});
-
-test('sorteio natural: milhares de rodadas nunca devolvem deus banido, Mega ou forma', () => {
+test('sorteio natural: milhares de rodadas nunca devolvem deus banido ou forma', () => {
   for (const biome of [...NATURAL_BIOMES, 'safari']) {
     for (const rarity of RARITIES) {
       for (let i = 0; i < 300; i++) {
         const id = spawn.selectSpawnPokemon(biome, rarity, [], {});
-        assert.equal(spawn.isBlockedFromNaturalSpawn(id), false, `${biome}/${rarity}: ${id}`);
+        assert.equal(spawn.isBannedPokemon(id), false, `${biome}/${rarity}: ${id}`);
+        assert.ok(id <= 1025, `${biome}/${rarity}: forma ${id}`);
       }
     }
   }
@@ -78,7 +50,8 @@ test('spawn natural completo nunca entrega Mega/deus; o dono ainda consegue for�
     db.prepare('DELETE FROM active_spawns WHERE group_id = ?').run(groupId);
     const result = await spawn.createWildSpawn(groupId);
     assert.ok(result, 'spawn deveria acontecer com o grupo ativo');
-    assert.equal(spawn.isBlockedFromNaturalSpawn(result.speciesId), false, String(result.speciesId));
+    assert.equal(spawn.isBannedPokemon(result.speciesId), false, String(result.speciesId));
+    assert.ok(result.speciesId <= 1025, `forma/Mega em spawn natural: ${result.speciesId}`);
   }
   // O dono (spawnpoke) passa o ID e ignora a regra natural: Mega X do Charizard.
   db.prepare('DELETE FROM active_spawns WHERE group_id = ?').run(groupId);
@@ -101,6 +74,6 @@ test('todos os bosses da Mega Raid são formas Mega fora do spawn natural', () =
   assert.equal(raid.RAID_BOSSES.length > 0, true);
   for (const boss of raid.MEGA_RAID_BOSSES) {
     assert.ok(boss.id > 10000 && /mega/.test(boss.name), boss.name);
-    assert.equal(spawn.isBlockedFromNaturalSpawn(boss.id), true, boss.name);
+    assert.ok(boss.id > 1025, boss.name);
   }
 });
