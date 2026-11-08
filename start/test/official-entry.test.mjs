@@ -75,11 +75,33 @@ test('entrypoint recusa sobrescrever um dados/database real dentro do release', 
   assert.ok(!existsSync(join(home, 'boot.json')));
 });
 
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  test(`entrypoint espera o bot encerrar com ${signal} (sinal no grupo, como o tini)`, linuxOnly, async () => {
+    const { home, app } = fakeContainer();
+    // Bot falso: ao receber o sinal, leva 500 ms "gravando" e só então sai.
+    writeFileSync(join(app, 'bootstrap.js'), `
+      const fs = require('fs');
+      fs.writeFileSync(${JSON.stringify(join(home, 'ready'))}, '1');
+      process.on('${signal}', () => setTimeout(() => { fs.writeFileSync(${JSON.stringify(join(home, 'graceful'))}, '1'); process.exit(0); }, 500));
+      setInterval(() => {}, 1000);`);
+    const { spawn } = await import('node:child_process');
+    const child = spawn(process.execPath, [ENTRY], { env: { ...process.env, GAMEVERSE_CONTAINER_HOME: home }, detached: true, stdio: 'ignore' });
+    for (let i = 0; i < 100 && !existsSync(join(home, 'ready')); i++) await new Promise(r => setTimeout(r, 100));
+    assert.ok(existsSync(join(home, 'ready')), 'bot falso iniciou');
+    process.kill(-child.pid, signal);
+    const code = await new Promise(r => child.on('exit', r));
+    assert.equal(code, 0);
+    assert.ok(existsSync(join(home, 'graceful')), 'o entrypoint saiu antes do bot terminar');
+    assert.ok(!existsSync(join(home, '.gameverse-node-production/runtime.lock')));
+  });
+}
+
 test('entrypoint não inicia segunda instância enquanto a primeira está viva', linuxOnly, () => {
   const { home, state } = fakeContainer();
   // Simula a trava de uma instância viva com o próprio entrypoint em execução.
   // bash (o sh do Debian é dash, que não tem `exec -a`).
-  const holder = spawnSync('bash', ['-c', `(exec -a ptero_official_entry.mjs sleep 5) & echo $!`], { encoding: 'utf8' });
+  // A saída do processo em segundo plano vai para /dev/null; senão o spawnSync espera ele terminar.
+  const holder = spawnSync('bash', ['-c', `(exec -a ptero_official_entry.mjs sleep 30 >/dev/null 2>&1 </dev/null) & echo $!`], { encoding: 'utf8' });
   const pid = Number(holder.stdout.trim());
   writeFileSync(join(state, 'runtime.lock'), String(pid));
   try {

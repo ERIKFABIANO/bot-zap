@@ -90,16 +90,19 @@ const child = spawn('node', [`--env-file=${ENV_FILE}`, 'bootstrap.js'], {
 // espera o bot terminar o desligamento gracioso antes de sair.
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {});
 
-function otherNodeProcesses() {
+// Processos do bot = processos node rodando dentro do release (bootstrap e start.js).
+function botProcesses() {
   try {
     return fs.readdirSync('/proc').filter(pid => /^\d+$/.test(pid) && Number(pid) !== process.pid).filter(pid => {
-      try { return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').startsWith('node'); } catch { return false; }
+      try {
+        return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').startsWith('node') && fs.readlinkSync(`/proc/${pid}/cwd`).startsWith(app);
+      } catch { return false; }
     });
   } catch { return []; }
 }
 
 child.on('exit', async code => {
   // bootstrap.js pode sair antes do processo do bot terminar de gravar; aguarda até 90s.
-  for (let i = 0; i < 90 && otherNodeProcesses().length; i++) await new Promise(r => setTimeout(r, 1000));
+  for (let i = 0; i < 90 && botProcesses().length; i++) await new Promise(r => setTimeout(r, 1000));
   process.exit(code ?? 0);
 });
