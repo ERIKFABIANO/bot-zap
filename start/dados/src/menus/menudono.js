@@ -199,8 +199,9 @@ ${bottomBorder}
 
 ${menuTopBorder}${separatorIcon} *${broadcastMenuTitle}*
 ${middleBorder}
-${middleBorder}${menuTitleIcon} *Transmissão em Grupos:*
-${middleBorder}${menuItemIcon}${prefix}tm
+${middleBorder}${menuTitleIcon} *Transmissão GameVerse em Grupos:*
+${middleBorder}${menuItemIcon}${prefix}tm <texto ou mídia>
+${middleBorder}${menuItemIcon}${prefix}testemsgg <texto>
 ${middleBorder}
 ${middleBorder}${menuTitleIcon} *Transmissão Privada:*
 ${middleBorder}${menuItemIcon}${prefix}tm2

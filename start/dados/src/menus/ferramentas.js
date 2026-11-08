@@ -31,6 +31,7 @@ ${bottomBorder}
 ${menuTopBorder}${separatorIcon} *${captureMenuTitle}*
 ${middleBorder}
 ${middleBorder}${menuItemIcon}${prefix}ssweb
+${middleBorder}${menuItemIcon}${prefix}perfume <nome e marca>
 ${middleBorder}${menuItemIcon}${prefix}qrcode <texto>
 ${middleBorder}${menuItemIcon}${prefix}lerqr (responda imagem)
 ${bottomBorder}

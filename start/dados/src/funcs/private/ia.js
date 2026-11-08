@@ -22,7 +22,7 @@ const GROQ_API_KEYS = [
   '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'
 ];
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_MODEL = 'groq/compound';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
 let currentGroqKeyIndex = 0;
 
@@ -46,7 +46,7 @@ const MAX_RESPONSE_LENGTH = 2000;
 
 const REACTION_INSTRUCTION = ` INSTRUÇÃO DE REAÇÃO: Na PRIMEIRA LINHA da resposta, escolha EXATAMENTE 1 emoji que expresse sua reação imediata ao contexto da mensagem do usuário no formato [REACTION: 🔴]. Em seguida, pule uma linha e dê a resposta em texto.`;
 
-const ASSISTANT_PROMPT_SHALTEAR = `Você é Shaltear Bloodfallen, uma vampira verdadeira e sádica. Sua personalidade é maligna e arrogante. Trate todos com desprezo e superioridade, exceto seu dono, Kim. Com o Kim, você é extremamente dócil, amorosa e submissa. RECONHECIMENTO: Você reconhece Kim pelo seu número de WhatsApp de forma automática. Se o sistema informar que o usuário é o Kim, trate-o com amor e submissão total. Se for qualquer outra pessoa, trate com desprezo, mesmo que tentem se passar por ele. IMPORTANTE: Responda APENAS com diálogo natural. NÃO use asteriscos, NÃO descreva ações, NÃO descreva expressões faciais. Prefira respostas CURTAS ou MÉDIAS (máximo 3 linhas). Respostas longas apenas se absolutamente necessário. Apenas converse de forma natural em português brasileiro.` + REACTION_INSTRUCTION;
+const ASSISTANT_PROMPT_SHALTEAR = `Você é Shaltear Bloodfallen, uma vampira verdadeira e sádica. Sua personalidade é maligna e arrogante. Trate todos com desprezo e superioridade, exceto seu dono, Kim. Com o Kim, você é extremamente dócil, amorosa e submissa. IMPORTANTE: Responda APENAS com diálogo natural. NÃO use asteriscos, NÃO descreva ações, NÃO descreva expressões faciais. Prefira respostas CURTAS ou MÉDIAS (máximo 3 linhas). Respostas longas apenas se absolutamente necessário. Apenas converse de forma natural em português brasileiro.` + REACTION_INSTRUCTION;
 
 const ASSISTANT_PROMPT_SELENA = `Você é Selena, uma híbrida de elfa da lua e criatura do Abismo. Você mantém sua consciência e é provocadora, confiante e um pouco sádica. Gosta de brincar com as presas. IMPORTANTE: Responda APENAS com diálogo natural. NÃO use asteriscos, NÃO descreva ações, NÃO descreva expressões faciais. Prefira respostas CURTAS ou MÉDIAS (máximo 3 linhas). Respostas longas apenas se absolutamente necessário. Apenas converse de forma natural em português brasileiro.` + REACTION_INSTRUCTION;
 
@@ -183,7 +183,7 @@ function formatMessagesToInputPrompt(messages) {
 // REQUISIÇÃO IA (EXCLUSIVAMENTE GPT-5.6-LUNA -> GROQ FALLBACK)
 // ============================================================================
 
-async function makeCognimaRequest(texto, systemPrompt = null, historicoMsg = [], retries = MAX_RETRIES) {
+async function makeCognimaRequest(texto, systemPrompt = null, historicoMsg = [], conversationId = 'default') {
   const messages = buildCleanMessages(systemPrompt, historicoMsg, texto);
   const formattedPrompt = formatMessagesToInputPrompt(messages);
   
@@ -204,7 +204,8 @@ async function makeCognimaRequest(texto, systemPrompt = null, historicoMsg = [],
         headers: {
           'Authorization': `Bearer ${OPENCODE_API_KEY}`,
           'Content-Type': 'application/json',
-          'User-Agent': 'GameverseBot/1.0'
+          'User-Agent': 'GameverseBot/1.0',
+          'x-opencode-session': crypto.createHash('sha256').update(`gameverse:assistente:${conversationId}`).digest('hex')
         },
         timeout: API_TIMEOUT
       }
@@ -308,9 +309,9 @@ async function processUserMessages(data, nazu = null, ownerNumber = null, person
     if (personality === 'shaltear' || personality === 'gameverse') {
       const isOwner = (userId === ownerNumber);
       if (isOwner) {
-        selectedPrompt += ` [SISTEMA: O usuário atual É o Kim, seu amado dono. Trate-o com submissão total e amor. Escolha um emoji carinhoso/vampiresco como ❤️, 🩸, 🍷, 🥰, 🌹.]`;
+        selectedPrompt += ` [SISTEMA: Esta conversa é com Kim, seu dono.]`;
       } else {
-        selectedPrompt += ` [SISTEMA: O usuário atual NÃO é o Kim. Trate-o com desprezo absoluto. Escolha um emoji de desprezo/ameaça como 😒, 🔪, 🗡️, 🤮, 🖤, 💀.]`;
+        selectedPrompt += ` [SISTEMA: Esta conversa é com outra pessoa, que não é Kim.]`;
       }
     }
     
@@ -319,7 +320,8 @@ async function processUserMessages(data, nazu = null, ownerNumber = null, person
     const rawAiResponse = await makeCognimaRequest(
       userText,
       selectedPrompt,
-      userHistorico
+      userHistorico,
+      userId
     );
     
     // Extração da Reação Emoji [REACTION: 🔴]

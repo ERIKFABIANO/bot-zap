@@ -13,14 +13,45 @@ import { getDB } from './database.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAIN_DB_DIR = path.resolve(__dirname, '../../../../database');
 const BACKUPS_DIR = path.resolve(MAIN_DB_DIR, 'backups');
-const BACKUP_PREFIX = 'backups/gameverse/';
+// Padrão mantido só por compatibilidade com instalações que ainda não definem
+// BACKUP_R2_PREFIX. Cada ambiente deve ter o seu prefixo exclusivo.
+export const DEFAULT_BACKUP_PREFIX = 'backups/gameverse/';
+// O oficial nunca pode cair no prefixo padrão, compartilhado com outros ambientes.
+const REQUIRED_PREFIX_BY_ENVIRONMENT = { official: 'backups/gameverse-oficial/' };
+const BACKUP_FILE_PATTERN = /^bot_full_backup_[0-9A-Za-z_-]+\.tar\.gz$/;
 if (!fs.existsSync(BACKUPS_DIR)) fs.mkdirSync(BACKUPS_DIR, { recursive: true });
 
-export function getBackupConfig() {
+/**
+ * Normaliza o prefixo R2 dos backups: barras normalizadas, sem barra inicial
+ * e sempre com barra final. Rejeita vazio, `.`/`..` e caracteres de controle.
+ */
+export function normalizeBackupPrefix(raw) {
+  if (typeof raw !== 'string') throw new Error('BACKUP_R2_PREFIX inválido: precisa ser texto.');
+  if (/[\u0000-\u001f\u007f]/.test(raw)) throw new Error('BACKUP_R2_PREFIX inválido: contém caracteres de controle.');
+  const segments = raw.trim().replace(/\\/g, '/').split('/').filter(Boolean);
+  if (!segments.length) throw new Error('BACKUP_R2_PREFIX inválido: prefixo vazio.');
+  if (segments.some(segment => segment === '..' || segment === '.')) throw new Error('BACKUP_R2_PREFIX inválido: não pode conter "." ou "..".');
+  return `${segments.join('/')}/`;
+}
+
+/** Resolve prefixo e ambiente; o oficial exige explicitamente o seu prefixo. */
+export function resolveBackupTarget(env = process.env) {
+  const environment = (env.BACKUP_ENVIRONMENT || 'unspecified').trim().toLowerCase();
+  const explicit = env.BACKUP_R2_PREFIX !== undefined && env.BACKUP_R2_PREFIX !== '';
+  const prefix = normalizeBackupPrefix(explicit ? env.BACKUP_R2_PREFIX : DEFAULT_BACKUP_PREFIX);
+  const required = REQUIRED_PREFIX_BY_ENVIRONMENT[environment];
+  if (required && (!explicit || prefix !== required)) {
+    throw new Error(`BACKUP_R2_PREFIX deve ser exatamente "${required}" no ambiente ${environment}.`);
+  }
+  return { prefix, environment };
+}
+
+export function getBackupConfig(env = process.env) {
   return {
-    maxLocalBackups: Math.max(1, Number(process.env.BACKUP_MAX_LOCAL || 24)),
-    maxR2Backups: Math.max(1, Number(process.env.BACKUP_MAX_R2 || 168)),
-    r2Enabled: process.env.BACKUP_R2_ENABLED !== 'false'
+    maxLocalBackups: Math.max(1, Number(env.BACKUP_MAX_LOCAL || 24)),
+    maxR2Backups: Math.max(1, Number(env.BACKUP_MAX_R2 || 168)),
+    r2Enabled: env.BACKUP_R2_ENABLED !== 'false',
+    schedulerEnabled: env.BACKUP_SCHEDULER_ENABLED !== 'false'
   };
 }
 
@@ -45,34 +76,59 @@ function rotateLocalBackups(maxKeep) {
   }
 }
 
-async function rotateR2Backups(client, bucket, maxKeep) {
-  const listed = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: BACKUP_PREFIX }));
-  const oldObjects = (listed.Contents || [])
+/**
+ * Escolhe os objetos a apagar na rotação. Considera somente snapshots diretos
+ * do prefixo configurado (sem subpastas), mesmo que a listagem traga outros.
+ */
+export function selectR2BackupsToRotate(objects, prefix, maxKeep) {
+  return (objects || [])
+    .filter(item => typeof item?.Key === 'string' && item.Key.startsWith(prefix)
+      && BACKUP_FILE_PATTERN.test(item.Key.slice(prefix.length)))
     .sort((a, b) => new Date(b.LastModified) - new Date(a.LastModified))
     .slice(maxKeep);
-  if (oldObjects.length) {
+}
+
+export async function rotateR2Backups(client, bucket, maxKeep, prefix) {
+  const normalized = normalizeBackupPrefix(prefix);
+  const objects = [];
+  let continuationToken;
+  do {
+    const listed = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: normalized, ContinuationToken: continuationToken }));
+    objects.push(...(listed.Contents || []));
+    continuationToken = listed.IsTruncated ? listed.NextContinuationToken : undefined;
+  } while (continuationToken);
+  const oldObjects = selectR2BackupsToRotate(objects, normalized, maxKeep);
+  for (let i = 0; i < oldObjects.length; i += 1000) {
     await client.send(new DeleteObjectsCommand({
       Bucket: bucket,
-      Delete: { Objects: oldObjects.map(item => ({ Key: item.Key })), Quiet: true }
+      Delete: { Objects: oldObjects.slice(i, i + 1000).map(item => ({ Key: item.Key })), Quiet: true }
     }));
   }
+  return oldObjects.map(item => item.Key);
 }
 
 async function uploadToR2(filePath, fileName) {
   const config = getBackupConfig();
   if (!config.r2Enabled) return { success: false, reason: 'Upload R2 desativado por BACKUP_R2_ENABLED.' };
+  let target;
+  try { target = resolveBackupTarget(); } catch (error) {
+    console.error('[BACKUP] Upload R2 bloqueado:', error.message);
+    return { success: false, reason: error.message };
+  }
   const r2 = getR2Client();
   if (!r2) return { success: false, reason: 'Credenciais R2 ausentes. O backup foi mantido localmente.' };
-  const key = `${BACKUP_PREFIX}${fileName}`;
+  const key = `${target.prefix}${fileName}`;
   try {
     await r2.client.send(new PutObjectCommand({
       Bucket: r2.bucket,
       Key: key,
       Body: fs.createReadStream(filePath),
       ContentType: 'application/gzip',
-      Metadata: { source: 'gameverse', backup: 'database' }
+      // Nunca sobrescreve um snapshot existente com o mesmo nome.
+      IfNoneMatch: '*',
+      Metadata: { source: 'gameverse', backup: 'database', environment: target.environment }
     }));
-    await rotateR2Backups(r2.client, r2.bucket, config.maxR2Backups);
+    await rotateR2Backups(r2.client, r2.bucket, config.maxR2Backups, target.prefix);
     console.log(`[BACKUP] Upload R2 concluído: ${key}`);
     return { success: true, key };
   } catch (error) {
@@ -112,6 +168,10 @@ let isSchedulerInitialized = false;
 export function initBackupScheduler() {
   if (isSchedulerInitialized) return;
   isSchedulerInitialized = true;
+  if (!getBackupConfig().schedulerEnabled) {
+    console.log('⏸️ [BACKUP] Agendador horário desativado por BACKUP_SCHEDULER_ENABLED=false.');
+    return;
+  }
   console.log('⏰ [BACKUP] Agendador horário inicializado (local + R2).');
   cron.schedule('0 * * * *', () => performDatabaseBackup());
 }

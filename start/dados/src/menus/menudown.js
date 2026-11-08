@@ -25,6 +25,7 @@ ${bottomBorder}
 ${menuTopBorder}${separatorIcon} *${searchMenuTitle}*
 ${middleBorder}
 ${middleBorder}${menuItemIcon}${prefix}google
+${middleBorder}${menuItemIcon}${prefix}perfume <nome e marca>
 ${middleBorder}${menuItemIcon}${prefix}noticias
 ${middleBorder}${menuItemIcon}${prefix}apps
 ${middleBorder}${menuItemIcon}${prefix}dicionario

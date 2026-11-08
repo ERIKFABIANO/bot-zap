@@ -605,8 +605,9 @@ COMANDO USADO:/menudono
 
 ╭┈❁ 📡 TRANSMISSÕES
 ┊
-┊🍧ฺꕸ▸ Transmissão em Grupos:
-┊°❍⃝🚀✧➻ㅤ!tm
+┊🍧ฺꕸ▸ Transmissão GameVerse em Grupos:
+┊°❍⃝🚀✧➻ㅤ!tm <texto ou mídia>
+┊°❍⃝🚀✧➻ㅤ!testemsgg <texto>
 ┊
 ┊🍧ฺꕸ▸ Transmissão Privada:
 ┊°❍⃝🚀✧➻ㅤ!tm2

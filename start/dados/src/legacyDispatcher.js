@@ -104,6 +104,8 @@ import { fileURLToPath } from 'url';
 
 import { handleSocialHelpCommand, handleSocialCommand } from './domains/social/index.js'
 import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domains/mlbb/index.js'
+import { handleGameverseTransmissionCommand } from './domains/broadcast/gameverseTransmissionHandler.js';
+import { handlePerfumeDomainCommand } from './domains/utility/perfumeHandler.js';
 import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
 import { handleOwnerIdentityCommand } from './domains/owner/identityHandler.js';
 import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
@@ -1179,6 +1181,10 @@ async function GameverseBotExec(nazu, info, store, messagesCache, rentalExpirati
 
   // Sistema de degradação automática de pets
   function applyPetDegradation(pets) {
+    // PAUSADO TEMPORARIAMENTE (bot ficou fora do ar, tempo acumulado ia
+    // derrubar fome/humor/HP de todo mundo de uma vez). Pra reativar,
+    // apaga essa linha. (Igual ao bot oficial em 2026-11-08.)
+    return { changed: false };
     if (!Array.isArray(pets) || pets.length === 0) return { changed: false };
     
     const now = Date.now();
@@ -5915,6 +5921,14 @@ Entre em contato com o dono do bot:
       });
     }
 
+    if (isCmd && await handlePerfumeDomainCommand(command, { nazu, from, info, q, prefix, reply })) {
+      return;
+    }
+
+    if (isCmd && await handleGameverseTransmissionCommand(command, { nazu, from, info, q, prefix, reply, isOwner, isImage, isVideo, isQuotedImage, isQuotedVideo, getFileBuffer })) {
+      return;
+    }
+
     if (isCmd && await handleOwnerContactCommand(command, { config, reply })) {
       return;
     }
@@ -9071,9 +9085,15 @@ Entre em contato com o dono do bot:
           const oneDayMs = 24 * 60 * 60 * 1000;
           const twoDaysMs = 48 * 60 * 60 * 1000;
           const timeSinceLastClaim = now - me.streak.lastClaim;
-          
+
+          // PAUSADO TEMPORARIAMENTE (bot ficou fora do ar, ninguém deveria
+          // perder streak por causa disso). Enquanto true, toda coleta só
+          // incrementa, nunca zera. Pra reativar, apaga esta linha.
+          // (Igual ao bot oficial em 2026-11-08.)
+          const STREAK_RESET_PAUSED = true;
+
           // Verifica se manteve a sequência (coletou no dia seguinte)
-          if (timeSinceLastClaim <= twoDaysMs && timeSinceLastClaim >= oneDayMs) {
+          if (STREAK_RESET_PAUSED || (timeSinceLastClaim <= twoDaysMs && timeSinceLastClaim >= oneDayMs)) {
             me.streak.count += 1;
           } else if (timeSinceLastClaim > twoDaysMs) {
             // Quebrou a sequência
@@ -22602,97 +22622,6 @@ Precisa de ajuda? Entre em contato:
             await nazu.groupLeave(groupId).catch(() => {});
             await reply(`✅ Comando de saída executado para o grupo ${groupId}`);
           }
-        } catch (e) {
-          console.error(e);
-          await reply("Ocorreu um erro 💔");
-        }
-        break;
-      case 'tm':
-        try {
-          if (!isOwner) return reply("Este comando é apenas para o meu dono 💔");
-          if (!q && !isImage && !isVideo && !isQuotedImage && !isQuotedVideo) return reply('Digite uma mensagem ou marque uma imagem/vídeo! Exemplo: ' + prefix + 'tm Olá a todos!');
-          
-          const cabecalho = `╔══════════════════════\n║  📡 *TRANSMISSÃO DA BOT* 📡\n╚══════════════════════\n\n`;
-          const genSuffix = () => Math.floor(100 + Math.random() * 900).toString();
-          
-          let baseMessage = {};
-          
-          // Verifica se a mensagem atual tem imagem
-          if (isImage) {
-            const image = await getFileBuffer(info.message.imageMessage, 'image');
-            const captionOriginal = info.message.imageMessage?.caption || '';
-            const textoFinal = q || captionOriginal;
-            
-            baseMessage = {
-              image,
-              caption: textoFinal ? `${cabecalho}${textoFinal}` : cabecalho.trim()
-            };
-          } 
-          // Verifica se a mensagem atual tem vídeo
-          else if (isVideo) {
-            const video = await getFileBuffer(info.message.videoMessage, 'video');
-            const captionOriginal = info.message.videoMessage?.caption || '';
-            const textoFinal = q || captionOriginal;
-            
-            baseMessage = {
-              video,
-              caption: textoFinal ? `${cabecalho}${textoFinal}` : cabecalho.trim()
-            };
-          }
-          // Verifica se cita uma imagem
-          else if (isQuotedImage) {
-            const image = await getFileBuffer(info.message.extendedTextMessage.contextInfo.quotedMessage.imageMessage, 'image');
-            
-            baseMessage = {
-              image,
-              caption: q ? `${cabecalho}${q}` : cabecalho.trim()
-            };
-          } 
-          // Verifica se cita um vídeo
-          else if (isQuotedVideo) {
-            const video = await getFileBuffer(info.message.extendedTextMessage.contextInfo.quotedMessage.videoMessage, 'video');
-            
-            baseMessage = {
-              video,
-              caption: q ? `${cabecalho}${q}` : cabecalho.trim()
-            };
-          } 
-          // Apenas texto
-          else {
-            baseMessage = {
-              text: `${cabecalho}${q}`
-            };
-          }
-          
-          const groups = await nazu.groupFetchAllParticipating();
-          const totalGroups = Object.keys(groups).length;
-          let enviados = 0;
-          
-          for (const group of Object.values(groups)) {
-            try {
-              const suffix = genSuffix();
-              const message = { ...baseMessage };
-              
-              if (message.caption) {
-                message.caption = `${message.caption}\n\n> ID: ${suffix}`;
-              }
-              if (message.text) {
-                message.text = `${message.text}\n\n> ID: ${suffix}`;
-              }
-              
-              await nazu.sendMessage(group.id, message);
-              enviados++;
-              
-              if (enviados < totalGroups) {
-                const delay = Math.floor(Math.random() * 1000) + 1000;
-                await new Promise(resolve => setTimeout(resolve, delay));
-              }
-            } catch (error) {
-              console.error(`Erro ao enviar para grupo ${group.id}:`, error.message);
-            }
-          }
-          
-          await reply(`✅ Transmissão enviada para ${enviados}/${totalGroups} grupos!`);
         } catch (e) {
           console.error(e);
           await reply("Ocorreu um erro 💔");

@@ -33,6 +33,10 @@ start/biomapokemon/*.jpg
 start/biomapokemon/*.jpeg
 start/biomapokemon/*.gif
 start/biomapokemon/*.webp
+# Transmissão GameVerse e Perfumes: binários restaurados do R2 (legacy-media/legacy-data)
+start/dados/src/funcs/assets/gameverse/
+start/dados/src/funcs/perfume/assets/
+start/dados/src/funcs/perfume/data/catalog.json.gz
 
 # Arquivos do sistema/editor
 .DS_Store

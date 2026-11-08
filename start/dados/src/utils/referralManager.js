@@ -182,7 +182,9 @@ export class ReferralManager {
             const fail = reason => ({ success: false, reason });
             if (!group?.enabled) return fail('mode_disabled'); if (referred === referrer) return fail('self_referral');
             if (!members.has(referred) || !members.has(referrer)) return fail('not_in_group');
-            if (db.prepare('SELECT 1 FROM referrals WHERE gid=? AND referred=?').get(gid, referred)) return fail('already_referred');
+            // Como no oficial (2026-11): só bloqueia se já houver indicação pendente ou válida;
+            // uma indicação cancelada não impede registrar o código de novo.
+            if (db.prepare("SELECT 1 FROM referrals WHERE gid=? AND referred=? AND status IN ('pending','valid')").get(gid, referred)) return fail('already_referred');
             const member = db.prepare('SELECT * FROM members WHERE gid=? AND person=?').get(gid, referred);
             if (!member?.present || !member.eligible) return fail('old_member');
             if (this.now() - member.first_seen > REFERRAL_RULES.registrationHours * HOUR || this.now() < member.first_seen) return fail('registration_expired');

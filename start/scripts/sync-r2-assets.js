@@ -46,6 +46,37 @@ async function downloadIfNeeded(client, bucket, key, destination, expectedSize, 
   return true;
 }
 
+/**
+ * Garante um único asset estático no disco, buscando-o do R2 se ainda não
+ * foi restaurado (ex.: o boot não terminou a sincronização ou o R2 estava fora).
+ * `relativePath` é relativo à raiz do repositório (ex.: `start/dados/...`).
+ * Nunca cria URL pública; usa as mesmas credenciais privadas do boot.
+ */
+export async function ensureR2Asset(relativePath, { repositoryRoot = path.resolve(process.cwd(), '..'), timeoutMs = 15_000, prefixes = [MEDIA_PREFIX, DATA_PREFIX], makeR2 = makeClient } = {}) {
+  const destination = safeDestination(repositoryRoot, relativePath);
+  if (fs.existsSync(destination) && fs.statSync(destination).size > 0) return destination;
+  const configured = makeR2();
+  if (!configured) throw new Error(`Asset ${relativePath} ausente e R2 não configurado.`);
+  const { client, bucket } = configured;
+  const abortController = new AbortController();
+  const timeout = setTimeout(() => abortController.abort(), timeoutMs);
+  try {
+    for (const prefix of prefixes) {
+      const key = `${prefix}${relativePath}`;
+      try {
+        const head = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: abortController.signal });
+        await downloadIfNeeded(client, bucket, key, destination, head.ContentLength, abortController.signal);
+        return destination;
+      } catch (error) {
+        if (!isObjectMissing(error)) throw error;
+      }
+    }
+    throw new Error(`Asset ${relativePath} não encontrado no R2.`);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function syncR2Assets({ timeoutMs = 45_000 } = {}) {
   const configured = makeClient();
   if (!configured) {

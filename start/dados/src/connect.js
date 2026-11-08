@@ -25,6 +25,8 @@ import { initBackupScheduler } from './funcs/pokemon/core/backup.js';
 import { checkpointPokemonDatabase } from './funcs/pokemon/core/database.js';
 import { recordBotMessage } from './utils/botMessageTracker.js';
 import referralManager from './utils/referralManager.js';
+import { startGameverseBroadcastCache, stopGameverseBroadcastCache } from './funcs/utils/gameverseTransmission.js';
+import { parseCanaryChats, isCanaryAllowed, applyCanaryGuard } from './utils/canaryMode.js';
 import { trackReferralParticipants, trackReferralMessage } from './utils/referral/events.js';
 import { renderReferralCard } from './utils/referral/cards.js';
 
@@ -352,6 +354,8 @@ async function initializeOptimizedCaches() {
     }
 }
 const codeMode = process.argv.includes('--code') || process.env.GAMEVERSE_CODE_MODE === '1';
+// Modo canário (teste com o bot real em poucos chats): ver utils/canaryMode.js.
+const canaryChats = parseCanaryChats(process.env.GAMEVERSE_CANARY_CHATS, { ownerNumbers: [config.numerodono, config.lidowner] });
 
 // Cleanup otimizado do cache de mensagens
 let cacheCleanupInterval = null;
@@ -1378,6 +1382,7 @@ async function createBotSocket(authDir) {
         });
 
         installLinkPreviewSupport(GameverseSock);
+        applyCanaryGuard(GameverseSock, canaryChats);
 
         const originalSendMessage = GameverseSock.sendMessage.bind(GameverseSock);
         GameverseSock.sendMessage = async (...args) => {
@@ -1398,9 +1403,18 @@ async function createBotSocket(authDir) {
                 console.log('⚠️ Número inválido! Use um número válido com código de país (ex: +14155552671 ou +551199999999).');
                 process.exit(1);
             }
-            const code = await GameverseSock.requestPairingCode(phoneNumber.replaceAll('+', '').replaceAll(' ', '').replaceAll('-', ''));
-            console.log(`🔑 Código de pareamento: ${code}`);
-            console.log('📲 Envie este código no WhatsApp para autenticar o bot.');
+            // Portado do oficial (2026-11): o código só é pedido depois que o socket abre.
+            console.log('⏳ Aguardando a conexão ser estabelicida para solicitar o código...');
+            setTimeout(async () => {
+                try {
+                    let code = await GameverseSock.requestPairingCode(phoneNumber.replaceAll('+', '').replaceAll(' ', '').replaceAll('-', ''));
+                    code = code?.match(/.{1,4}/g)?.join("-") || code;
+                    console.log(`🔑 Código de pareamento: ${code}`);
+                    console.log('📲 Envie este código no WhatsApp para autenticar o bot.');
+                } catch (error) {
+                    console.log(`❌ Erro ao solicitar código: ${error.message} - CONFIRA SE VOCE INSERIU NUMERO DE TELEFONE CORRETO.`);
+                }
+            }, 3500);
         }
 
         GameverseSock.ev.on('creds.update', saveCreds);
@@ -1541,6 +1555,7 @@ async function createBotSocket(authDir) {
                         if (!info || !info.message) return false;
                         const jid = info.key?.remoteJid;
                         if (!jid || jid === 'status@broadcast' || jid.endsWith('@newsletter')) return false;
+                        if (!isCanaryAllowed(jid, canaryChats)) return false;
                         return true;
                     });
                     
@@ -1612,6 +1627,7 @@ async function createBotSocket(authDir) {
                 // Caches, migrações e workers não devem manter o bot mudo por
                 // vários minutos durante um restart.
                 const onlineAt = Date.now();
+                startGameverseBroadcastCache(GameverseSock);
                 attachMessagesListener();
                 startCacheCleanup(); // Inicia o sistema de limpeza de cache
                 referralManager.startBackgroundValidation(GameverseSock); // Inicia validação de indicações de 48h
@@ -1678,6 +1694,7 @@ async function createBotSocket(authDir) {
                 })();
             }
             if (connection === 'close') {
+                stopGameverseBroadcastCache(GameverseSock);
                 const reason = new Boom(lastDisconnect?.error)?.output?.statusCode;
                 const reasonMessage = {
                     [DisconnectReason.loggedOut]: 'Deslogado do WhatsApp',

@@ -380,23 +380,9 @@ function initDatabase() {
   runMigrations();
   repairPokemonRarities().catch(err => console.error('[DB Repair Error]:', err.message));
 
-  // Correção pontual pro apagão de 2026-10-18 (mesmo fix do apagão de 2026-10-06,
-  // key nova porque a antiga já disparou e não roda de novo): zera last_tick de
-  // todo PokéPet pro momento do restart, pra ninguém levar decaimento retroativo
-  // das horas offline (updatePetState calcula dano com base em "agora -
-  // last_tick", então sem isso o primeiro !pkpet de cada dono depois do restart
-  // aplicaria o tempo todo off de uma vez — com perma-death real, é DELETE, não
-  // tem "reviver" depois). Roda só uma vez (travado via system_settings) —
-  // seguro deixar no código; na próxima queda, só trocar a key/data de novo.
-  db.exec("CREATE TABLE IF NOT EXISTS system_settings (key TEXT PRIMARY KEY, value TEXT)");
-  const petClockFixDone = db.prepare("SELECT value FROM system_settings WHERE key = ?").get('pet_clock_fix_2026_10_18');
-  if (!petClockFixDone) {
-    const nowFix = Date.now();
-    const fixResult = db.prepare('UPDATE pokemon_pets SET last_tick = ?').run(nowFix);
-    db.prepare("INSERT INTO system_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-      .run('pet_clock_fix_2026_10_18', String(nowFix));
-    console.log(`[PetClockFix] last_tick resetado para ${fixResult.changes} PokéPet(s) ativo(s) — correção do apagão de 2026-10-18.`);
-  }
+  // Portado do oficial (2026-11-05): substitui as correções pontuais por data
+  // (pet_clock_fix_*). A cada boot o período desligado deixa de contar.
+  pausePetTimersAfterOfflinePeriod();
 
   // Shedinja (#292) sempre tem 1 de HP máximo. Registros antigos foram criados com a fórmula
   // regular. UPDATE idempotente: só toca linhas divergentes e preserva o HP atual quando já é 0.
@@ -421,6 +407,28 @@ function initDatabase() {
 
   console.log('✅ [Pokémon] Banco de dados SQLite V2 inicializado!');
   return db;
+}
+
+/**
+ * O tempo em que o processo ficou desligado não conta contra os PokéPets.
+ *
+ * updatePetState calcula a degradação usando `agora - last_tick`. Ao iniciar
+ * o bot, movemos apenas o relógio dos pets ativos para o instante da retomada.
+ * Saúde, fome, sede, felicidade, Pokémon e inventários permanecem intactos.
+ * Durante o funcionamento normal, a degradação continua sendo calculada pelo
+ * pet.js exatamente como antes. (Portado do bot oficial, 2026-11-05.)
+ */
+export function pausePetTimersAfterOfflinePeriod(resumedAt = Date.now()) {
+  const result = getDB().prepare(`
+    UPDATE pokemon_pets
+       SET last_tick = ?
+     WHERE last_tick IS NULL OR last_tick < ?
+  `).run(resumedAt, resumedAt);
+
+  console.log(
+    `[PokéPet] Período offline ignorado; relógio retomado para ${result.changes} pet(s) ativo(s).`
+  );
+  return result.changes;
 }
 
 function seedBiomeImages() {
