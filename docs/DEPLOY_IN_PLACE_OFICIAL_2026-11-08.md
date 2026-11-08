@@ -196,3 +196,26 @@ Testes: 181 no total. 174 passaram e 0 falharam; os 7 do entrypoint rodam só em
 `start/dados/src/funcs/pokemon/core/backup.js`: snapshot horário em `.tar.gz` de `dados/database`, enviado para `backups/gameverse/` no R2. Retenção de 24 locais e 168 no R2. **Exclui `qr-code/`**.
 Exige `R2_ENDPOINT_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (`BACKUP_R2_ENABLED` é ligado por padrão).
 O pacote `tar` usado por ele não é dependência direta em `start/package.json` (vem transitivo, `tar@7.5.22` no lockfile).
+
+## Lançamento — 2026-11-08
+
+- **Canário:** 02:35, só Testebot 1–3. Depois de 2 h 15 min offline, a fila de mensagens atrasou as primeiras respostas em cerca de 11 min; em seguida o bot respondeu em tempo real. O dono aprovou os testes.
+- **Trava geral dos PokéPets** (`b4a5c70`): enquanto `system_settings.pet_decay_paused` for diferente de `'0'`, nenhum PokéPet perde status, gera XP passivo ou morre. O `pet.js` foi aplicado também no release em execução (sha256 `b1ee6bf0…`).
+- **Lançamento geral:** 02:53. O dono removeu `GAMEVERSE_CANARY_CHATS` e ligou `BACKUP_R2_ENABLED` e `BACKUP_SCHEDULER_ENABLED`.
+- **Primeiro backup R2:** `backups/gameverse-oficial/bot_full_backup_2026-11-08_05-53-02.tar.gz` (343.695.583 B, metadata `environment=official`). Os 168 objetos de `backups/gameverse/` continuam intactos.
+- **Startup em produção:** `CMD1=node /home/container/.gameverse-node-production/entry.mjs`, `CMD2=` vazio. Release `b49b46c` + `pet.js` de `b4a5c70`.
+
+### Rollback (código antigo preservado por pelo menos 24 h)
+
+1. Stop.
+2. `CMD1=npm start`.
+3. Start.
+
+Usa o mesmo banco (`dados/database`), a mesma sessão (`qr-code`) e o mesmo `config.json`. O código antigo ignora as tabelas e colunas novas.
+
+### Pendências
+
+- Remover o código antigo depois de 24 h de testes, com autorização explícita do dono.
+- Destravar os PokéPets quando o dono decidir (`pet_decay_paused = '0'`).
+- Rotacionar a `OPENCODE_API_KEY` e as chaves Groq.
+- Publicar um release limpo a partir do `main` atual no próximo deploy.
