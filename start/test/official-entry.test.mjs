@@ -78,7 +78,8 @@ test('entrypoint recusa sobrescrever um dados/database real dentro do release', 
 test('entrypoint não inicia segunda instância enquanto a primeira está viva', linuxOnly, () => {
   const { home, state } = fakeContainer();
   // Simula a trava de uma instância viva com o próprio entrypoint em execução.
-  const holder = spawnSync('sh', ['-c', `exec -a ptero_official_entry.mjs sleep 5 & echo $!`], { encoding: 'utf8' });
+  // bash (o sh do Debian é dash, que não tem `exec -a`).
+  const holder = spawnSync('bash', ['-c', `(exec -a ptero_official_entry.mjs sleep 5) & echo $!`], { encoding: 'utf8' });
   const pid = Number(holder.stdout.trim());
   writeFileSync(join(state, 'runtime.lock'), String(pid));
   try {
