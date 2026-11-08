@@ -154,7 +154,7 @@ As cópias usadas na comparação ficaram fora do Git, em `C:\Users\erikt\.gamev
 | `ia.js`: `GROQ_MODEL` via ambiente, cabeçalho `x-opencode-session`, prompt da Shaltear simplificado | **portado**; a chave continua só no `.env` |
 | Indicações: cancelada não bloqueia novo código | **portado** para o SQLite do refactor (`status IN ('pending','valid')`) |
 | `testemsg` (figurinhas de Pokébola) | já existia no refactor |
-| Mega Raid: HP = máx(70.000, fórmula × 2,7) | **não portado**: o refactor tem regra própria e mais nova (04/11: 70.000 no Nv.150 + 1.000/nível) — **decisão do dono** |
+| Mega Raid: HP = máx(70.000, fórmula × 2,7) | **não portado**: fica a regra do refactor (70.000 no Nv.150 + 1.000/nível), confirmada pelo dono em 2026-11-08 |
 | Texto de `already_referred` | o refactor mantém o seu texto (sistema de indicações redesenhado) |
 | Eleições (`eleicoes.js`, `menuEleicoes.js`, 19 aliases) | **removido** por decisão do dono (evento encerrado) |
 | `astra.js`, `mlbb_draft.js` | só diferiam pela chave escrita no código; o refactor lê do `.env` |
