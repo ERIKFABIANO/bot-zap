@@ -59,11 +59,6 @@ function computeStatDecay(currentVal, elapsedMinutes) {
   return Math.max(0, val);
 }
 
-/** Trava geral de decaimento/morte dos PokéPets; ligada por padrão. */
-export function isPetDecayPaused() {
-  return String(getSystemSetting('pet_decay_paused', '1')) !== '0';
-}
-
 /**
  * Atualiza dinamicamente o estado do PokéPet (Decaimento, XP Passivo e Morte Permanente)
  */
@@ -89,15 +84,6 @@ export async function updatePetState(trainerId) {
 
   if (elapsedMinutes < 1) {
     return { active: true, pet, pokemon, dead: false };
-  }
-
-  // TRAVA GERAL (2026-11-08): com os restarts da migração, muitos pets ficaram
-  // sem cuidado. Enquanto a trava estiver ligada, nenhum PokéPet perde status,
-  // gera XP passivo ou morre; o relógio só avança. Alimentar/brincar continua
-  // funcionando. Para destravar: system_settings pet_decay_paused = '0'.
-  if (isPetDecayPaused()) {
-    db.prepare('UPDATE pokemon_pets SET last_tick = ? WHERE trainer_id = ?').run(now, trainerId);
-    return { active: true, pet: { ...pet, last_tick: now }, pokemon, dead: false, xpGenerated: 0, paused: true };
   }
 
   // Decaimento em 2 Fases (15% a cada 30 min até 60%, depois proporcional para falecer em 24h)

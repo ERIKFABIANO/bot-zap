@@ -10,7 +10,7 @@ import {getOrCreateTrainer} from '../core/trainer.js';
 import {getSystemSetting,setSystemSetting} from '../core/database.js';
 import {giveCosmetic,equipCosmetic,getEquippedCosmetics} from '../core/cosmetics.js';
 import {DEFAULT_RULES,rankFor,windowState,parseRankWindows,formatRankDate,requireRank,RankError} from './rules.js';
-import {rankedDB,config,season,player,lockFor,teamIds,saveTeam,loadTeam,challengeById,matchById,maintenance,cancelOwnChallenge,topPlayers,rewards,claimReward,configure,closeSeason,audit,finishMatch,json,correctPoints,rewardHold,rankGroups,isRankGroupEnabled,setRankGroup} from './store.js';
+import {rankedDB,config,season,player,lockFor,teamIds,saveTeam,loadTeam,challengeById,matchById,maintenance,cancelOwnChallenge,topPlayers,rewards,claimReward,configure,closeSeason,audit,finishMatch,json,correctPoints,rewardHold,rankGroups,isRankGroupEnabled,setRankGroup,healRankTeam} from './store.js';
 import {openRankChallenge,joinRankChallenge,performRankAction} from './battle.js';
 import {renderRankCard} from './cards.js';
 import {rankInvites,peerMentions,setRankSocket,resolveRankChallengeTarget} from './identity.js';
@@ -60,7 +60,7 @@ async function entryAllowed(sock,msg,groupId,prefix){
 async function menu(sock,msg,userId,groupId,prefix){
   const c=config(),s=season(),p={...player(userId,s),seasonId:s?.id},trainer=self(userId),l=lockFor(userId);
   const text=`🏆 *RANQUEADA POKÉMON*\n\n${clean(trainer.name)} • ${p.rank.name}\n${p.rp} RP • Pokémon até nv. ${p.rank.maxLevel}\nTemporada: ${s?.id||'aguardando ativação'}\n${p.wins} vitórias / ${p.losses} derrotas\n${p.protection?`🛡️ Proteções: ${p.protection.shields}/2 • progresso: ${p.protection.qualified%10}/10 partidas válidas\n`:''}\n${scheduleText(c)}\n${!c.enabled?'Modo desativado.\n':''}${l?'Você possui '+(l.kind==='match'?'partida em andamento.':'convite pendente.')+'\n':''}\nUse ${prefix}pkrank buscar, time, top, conquistas, historico, horarios ou regras.`;
-  const rows=[['⚔️ Buscar batalha','buscar'],['🧬 Meu time competitivo','time'],['📋 Convites disponíveis','convites'],['🏆 Ranking','top'],['🎖️ Conquistas e resgates','conquistas'],['🗒️ Histórico','historico'],['🕒 Horários','horarios'],['📖 Regras','regras'],['🏟️ Grupos da ranqueada','grupos']].map(([title,cmd])=>({title,id:prefix+'pkrank '+cmd}));
+  const rows=[['⚔️ Buscar batalha','buscar'],['🧬 Meu time competitivo','time'],['❤️ Curar time competitivo','curar'],['📋 Convites disponíveis','convites'],['🏆 Ranking','top'],['🎖️ Conquistas e resgates','conquistas'],['🗒️ Histórico','historico'],['🕒 Horários','horarios'],['📖 Regras','regras'],['🏟️ Grupos da ranqueada','grupos']].map(([title,cmd])=>({title,id:prefix+'pkrank '+cmd}));
   if(l)rows.unshift({title:l.kind==='match'?'▶️ Retomar partida':'📨 Meu convite',id:prefix+'pkrank status'});
   let image=null;try{image=await renderRankCard({trainer,profile:p,config:c});}catch{}
   return sendRankMessage(sock,groupId,text,[list('ABRIR RANQUEADA',[{title:'Liga Pokémon',rows}]),quick('📖 TUTORIAL',prefix+'pkrank tutorial')],image,{quoted:msg});
@@ -89,6 +89,7 @@ async function teamMenu(sock,msg,userId,groupId,args,prefix){
   const ids=teamIds(userId,cap),db=rankedDB();
   const lines=ids.map((id,i)=>{const mon=db.prepare('SELECT species_name,level FROM pokemon WHERE id=? AND owner_id=?').get(id,userId);return `${i+1}. #${id} ${mon?.species_name||'indisponível'} • nv. ${mon?.level||'—'}`;});
   const buttons=[];for(let slot=1;slot<=Math.min(3,ids.length+1);slot++)buttons.push(quick(`ESPAÇO ${slot}`,`${prefix}pkrank time escolher ${cap} ${slot} 1`));
+  if(ids.length)buttons.push(quick('❤️ CURAR TIME',prefix+'pkrank curar'));
   buttons.push(list('OUTRO LIMITE',[{title:'Presets por teto',rows:rules.ranks.map(r=>({title:`${r.name} • nv. ${r.maxLevel}`,id:`${prefix}pkrank time ${r.maxLevel}`}))}]));
   return sendRankMessage(sock,groupId,`🧬 *TIME COMPETITIVO • ATÉ NV. ${cap}*\n\n${lines.join('\n')||'Nenhum Pokémon selecionado.'}\n\nTrês espécies diferentes, vivos e sem item equipado. Transformações especiais ficam desativadas nesta versão.\n\nComando: ${prefix}pkrank time usar ${cap} ID1 ID2 ID3\nO time ativo de aventuras não é reorganizado.`,buttons,null,{quoted:msg});
 }
@@ -138,7 +139,7 @@ export async function flushRankOutbox(sock){
           let resultImage=null;
           if(state)try{resultImage=await renderRankResult(state);}catch(error){audit(null,'result_card_failed',m.id,{message:error.message});}
           const text=formatCombatResult({winnerName:m.winner_id?self(m.winner_id).name:null,loserName:m.winner_id?self(m.winner_id===m.author_id?m.acceptor_id:m.author_id).name:null,turn:m.turn_no,reason:m.status==='annulled'?'annulled':m.reason,modeLabel:matchProgression(db,m.id)?.scale===0?'⚔️ Amistoso por repetição':'🏆 Ranqueada',details:[progressionResultText(db,m.id),state?rankResultDetails(state):ledger.map(row=>`${clean(self(row.user_id).name)}: ${row.delta>=0?'+':''}${row.delta} RP → ${row.after_rp} RP (${rankFor(row.after_rp,m.rules).name})`).join('\n'),`${prefix}pkrank conquistas • ${prefix}pkrank historico`]});
-          await sendRankMessage(sock,m.group_id,text,[quick('NOVA PARTIDA',prefix+'pkrank buscar'),quick('RANKING',prefix+'pkrank top'),quick('CONQUISTAS',prefix+'pkrank conquistas')],resultImage,{messageId,mimetype:'image/png',imageWidth:RESULT_CARD_SIZE.width,imageHeight:RESULT_CARD_SIZE.height});
+          await sendRankMessage(sock,m.group_id,text,[quick('❤️ CURAR TIME',prefix+'pkrank curar'),quick('NOVA PARTIDA',prefix+'pkrank buscar'),quick('RANKING',prefix+'pkrank top'),quick('CONQUISTAS',prefix+'pkrank conquistas')],resultImage,{messageId,mimetype:'image/png',imageWidth:RESULT_CARD_SIZE.width,imageHeight:RESULT_CARD_SIZE.height});
         }
         db.prepare("UPDATE rank_outbox SET status='sent',sent_at=?,attempts=attempts+1 WHERE id=?").run(Date.now(),event.id);
       }catch(error){db.prepare('UPDATE rank_outbox SET attempts=attempts+1 WHERE id=?').run(event.id);audit(null,'notification_failed',event.ref,{message:error.message});}
@@ -176,6 +177,10 @@ export async function handleRankCommand(sock,msg,userId,groupId,args=[],prefix='
     if(cmd==='aceitar'){const id=await resolveRankChallengeTarget(sock,msg,rest,groupId,prefix);await joinRankChallenge(id,userId,groupId);await flushRankOutbox(sock);return;}
     if(cmd==='cancelar'){cancelOwnChallenge(userId);return sendRankMessage(sock,groupId,'Convite cancelado sem perda de RP.',[home(prefix)],null,{quoted:msg});}
     if(cmd==='time')return await teamMenu(sock,msg,userId,groupId,rest,prefix);
+    if(['curar','cura','heal'].includes(cmd)){
+      const healed=healRankTeam(userId);
+      return sendRankMessage(sock,groupId,`❤️ *TIME COMPETITIVO CURADO*\n\n${healed.map(name=>'• '+name).join('\n')}\n\nHP, status e PP restaurados. A cura da ranqueada não tem tempo de espera e vale só para os Pokémon dos seus times competitivos.`,[quick('⚔️ BUSCAR BATALHA',prefix+'pkrank buscar'),quick('MEU TIME',prefix+'pkrank time'),home(prefix)],null,{quoted:msg});
+    }
     if(cmd==='status'){
       const l=lockFor(userId);requireRank(l,'Você não tem convite ou partida ativa.');
       if(l.kind==='match'){const m=matchById(l.ref);requireRank(groupId===m.group_id,'Retome a partida no grupo em que ela foi iniciada.');return showMatch(sock,m,prefix);}

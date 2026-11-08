@@ -260,7 +260,7 @@ function normalizePokemonCommand(command, args) {
 }
 
 const BOX_TYPE_ALIASES = { fogo: 'fire', agua: 'water', água: 'water', grama: 'grass', eletrico: 'electric', elétrico: 'electric', gelo: 'ice', lutador: 'fighting', veneno: 'poison', terra: 'ground', voador: 'flying', psiquico: 'psychic', psíquico: 'psychic', inseto: 'bug', pedra: 'rock', fantasma: 'ghost', dragao: 'dragon', dragão: 'dragon', sombrio: 'dark', aco: 'steel', aço: 'steel', fada: 'fairy', normal: 'normal' };
-const BOX_RARITIES = new Set(['comum', 'incomum', 'raro', 'epico', 'épico', 'lendario', 'lendário', 'mitico', 'mítico']);
+const BOX_RARITIES = new Set(['comum', 'incomum', 'raro', 'epico', 'épico', 'ultra_raro', 'lendario', 'lendário', 'lendario_raro', 'lendário_raro', 'mitico', 'mítico']);
 
 function parseBoxArgs(args = []) {
   const options = { search: '', filters: {}, page: 1 };
@@ -1252,7 +1252,7 @@ function buildBoxFilterButton(prefix = '!', search = '', filters = {}) {
     };
   };
   const types = [...new Set(Object.values(BOX_TYPE_ALIASES))];
-  const rarities = [['comum','Comum'],['incomum','Incomum'],['raro','Raro'],['epico','Épico'],['lendario','Lendário'],['mitico','Mítico']];
+  const rarities = [['comum','⚪ Comum'],['incomum','🟢 Incomum'],['raro','🔵 Raro'],['epico','🟣 Épico'],['ultra_raro','🟠 Ultra Raro'],['lendario','🟡 Lendário'],['lendario_raro','🟡 Lendário Raro'],['mitico','✨ Mítico']];
   const levels = [[1,20],[21,40],[41,60],[61,80],[81,100]];
   const sorts = [['recente','Mais recentes'],['antigo','Mais antigos'],['nivel','Maior nível'],['nivel_asc','Menor nível'],['nome','Nome (A–Z)'],['id','ID crescente']];
   const sections = [

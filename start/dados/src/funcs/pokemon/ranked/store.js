@@ -52,6 +52,7 @@ export function rankedDB(){
     db.prepare("INSERT INTO rank_meta VALUES('multigroup_v1','done')").run();
     db.prepare('UPDATE rank_config SET enabled=EXISTS(SELECT 1 FROM rank_groups WHERE enabled=1) WHERE id=1').run();
   }).immediate();
+  resetRankTeamsOnce(db);
   ensureProgressionSchema(db);
   migrateRankPointFloor(db);
   migrateRankProgression(db);
@@ -123,6 +124,53 @@ export function requireNoOtherBattle(userId,now=Date.now()){
   // Um status antigo não mantém participação ativa depois do prazo da raid.
   const raid=db.prepare("SELECT raids.id,raids.status,raids.expires_at FROM raids,json_each(raids.participants) p WHERE raids.status IN ('waiting','active') AND raids.expires_at>? AND CASE WHEN p.type='object' THEN json_extract(p.value,'$.userId') WHEN p.type='text' THEN p.value END=? ORDER BY raids.expires_at LIMIT 1").get(now,userId);
   requireRank(!raid,raid?`Você ainda participa da raid #${raid.id} (${raid.status==='waiting'?'aguardando jogadores':'em andamento'}), válida até ${formatRankDate(raid.expires_at)} (Brasília). Aguarde o encerramento ou a expiração antes de jogar ranqueada.`:'');
+}
+/**
+ * Reset único (2026-11-08, pedido do dono): apaga todos os times competitivos
+ * salvos para que cada jogador monte o seu com os próprios Pokémon. Convites
+ * pendentes dependem do time salvo e são encerrados; partidas em andamento
+ * guardam o time nelas mesmas e não são afetadas.
+ */
+export function resetRankTeamsOnce(db,now=Date.now()){
+  db.transaction(()=>{
+    if(db.prepare("SELECT 1 FROM rank_meta WHERE key='teams_reset_20261108'").get())return;
+    const teams=db.prepare('SELECT COUNT(*) n FROM rank_teams').get().n;
+    const pending=db.prepare("SELECT id,author_id FROM rank_challenges WHERE status='pending'").all();
+    for(const c of pending){
+      db.prepare("UPDATE rank_challenges SET status='expired',reason='teams_reset' WHERE id=? AND status='pending'").run(c.id);
+      db.prepare("DELETE FROM rank_locks WHERE kind='challenge' AND ref=?").run(c.id);
+    }
+    db.prepare('DELETE FROM rank_teams').run();
+    db.prepare('INSERT INTO rank_audit(event,ref,data,created_at) VALUES(?,?,?,?)').run('rank_teams_reset',null,JSON.stringify({teams,pendingChallenges:pending.length}),now);
+    db.prepare("INSERT INTO rank_meta VALUES('teams_reset_20261108',?)").run(String(now));
+  }).immediate();
+}
+/** IDs de todos os presets competitivos do jogador (todos os tetos). */
+export function allRankTeamIds(userId){
+  const ids=new Set();
+  for(const row of rankedDB().prepare('SELECT ids FROM rank_teams WHERE user_id=?').all(userId))for(const id of json(row.ids)||[])ids.add(Number(id));
+  return [...ids];
+}
+/**
+ * Cura da ranqueada: sem cooldown, restaura HP, status e PP somente dos
+ * Pokémon que estão em algum time competitivo do jogador.
+ */
+export function healRankTeam(userId){
+  const db=rankedDB();return db.transaction(()=>{
+    requireRank(!lockFor(userId),'Cancele o convite ou termine a partida antes de curar o time competitivo.');
+    const ids=allRankTeamIds(userId);
+    requireRank(ids.length,'Você ainda não montou um time competitivo. Use pkrank time para escolher seus Pokémon.');
+    const healed=[];
+    for(const id of ids){
+      const mon=db.prepare('SELECT id,species_name,moves FROM pokemon WHERE id=? AND owner_id=?').get(id,userId);if(!mon)continue;
+      const moves=(json(mon.moves)||[]).map(move=>({...move,pp:move.maxPp??move.pp}));
+      db.prepare("UPDATE pokemon SET current_hp=stat_hp,status_condition='none',moves=? WHERE id=? AND owner_id=?").run(JSON.stringify(moves),id,userId);
+      healed.push(mon.species_name);
+    }
+    requireRank(healed.length,'Os Pokémon do seu time competitivo não estão mais com você. Monte o time novamente.');
+    audit(userId,'rank_team_healed',null,{count:healed.length});
+    return healed;
+  }).immediate();
 }
 export function teamIds(userId,cap){return json(rankedDB().prepare('SELECT ids FROM rank_teams WHERE user_id=? AND cap=?').get(userId,cap)?.ids)||[];}
 export function saveTeam(userId,cap,ids,now=Date.now()){
