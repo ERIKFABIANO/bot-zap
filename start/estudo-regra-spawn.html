@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gameverse · Estudo da regra de spawn</title>
+<style>
+:root{color-scheme:dark;--bg:#07101d;--ink:#edf5ff;--muted:#9aabc1;--line:#233a55;--panel:#0d1a2a;--cyan:#62d8ff;--green:#67e79d;--amber:#ffc76b;--rose:#ff86a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1000px,100%);margin:auto;padding:0 20px}
+header{padding:56px 0 30px;background:linear-gradient(135deg,#071324,#0a2032 55%,#0d172d);border-bottom:1px solid var(--line)}
+h1{margin:0 0 10px;font-size:clamp(1.9rem,4.5vw,3rem);letter-spacing:-.02em;line-height:1.05}
+h2{margin:0 0 6px;font-size:1.55rem}
+h3{margin:26px 0 8px;font-size:1.1rem;color:var(--cyan)}
+p{margin:0 0 14px;color:#c9d6e6}
+.eyebrow{margin:0 0 10px;color:var(--cyan);font-size:.75rem;letter-spacing:.15em;font-weight:800;text-transform:uppercase}
+nav{position:sticky;top:0;z-index:5;background:rgba(7,16,29,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{padding:12px;color:var(--muted);text-decoration:none;white-space:nowrap;font-size:.85rem;font-weight:700}
+nav a:hover{color:var(--ink)}
+section{padding:46px 0;border-bottom:1px solid var(--line)}
+.quote{margin:0 0 12px;padding:14px 18px;border-left:3px solid var(--amber);background:rgba(255,199,107,.07);color:#e9dcc0}
+.quote small{display:block;margin-top:4px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+.card{padding:18px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,rgba(20,46,69,.8),rgba(10,26,42,.96))}
+.card b{display:block;font-size:1.9rem;line-height:1.1;color:#fff}
+.card span{color:var(--muted);font-size:.88rem}
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:.93rem}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.note{margin:14px 0;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:#c9d6e6;font-size:.93rem}
+.note.warn{border-color:#9a7a3a;background:rgba(255,199,107,.06)}
+.note.ok{border-color:#2f7a52;background:rgba(103,231,157,.06)}
+.lever{margin:14px 0;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.lever h3{margin:0 0 6px;color:#fff}
+.lever .pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px;font-size:.92rem}
+.lever .pc div{padding:10px 12px;border-radius:10px;background:#0a1523}
+.lever .pc b{display:block;margin-bottom:4px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.lever .pro b{color:var(--green)}.lever .con b{color:var(--rose)}
+code{padding:1px 6px;border-radius:6px;background:#0a1523;color:#ffd9a0;font-size:.88em}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+label{display:block;color:var(--muted);font-size:.82rem;margin-bottom:4px}
+input[type=number]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
+.res td:first-child{font-weight:700}
+ol,ul{margin:0 0 14px;padding-left:22px;color:#c9d6e6}
+li{margin-bottom:6px}
+footer{padding:36px 0 70px;color:var(--muted);font-size:.88rem}
+@media(max-width:640px){.lever .pc{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="eyebrow">Gameverse · Pokémon · documento de estudo</p>
+    <h1>Como o spawn funciona hoje e o que precisamos decidir</h1>
+    <p>Este documento junta o que o Kim levantou na conversa com o que o código do bot faz de verdade, com números. A ideia é estudar a regra com calma antes de mexer em qualquer coisa: <b>nada aqui foi alterado no bot</b>.</p>
+  </div>
+</header>
+<nav><div class="wrap">
+  <a href="#problema">O problema</a><a href="#hoje">Como é hoje</a><a href="#numeros">Os números</a><a href="#calculadora">Calculadora</a><a href="#alavancas">Alavancas</a><a href="#perguntas">Perguntas em aberto</a><a href="#codigo">Conferência de código</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="problema">
+  <p class="eyebrow">1 · O problema</p>
+  <h2>O que o Kim apontou</h2>
+  <p>Resumo do que foi dito na conversa, em ordem:</p>
+  <div class="quote">Há pessoas com acesso a poucos grupos e, mesmo assim, com taxa de Pokédex muito alta.</div>
+  <div class="quote">Qualquer deslize pode fazer o jogo avançar muito rápido para o fim: quase todo mundo bateria 100% ou perto disso.</div>
+  <div class="quote">Todos devem ter chance de capturar uma boa diversidade de Pokémon, <b>mas isso precisa continuar sendo um desafio</b>.</div>
+  <div class="quote">É preciso ponderar as farms de Pokémon, a taxa de spawn e o engajamento. Pode ser necessário mudar a taxa de spawn em grupos públicos, mas isso talvez derrube a arrecadação das farms; talvez seja preciso remodelar o spawn usando clima e outras variáveis. <small>O Kim disse que ainda não sabe qual é a melhor saída.</small></div>
+  <div class="note ok"><b>Em uma frase:</b> queremos que a Pokédex seja alcançável por todos, mas que completá-la leve tempo, sem que o jogo acabe cedo e sem derrubar a receita das farms.</div>
+</section>
+
+<section id="hoje">
+  <p class="eyebrow">2 · Como é hoje</p>
+  <h2>As regras de spawn que existem no código</h2>
+  <p>Tudo abaixo foi lido direto do código (<code>core/spawn.js</code> e <code>commands/handler.js</code>).</p>
+
+  <h3>Quando um Pokémon aparece</h3>
+  <ul>
+    <li>Cada grupo com o modo Pokémon ligado tem um <b>relógio próprio</b>. O padrão é <b>15 minutos</b>, com variação aleatória de 80% a 120% (algo entre 12 e 18 minutos).</li>
+    <li>O dono pode mudar esse tempo por grupo, de <b>1 minuto para cima</b>. Esta é a alavanca mais forte que existe hoje: um grupo com 5 minutos gera o triplo de spawns de um grupo com 15.</li>
+    <li>Só existe <b>1 Pokémon ativo por grupo</b> ao mesmo tempo, e quem captura primeiro leva. Depois de aparecer, ele foge em <b>2 a 15 minutos</b>, conforme a raridade.</li>
+    <li>O sistema evita repetir as últimas 10 espécies do grupo.</li>
+  </ul>
+
+  <h3>O que aparece</h3>
+  <ul>
+    <li><b>6 biomas</b> (floresta, montanha, mar, deserto, caverna, cidade), com <b>3 ativos por dia</b> em uma rotação fixa. O bioma Safari só entra por ativação manual.</li>
+    <li>Cada bioma tem uma lista fixa de espécies. A lista define o teto do que dá para capturar sem ajuda do dono.</li>
+    <li>Primeiro sorteia-se a <b>raridade</b>; depois uma espécie dessa raridade no bioma.</li>
+    <li>Os biomas trocam a cada <b>4 horas</b>, seguindo o relógio do servidor: cada dia usa um de 7 conjuntos fixos de 3 biomas.</li>
+    <li>O <b>clima</b> muda a cada 2 horas. Tempestade, neve e neblina aumentam a chance de raridades altas (épico e ultra raro, ou raro). Todos os climas mexem na chance de shiny.</li>
+    <li>Lendários e míticos aparecem só pelo sorteio raro (veja a tabela). Os 9 &quot;deuses&quot; banidos (Dialga, Palkia, Regigigas, Giratina, Arceus, Zygarde, Hoopa, Necrozma e Eternatus) e todas as Megas ficam de fora.</li>
+  </ul>
+
+  <h3>Chance de cada raridade a cada spawn</h3>
+  <table>
+    <tr><th>Raridade</th><th class="num">Chance</th><th class="num">Foge em</th><th>Nível do selvagem</th></tr>
+    <tr><td>Comum</td><td class="num">49,9%</td><td class="num">2 min</td><td>2 a 15</td></tr>
+    <tr><td>Incomum</td><td class="num">28,0%</td><td class="num">2,5 min</td><td>8 a 25</td></tr>
+    <tr><td>Raro</td><td class="num">14,0%</td><td class="num">3 min</td><td>18 a 35</td></tr>
+    <tr><td>Épico</td><td class="num">5,0%</td><td class="num">4 min</td><td>28 a 48</td></tr>
+    <tr><td>Ultra raro</td><td class="num">2,0%</td><td class="num">5 min</td><td>38 a 62</td></tr>
+    <tr><td>Lendário (lista específica)</td><td class="num">1,0%</td><td class="num">10 min</td><td>50 a 75</td></tr>
+    <tr><td>Lendário (demais)</td><td class="num">0,1%</td><td class="num">10 min</td><td>65 a 85</td></tr>
+    <tr><td>Mítico</td><td class="num">0,05%</td><td class="num">15 min</td><td>70 a 90</td></tr>
+  </table>
+  <p>Shiny: base de 1 em 4096, multiplicada pelo clima e pelo bioma.</p>
+
+  <div class="note warn"><b>Importante:</b> a raridade de cada espécie no bot é definida principalmente pelo <b>número dela na Pokédex</b> (a partir do número 600 vira &quot;raro&quot;, a partir do 900 vira &quot;épico&quot;), e não pela força. Por isso alguns Pokémon fracos de gerações novas contam como raros. Isso afeta o ritmo da Pokédex e vale revisar junto com a regra.</div>
+
+  <h3>O que NÃO existe hoje</h3>
+  <ul>
+    <li>Não há <b>limite por jogador</b> (capturas por dia, por hora ou por grupo).</li>
+    <li>Não há diferença de regra entre <b>grupo público e grupo de farm</b>: a única diferença possível é o tempo de spawn definido pelo dono.</li>
+    <li>O <b>bônus de quantidade de spawn</b> de cada clima (por exemplo 1,5x na tempestade) está escrito no código, mas não é aplicado em lugar nenhum: o clima não muda a frequência.</li>
+    <li>Os <b>eventos</b> (Halloween, Natal, Invasão Lendária) estão definidos no código, mas hoje a lista de Pokémon especiais deles não é usada no sorteio.</li>
+  </ul>
+</section>
+
+<section id="numeros">
+  <p class="eyebrow">3 · Os números</p>
+  <h2>Qual é o teto da Pokédex hoje</h2>
+  <div class="cards">
+    <div class="card"><b>655</b><span>espécies que podem aparecer direto na natureza (576 comuns a raras, 57 lendárias e 22 míticas)</span></div>
+    <div class="card"><b>≈ 678</b><span>de 1025 contando as ~23 que só vêm por evolução: cerca de <b>66%</b> da Pokédex nacional</span></div>
+    <div class="card"><b>≈ 347</b><span>espécies (valor aproximado) que o jogo não entrega sozinho: os banidos, algumas lendárias e as que não estão em nenhum bioma</span></div>
+  </div>
+
+  <h3>Tamanho de cada bioma (espécies que realmente podem sair)</h3>
+  <table>
+    <tr><th>Bioma</th><th class="num">Na lista</th><th class="num">Podem sair</th></tr>
+    <tr><td>Floresta</td><td class="num">200</td><td class="num">186</td></tr>
+    <tr><td>Montanha</td><td class="num">207</td><td class="num">183</td></tr>
+    <tr><td>Mar</td><td class="num">176</td><td class="num">151</td></tr>
+    <tr><td>Deserto</td><td class="num">93</td><td class="num">85</td></tr>
+    <tr><td>Caverna</td><td class="num">107</td><td class="num">94</td></tr>
+    <tr><td>Cidade</td><td class="num">113</td><td class="num">110</td></tr>
+  </table>
+  <p style="color:var(--muted);font-size:.88rem">A diferença entre &quot;na lista&quot; e &quot;podem sair&quot; são lendários, míticos e banidos que aparecem na lista, mas são barrados.</p>
+
+  <h3>Quantos spawns até ver quase todas as espécies</h3>
+  <p>Simulei o sorteio real do bot (30 rodadas) e contei quantos spawns um <b>único grupo</b> precisa gerar até aparecer uma fração das 655 espécies:</p>
+  <table>
+    <tr><th>Meta</th><th class="num">Spawns necessários</th><th class="num">Dias, 1 grupo a cada 15 min</th></tr>
+    <tr><td>50% das espécies</td><td class="num">≈ 1.044</td><td class="num">≈ 11</td></tr>
+    <tr><td>75%</td><td class="num">≈ 3.010</td><td class="num">≈ 31</td></tr>
+    <tr><td>90%</td><td class="num">≈ 8.643</td><td class="num">≈ 90</td></tr>
+    <tr><td>95%</td><td class="num">≈ 20.375</td><td class="num">≈ 212</td></tr>
+    <tr><td>99%</td><td class="num">≈ 78.717</td><td class="num">≈ 820</td></tr>
+  </table>
+  <div class="note"><b>Como ler:</b> os últimos 10% das espécies demoram muito mais que os primeiros 50%, porque os míticos e lendários só saem com 0,05% a 1% de chance. Por isso quem chega perto de 100% costuma estar em <b>muitos grupos</b>, ou capturando quase todo spawn. Esta tabela é o <b>mínimo teórico</b>: considera que a pessoa captura todo spawn que vê, o que na prática não acontece (outros jogadores capturam primeiro, e o Pokémon foge).</div>
+</section>
+
+<section id="calculadora">
+  <p class="eyebrow">4 · Calculadora</p>
+  <h2>Quanto tempo leva para cada perfil de jogador</h2>
+  <p>Mude os valores e veja o efeito da frequência de spawn e do número de grupos. Os números de spawns por meta vêm da simulação acima.</p>
+  <div class="calc">
+    <div><label for="g">Grupos em que a pessoa participa</label><input id="g" type="number" min="1" value="3"></div>
+    <div><label for="m">Minutos entre spawns (por grupo)</label><input id="m" type="number" min="1" value="15"></div>
+    <div><label for="c">% dos spawns que ela consegue capturar</label><input id="c" type="number" min="1" max="100" value="30"></div>
+  </div>
+  <table class="res">
+    <tr><th>Meta de Pokédex</th><th class="num">Spawns necessários</th><th class="num">Dias estimados</th></tr>
+    <tbody id="out"></tbody>
+  </table>
+  <div class="note warn" id="hint"></div>
+</section>
+
+<section id="alavancas">
+  <p class="eyebrow">5 · Alavancas</p>
+  <h2>O que dá para mudar, e o custo de cada coisa</h2>
+  <p>Nenhuma destas opções foi aplicada. Estão aqui para o Kim e eu escolhermos com calma.</p>
+
+  <div class="lever">
+    <h3>A · Frequência de spawn por tipo de grupo</h3>
+    <p>Hoje o dono escolhe o tempo de cada grupo. A ideia é ter um padrão por tipo (público, farm, evento).</p>
+    <div class="pc"><div class="pro"><b>Vantagem</b>Já existe no código. Controla bem o ritmo de quem está em poucos grupos.</div><div class="con"><b>Cuidado</b>Reduzir spawn em grupo público pode reduzir a renda das farms, que o Kim citou.</div></div>
+  </div>
+
+  <div class="lever">
+    <h3>B · Pesos de raridade e clima</h3>
+    <p>Reduzir a chance de raros e lendários, ou deixar o clima ter efeito maior na raridade. Muda o ritmo sem mexer na frequência.</p>
+    <div class="pc"><div class="pro"><b>Vantagem</b>Afeta todo mundo igual e é simples de ajustar.</div><div class="con"><b>Cuidado</b>Deixa a Pokédex mais lenta para <i>todos</i>, inclusive quem está em poucos grupos.</div></div>
+  </div>
+
+  <div class="lever">
+    <h3>C · Tamanho das listas dos biomas</h3>
+    <p>Hoje 655 espécies saem direto. Adicionar espécies sobe o teto (foi a proposta de 246 novos, que não foi aprovada); tirar espécies ou criar listas exclusivas de evento desce o teto.</p>
+    <div class="pc"><div class="pro"><b>Vantagem</b>Mais espécies = mais tempo até &quot;100%&quot;.</div><div class="con"><b>Cuidado</b>É a mudança mais visível para o jogador e a mais difícil de desfazer.</div></div>
+  </div>
+
+  <div class="lever">
+    <h3>D · Limite por jogador (por dia ou por hora)</h3>
+    <p>Um teto de capturas diárias, para o ritmo depender menos de quantos grupos a pessoa tem.</p>
+    <div class="pc"><div class="pro"><b>Vantagem</b>Resolve direto o caso de quem está em muitos grupos e avança rápido demais.</div><div class="con"><b>Cuidado</b>Não existe no código; é feature nova, e pode frustrar os jogadores mais ativos.</div></div>
+  </div>
+
+  <div class="lever">
+    <h3>E · Eventos com Pokémon exclusivos</h3>
+    <p>Pokémon que só aparecem em eventos, como o Kim comentou. O código dos eventos existe, mas a lista de espécies especiais ainda não é usada no sorteio.</p>
+    <div class="pc"><div class="pro"><b>Vantagem</b>Cria motivo para voltar ao jogo e dá controle total do ritmo.</div><div class="con"><b>Cuidado</b>Precisa de uma pequena implementação nova antes de funcionar.</div></div>
+  </div>
+
+  <div class="lever">
+    <h3>F · Bônus que aceleram o progresso</h3>
+    <p>XP em dobro, lootbox e outros itens aceleram o jogador (não a Pokédex, mas o nível e a força dos times).</p>
+    <div class="pc"><div class="pro"><b>Vantagem</b>Dá para compensar sem mexer no spawn.</div><div class="con"><b>Cuidado</b>Veja a conferência de código do Lucky Egg, mais abaixo.</div></div>
+  </div>
+</section>
+
+<section id="perguntas">
+  <p class="eyebrow">6 · Perguntas em aberto</p>
+  <h2>O que precisamos saber para decidir</h2>
+  <ol>
+    <li><b>Quantos grupos</b> uma pessoa típica tem acesso, e quantos o &quot;topo&quot; tem? É a variável que mais pesa na calculadora.</li>
+    <li><b>Qual a taxa de Pokédex atual</b> dos jogadores (média e topo)? Com isso a gente sabe se o problema é de poucos ou de muitos.</li>
+    <li><b>Qual o tempo de spawn</b> configurado em cada grupo hoje, e quais são <b>farms</b>?</li>
+    <li><b>Como a receita das farms depende do spawn</b>? Esta é a informação que ainda não está no código e que decide se dá para mexer na frequência dos grupos públicos.</li>
+    <li>Qual é a <b>meta de tempo</b> para completar a Pokédex (por exemplo: 3 meses para 90%)? Com a meta definida a gente escolhe a alavanca.</li>
+    <li>Os <b>eventos</b> devem entregar espécies exclusivas ou só aumentar chance e brilho?</li>
+  </ol>
+  <div class="note ok">Posso acrescentar um comando de dono que mostre a distribuição real da Pokédex dos jogadores (média, mediana e topo) e a lista de grupos com o tempo de spawn de cada um. Com isso as perguntas 1 a 3 se respondem sem adivinhar.</div>
+</section>
+
+<section id="codigo">
+  <p class="eyebrow">7 · Conferência de código</p>
+  <h2>Pontos que encontrei ao ler o código</h2>
+  <div class="note warn"><b>Lucky Egg ainda existe no repositório.</b> O Kim disse que ele foi retirado, mas na versão atual do código o item continua à venda (8.000 moedas), continua aparecendo no menu da loja, ainda pode sair em lootbox e dobra o XP de treinador e de Pokémon. Ou ele foi retirado só no servidor, ou a retirada ainda não chegou ao repositório. Vale conferir qual dos dois, porque ele acelera muito o progresso.</div>
+  <div class="note"><b>Raridade pelo número da espécie.</b> Como explicado acima, a raridade segue a numeração, e não a força. Revisar isso ajuda a tornar o desafio mais coerente.</div>
+  <div class="note"><b>Bônus de clima sem uso.</b> Cada clima tem um multiplicador de quantidade de spawn no código (de 0,7x a 1,5x) que nunca é aplicado. Se a ideia é &quot;remodelar o spawn com clima&quot;, essa base já existe, só não está ligada.</div>
+  <div class="note"><b>Eventos sem efeito no sorteio.</b> A lista de Pokémon especiais de Halloween e Natal existe, mas não é usada no spawn.</div>
+</section>
+
+</main>
+<footer><div class="wrap">Documento de estudo. Números calculados a partir do código atual do bot (simulação de 30 rodadas para as metas de Pokédex). Nenhuma alteração foi feita no bot.</div></footer>
+
+<script>
+// Spawns necessários para ver cada fração das 655 espécies (média de 30 simulações do sorteio real).
+const GOALS=[['50% das espécies',1044],['75%',3010],['90%',8643],['95%',20375],['99%',78717]];
+const $=id=>document.getElementById(id);
+function fmtDays(d){if(!isFinite(d))return '—';if(d<1)return 'menos de 1 dia';if(d<60)return Math.round(d)+' dias';if(d<730)return (d/30).toFixed(1).replace('.',',')+' meses';return (d/365).toFixed(1).replace('.',',')+' anos'}
+function calc(){
+  const g=Math.max(1,+$('g').value||1),m=Math.max(1,+$('m').value||1),c=Math.min(100,Math.max(1,+$('c').value||1))/100;
+  const perDay=1440/m*g*c;
+  $('out').innerHTML=GOALS.map(([name,n])=>'<tr><td>'+name+'</td><td class="num">'+n.toLocaleString('pt-BR')+'</td><td class="num">'+fmtDays(n/perDay)+'</td></tr>').join('');
+  $('hint').textContent='Com '+g+' grupo(s), spawn a cada '+m+' min e '+Math.round(c*100)+'% de captura, essa pessoa vê cerca de '+Math.round(perDay).toLocaleString('pt-BR')+' spawns úteis por dia.';
+}
+['g','m','c'].forEach(i=>$(i).addEventListener('input',calc));calc();
+</script>
+</body>
+</html>
