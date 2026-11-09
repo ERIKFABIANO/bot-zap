@@ -887,8 +887,12 @@ export async function performSwitch(userId, groupId, pokemonId) {
   const switchMsg = `🔄 *TROCA!* *${formatPokemonName(target.species_name)}* entrou em campo!`;
   const logLines = [switchMsg];
 
+  // Troca forçada (o Pokémon ativo desmaiou) só repõe o campo: o NPC já agiu no
+  // turno em que derrubou o Pokémon e não ganha uma ação extra. A próxima ação é
+  // do jogador, como no PvP/ranqueada. A troca voluntária continua gastando o turno.
+  const forcedSwitch = isAwaitingPlayerSwitch(session);
   let playerFainted = false;
-  if (Number(npcMon.current_hp) > 0) {
+  if (!forcedSwitch && Number(npcMon.current_hp) > 0) {
     const npcAction = npcTakeTurn(session, npcTeam, session.npc_active_index, target, playerTypes, ai);
     logLines.push(...npcAction.messages);
     session.npc_active_index = npcAction.activeIdx;

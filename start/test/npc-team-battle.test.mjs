@@ -128,6 +128,27 @@ test('jogador precisa escolher substituto após nocaute (mais de uma reserva viv
   const party = db.prepare('SELECT id FROM pokemon WHERE owner_id = ? ORDER BY party_slot ASC').all(ownerId);
   const switchResult = await performSwitch(ownerId, 'group-2', party[1].id);
   assert.equal(switchResult.success, true);
+
+  // Troca forçada não dá ação extra ao NPC: o substituto entra intacto e a vez é do jogador.
+  const incoming = switchResult.session.playerSnapshot.find(p => String(p.id) === String(party[1].id));
+  assert.equal(Number(incoming.current_hp), Number(incoming.stat_hp), 'o NPC não pode atacar o substituto na troca forçada');
+  assert.equal(switchResult.message, switchResult.message.split('\n\n')[0], 'a troca forçada só mostra a entrada do substituto');
+  assert.equal(switchResult.awaitingSwitch, false);
+  const next = await performPlayerMove(ownerId, 'group-2', 1);
+  assert.equal(next.success, true, 'depois da troca forçada o jogador ataca normalmente');
+});
+
+test('troca voluntária continua gastando o turno: o NPC age depois dela', async () => {
+  const ownerId = freshOwnerId();
+  insertTrainer(ownerId);
+  insertPartyPokemon(ownerId, { level: 50, hp: 300, atk: 50, def: 50, slot: 0 });
+  insertPartyPokemon(ownerId, { level: 50, hp: 300, atk: 50, def: 50, slot: 1 });
+  const start = await startNpcTeamBattle(ownerId, 'group-voluntary', { mode: 'gym', npcTeam: [makeNpcMon({ hp: 500, atk: 60 })], npcLabel: 'Rival' });
+  assert.equal(start.success, true);
+  const party = db.prepare('SELECT id FROM pokemon WHERE owner_id = ? ORDER BY party_slot ASC').all(ownerId);
+  const result = await performSwitch(ownerId, 'group-voluntary', party[1].id);
+  assert.equal(result.success, true);
+  assert.ok(result.message.split('\n\n').length > 1, 'após a troca voluntária o NPC realiza sua ação');
 });
 
 test('vitória encerra a sessão e a recompensa só pode ser reivindicada uma vez', async () => {
