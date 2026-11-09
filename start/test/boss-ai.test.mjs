@@ -9,7 +9,7 @@ const sandbox = mkdtempSync(join(tmpdir(), 'gameverse-bossai-test-'));
 process.env.POKEMON_DB_PATH = join(sandbox, 'pokemon.db');
 
 const { getDB } = await import('../dados/src/funcs/pokemon/core/database.js');
-const { startEliteFourChallenge, startChampionChallenge, startGymChallenge } = await import('../dados/src/funcs/pokemon/battle/gym.js');
+const { startEliteFourChallenge, startChampionChallenge, startGymChallenge, resetPokemonLeague } = await import('../dados/src/funcs/pokemon/battle/gym.js');
 const { getActiveNpcTeamBattle, performPlayerMove, performSwitch } = await import('../dados/src/funcs/pokemon/battle/npcBattle.js');
 
 const db = getDB();
@@ -150,6 +150,26 @@ test('trocar o próprio Pokémon também aciona a IA do chefe (ele pode curar no
   const result = await performSwitch(owner, 'g-sw-heal', other.id);
   assert.equal(result.success, true);
   assert.match(result.message, /Hyper Potion/);
+});
+
+test('reset da Liga: tira o título dos campeões, libera todos os cooldowns e preserva insígnias', () => {
+  const mk = (id, extra) => db.prepare('INSERT INTO trainers (id, name, pokecoins, badges, gym_progress, level, is_champion, elite_progress, last_elite_loss) VALUES (?, ?, 0, ?, 8, 50, ?, ?, ?)')
+    .run(id, id, JSON.stringify(['b1', 'b2']), extra.champ, extra.progress, extra.loss);
+  mk('liga-campeao@test', { champ: 1, progress: 4, loss: 0 });
+  mk('liga-cooldown@test', { champ: 0, progress: 0, loss: Date.now() - 1000 });
+  mk('liga-meio@test', { champ: 0, progress: 2, loss: 0 });
+  const read = id => db.prepare('SELECT is_champion, elite_progress, last_elite_loss, badges FROM trainers WHERE id = ?').get(id);
+
+  const preview = resetPokemonLeague();
+  assert.ok(preview.champions >= 1 && preview.cooldowns >= 1);
+  assert.equal(read('liga-campeao@test').is_champion, 1, 'sem confirmar nada muda');
+
+  resetPokemonLeague({ apply: true });
+  assert.deepEqual([read('liga-campeao@test').is_champion, read('liga-campeao@test').elite_progress], [0, 0]);
+  assert.equal(read('liga-cooldown@test').last_elite_loss, 0);
+  assert.equal(read('liga-meio@test').elite_progress, 2, 'progresso de quem não venceu a Liga continua');
+  assert.equal(read('liga-campeao@test').badges, JSON.stringify(['b1', 'b2']));
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM trainers WHERE is_champion = 1 OR last_elite_loss > 0').get().n, 0);
 });
 
 test.after(() => {

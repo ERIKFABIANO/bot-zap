@@ -845,7 +845,29 @@ function recoverPendingNpcTeamVictories(userId, groupId) {
   return recovered;
 }
 
+/**
+ * Reset da Liga (ação do dono): tira o título de Campeão de quem o tem (voltam a
+ * enfrentar a Elite Four do zero) e zera o cooldown de 15 dias de TODOS. Não mexe
+ * em insígnias, no progresso de quem ainda não venceu a Liga nem em recompensas já pagas.
+ * Com `apply` falso só conta quem seria afetado.
+ */
+function resetPokemonLeague({ apply = false } = {}) {
+  const db = getDB();
+  const count = sql => db.prepare(sql).get().n;
+  const summary = {
+    champions: count('SELECT COUNT(*) AS n FROM trainers WHERE COALESCE(is_champion, 0) = 1'),
+    cooldowns: count('SELECT COUNT(*) AS n FROM trainers WHERE COALESCE(last_elite_loss, 0) > 0')
+  };
+  if (!apply) return summary;
+  db.transaction(() => {
+    db.prepare('UPDATE trainers SET is_champion = 0, elite_progress = 0, updated_at = ? WHERE COALESCE(is_champion, 0) = 1').run(Date.now());
+    db.prepare('UPDATE trainers SET last_elite_loss = 0 WHERE COALESCE(last_elite_loss, 0) > 0').run();
+  })();
+  return summary;
+}
+
 export {
+  resetPokemonLeague,
   ELITE_FOUR, CHAMPION, getAllGyms, getNextGym, challengeGym,
   simulateGymBattle, challengeEliteFour,
   startGymChallenge, resolveGymBattleOutcome,

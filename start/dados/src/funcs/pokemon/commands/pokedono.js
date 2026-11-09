@@ -9,6 +9,7 @@ import { getOrCreateTrainer, createPokemon, addCoins, addTrainerExp } from '../c
 import { getPokemon, formatPokemonName } from '../core/pokeapi.js';
 import { spawnPokemon, activateSafariBiome, getCurrentBiomeByTime } from '../core/spawn.js';
 import { announceMegaRaid, cancelRaids, createRaid } from '../battle/raid.js';
+import { resetPokemonLeague } from '../battle/gym.js';
 import { sendSpawnMessageWithButtons, sendInteractiveMessage, startAutoSpawn } from './handler.js';
 import { SHOP_ITEMS } from '../economy/shop.js';
 import { POKEBALLS, BERRIES } from '../core/capture.js';
@@ -1088,6 +1089,29 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
       const raidId = Number.parseInt(args[1], 10);
       const closed = cancelRaids(msg.key.remoteJid, Number.isFinite(raidId) ? raidId : null);
       return await reply(sock, msg, closed ? `✅ ${closed} raid(s) encerrada(s) neste grupo, sem recompensa.` : '⚠️ Não há raid aberta neste grupo' + (Number.isFinite(raidId) ? ` com o ID ${raidId}.` : '.'));
+    }
+
+    case 'resetliga':
+    case 'resetarliga':
+    case 'liberarliga': {
+      const confirmed = String(args[1] || '').toLowerCase() === 'confirmar';
+      const summary = resetPokemonLeague({ apply: confirmed });
+      if (!confirmed) {
+        return await reply(sock, msg, `🏆 *RESETAR A LIGA POKÉMON*
+
+• Campeões que perdem o título: *${summary.champions}*
+• Jogadores com cooldown de 15 dias liberado: *${summary.cooldowns}*
+
+Insígnias e o progresso de quem ainda não venceu a Liga não mudam.
+
+Para aplicar, envie: *${prefix}pokedono resetliga confirmar*`);
+      }
+      return await reply(sock, msg, `✅ *LIGA RESETADA!*
+
+• Campeões resetados: *${summary.champions}*
+• Cooldowns removidos: *${summary.cooldowns}*
+
+Todos já podem desafiar a Elite Four.`);
     }
 
     case 'setraidcooldown':
