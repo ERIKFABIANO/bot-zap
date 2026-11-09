@@ -578,9 +578,121 @@ function resolveNpcAction(npcMon, playerMon, playerTypes) {
   return { messages, playerFainted: newPlayerHp <= 0 };
 }
 
-/** Faz o time NPC avançar para o próximo Pokémon vivo. Retorna a mensagem de troca ou null se não houver mais. */
-function advanceNpcTeam(session, npcTeam) {
-  const nextIdx = npcTeam.findIndex(m => Number(m.current_hp) > 0);
+// ─── IA de chefe (Elite Four e Campeão) ────────────────────────────────────
+// Ginásios comuns seguem a IA simples (sempre o melhor golpe). Elite Four e
+// Campeão leem o Pokémon do jogador e: trocam de Pokémon quando estão em
+// desvantagem de tipo, usam itens de cura quando o HP fica baixo e escolhem o
+// melhor Pokémon para entrar quando um desmaia. Estado persistido em
+// `reward_payload.ai` (itens restantes, trocas feitas e turno da última troca).
+const SMART_AI_MODES = Object.freeze({
+  elite: { heals: 2, healPct: 0.5, healBelow: 0.35, healItem: 'Hyper Potion', maxSwitches: 3, curesStatus: false },
+  champion: { heals: 3, healPct: 0.6, healBelow: 0.4, healItem: 'Full Restore', maxSwitches: 5, curesStatus: true }
+});
+const AI_SWITCH_COOLDOWN_TURNS = 3;
+
+function getNpcAi(session) {
+  const cfg = SMART_AI_MODES[session?.mode];
+  if (!cfg) return null;
+  const saved = session.rewardPayload?.ai || {};
+  return { cfg, healsLeft: saved.healsLeft ?? cfg.heals, switches: saved.switches ?? 0, lastSwitchTurn: saved.lastSwitchTurn ?? -99 };
+}
+
+function aiPayload(session, ai) {
+  return JSON.stringify({ ...(session.rewardPayload || {}), ai: { healsLeft: ai.healsLeft, switches: ai.switches, lastSwitchTurn: ai.lastSwitchTurn } });
+}
+
+function bestHitScore(attacker, defenderTypes, attacksOnly = false) {
+  let best = 0;
+  for (const move of attacker.moves || []) {
+    if ((move.pp ?? 1) <= 0) continue;
+    if (attacksOnly && (!(Number(move.power) > 0) || move.damageClass === 'status')) continue;
+    const eff = getTypeEffectiveness(move.type, defenderTypes);
+    const stab = (attacker.types || []).includes(move.type) ? 1.5 : 1;
+    best = Math.max(best, (Number(move.power) || 50) * eff * stab);
+  }
+  return best;
+}
+
+function maxEffectivenessAgainst(attacker, defenderTypes) {
+  let best = 0;
+  for (const move of attacker.moves || []) {
+    if ((move.pp ?? 1) <= 0 || !(Number(move.power) > 0) || move.damageClass === 'status') continue;
+    best = Math.max(best, getTypeEffectiveness(move.type, defenderTypes));
+  }
+  return best || 1;
+}
+
+function matchupScore(npcMon, playerMon, playerTypes) {
+  return bestHitScore(npcMon, playerTypes) / Math.max(1, bestHitScore(playerMon, npcMon.types || ['normal'], true));
+}
+
+function chooseNpcSwitch(npcTeam, activeIdx, playerMon, playerTypes, ai, turn) {
+  if (ai.switches >= ai.cfg.maxSwitches || turn - ai.lastSwitchTurn < AI_SWITCH_COOLDOWN_TURNS) return -1;
+  const active = npcTeam[activeIdx];
+  if (maxEffectivenessAgainst(playerMon, active.types || ['normal']) < 2) return -1; // sem perigo de tipo
+  let best = -1;
+  let bestScore = matchupScore(active, playerMon, playerTypes) * 1.5; // só troca por uma melhora clara
+  npcTeam.forEach((mon, idx) => {
+    if (idx === activeIdx || Number(mon.current_hp) <= 0) return;
+    if (Number(mon.current_hp) / Math.max(1, Number(mon.stat_hp)) < 0.5) return;
+    if (maxEffectivenessAgainst(playerMon, mon.types || ['normal']) >= 2) return;
+    const score = matchupScore(mon, playerMon, playerTypes);
+    if (score > bestScore) { bestScore = score; best = idx; }
+  });
+  return best;
+}
+
+/**
+ * Turno do NPC. Sem `ai` (ginásios comuns) é a IA simples de sempre. Com `ai`:
+ * cura se o HP está baixo, troca se está em desvantagem de tipo, senão ataca.
+ * Retorna também o índice do Pokémon NPC ativo (muda quando ele troca).
+ */
+function npcTakeTurn(session, npcTeam, activeIdx, playerMon, playerTypes, ai) {
+  const npcMon = npcTeam[activeIdx];
+  if (!ai) return { ...resolveNpcAction(npcMon, playerMon, playerTypes), activeIdx };
+  if (Number(npcMon.current_hp) <= 0) return { messages: [], playerFainted: false, activeIdx };
+
+  const trainer = session.npc_label || 'Treinador NPC';
+  const name = formatPokemonName(npcMon.species_name);
+  const maxHp = Math.max(1, Number(npcMon.stat_hp));
+  if (ai.healsLeft > 0 && Number(npcMon.current_hp) / maxHp <= ai.cfg.healBelow) {
+    npcMon.current_hp = Math.min(maxHp, Number(npcMon.current_hp) + Math.ceil(maxHp * ai.cfg.healPct));
+    if (ai.cfg.curesStatus) npcMon.status_condition = 'none';
+    ai.healsLeft -= 1;
+    const left = ai.healsLeft > 0 ? `restam ${ai.healsLeft}` : 'era o último';
+    return {
+      messages: [`🧪 *${trainer}* usou *${ai.cfg.healItem}* em *${name}*!\n❤️ HP de *${name}*: *${npcMon.current_hp}/${maxHp} HP* (${left})`],
+      playerFainted: false, activeIdx
+    };
+  }
+
+  const turn = Number(session.turn) || 1;
+  const swapTo = chooseNpcSwitch(npcTeam, activeIdx, playerMon, playerTypes, ai, turn);
+  if (swapTo !== -1) {
+    ai.switches += 1;
+    ai.lastSwitchTurn = turn;
+    return {
+      messages: [`🔄 *${trainer}* percebeu a desvantagem, recolheu *${name}* e enviou *${formatPokemonName(npcTeam[swapTo].species_name)}*!`],
+      playerFainted: false, activeIdx: swapTo
+    };
+  }
+  return { ...resolveNpcAction(npcMon, playerMon, playerTypes), activeIdx };
+}
+
+/** Faz o time NPC avançar para o próximo Pokémon vivo (na IA de chefe, o de melhor confronto contra o jogador). Retorna a mensagem de troca ou null se não houver mais. */
+function advanceNpcTeam(session, npcTeam, playerMon = null) {
+  let nextIdx = -1;
+  if (playerMon) {
+    const playerTypes = playerMon.types || ['normal'];
+    let bestScore = -Infinity;
+    npcTeam.forEach((mon, idx) => {
+      if (Number(mon.current_hp) <= 0) return;
+      const score = matchupScore(mon, playerMon, playerTypes);
+      if (score > bestScore) { bestScore = score; nextIdx = idx; }
+    });
+  } else {
+    nextIdx = npcTeam.findIndex(m => Number(m.current_hp) > 0);
+  }
   if (nextIdx === -1) return null;
   const nextMon = npcTeam[nextIdx];
   return { index: nextIdx, message: `🔄 *${session.npc_label || 'Treinador NPC'}* enviou *${formatPokemonName(nextMon.species_name)}*!` };
@@ -636,6 +748,7 @@ export async function performPlayerMove(userId, groupId, moveInput) {
   const npcTeam = session.npcTeam.map(m => ({ ...m }));
   let npcMon = npcTeam[session.npc_active_index];
   const playerTypes = playerMon.types || ['normal'];
+  const ai = getNpcAi(session);
   const logLines = [];
 
   // Status do próprio Pokémon antes de agir (queimadura, veneno, sono, etc.)
@@ -683,7 +796,7 @@ export async function performPlayerMove(userId, groupId, moveInput) {
 
   // NPC desmaiou? Avança o time dele automaticamente (sem ação do jogador).
   if (Number(npcMon.current_hp) <= 0) {
-    const advance = advanceNpcTeam(session, npcTeam);
+    const advance = advanceNpcTeam(session, npcTeam, ai ? playerMon : null);
     if (advance) {
       logLines.push(advance.message);
       session.npc_active_index = advance.index;
@@ -695,9 +808,9 @@ export async function performPlayerMove(userId, groupId, moveInput) {
 
   // Se o jogador não desmaiou e o NPC ainda tem Pokémon, ele contra-ataca.
   if (!npcAllFainted && !playerFainted) {
-    const npcAction = resolveNpcAction(npcMon, playerMon, playerTypes);
+    const npcAction = npcTakeTurn(session, npcTeam, session.npc_active_index, playerMon, playerTypes, ai);
     logLines.push(...npcAction.messages);
-    npcTeam[session.npc_active_index] = npcMon;
+    session.npc_active_index = npcAction.activeIdx;
     playerFainted = npcAction.playerFainted;
   }
 
@@ -726,7 +839,8 @@ export async function performPlayerMove(userId, groupId, moveInput) {
     turn: (session.turn || 1) + 1,
     battle_log: JSON.stringify(newLog),
     last_action: now(),
-    expires_at: now() + DEFAULT_TURN_TIMEOUT_MS
+    expires_at: now() + DEFAULT_TURN_TIMEOUT_MS,
+    ...(ai ? { reward_payload: aiPayload(session, ai) } : {})
   });
 
   if (outcome === 'victory' || outcome === 'defeat') {
@@ -769,14 +883,15 @@ export async function performSwitch(userId, groupId, pokemonId) {
   const npcTeam = session.npcTeam.map(m => ({ ...m }));
   const npcMon = npcTeam[session.npc_active_index];
   const playerTypes = target.types || ['normal'];
+  const ai = getNpcAi(session);
   const switchMsg = `🔄 *TROCA!* *${formatPokemonName(target.species_name)}* entrou em campo!`;
   const logLines = [switchMsg];
 
   let playerFainted = false;
   if (Number(npcMon.current_hp) > 0) {
-    const npcAction = resolveNpcAction(npcMon, target, playerTypes);
+    const npcAction = npcTakeTurn(session, npcTeam, session.npc_active_index, target, playerTypes, ai);
     logLines.push(...npcAction.messages);
-    npcTeam[session.npc_active_index] = npcMon;
+    session.npc_active_index = npcAction.activeIdx;
     playerFainted = npcAction.playerFainted;
   }
 
@@ -796,13 +911,15 @@ export async function performSwitch(userId, groupId, pokemonId) {
 
   const updated = persistSession(session, {
     npc_team: JSON.stringify(npcTeam),
+    npc_active_index: session.npc_active_index,
     player_active_id: nextActiveId,
     player_snapshot: JSON.stringify(snapshot),
     status: outcome,
     turn: (session.turn || 1) + 1,
     battle_log: JSON.stringify(newLog),
     last_action: now(),
-    expires_at: now() + DEFAULT_TURN_TIMEOUT_MS
+    expires_at: now() + DEFAULT_TURN_TIMEOUT_MS,
+    ...(ai ? { reward_payload: aiPayload(session, ai) } : {})
   });
 
   if (outcome === 'defeat') {
