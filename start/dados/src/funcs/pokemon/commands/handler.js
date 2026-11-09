@@ -3,6 +3,7 @@ import {getPvpParty} from '../battle/battle.js';
 import {resolveProfileTarget,resolveProfileIdentity,profileIdentityIds} from '../core/profileIdentity.js';
 import {handleRankCommand,guardRankMutation,startRankedRuntime,handleRankModeCommand} from '../ranked/ui.js';
 import {menuInvite} from '../ranked/identity.js';
+import {isRankGroupEnabled} from '../ranked/store.js';
 import { prepareWAMessageMedia, generateWAMessageFromContent, downloadContentFromMessage } from 'whaileys';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -260,6 +261,7 @@ function normalizePokemonCommand(command, args) {
 }
 
 const BOX_TYPE_ALIASES = { fogo: 'fire', agua: 'water', água: 'water', grama: 'grass', eletrico: 'electric', elétrico: 'electric', gelo: 'ice', lutador: 'fighting', veneno: 'poison', terra: 'ground', voador: 'flying', psiquico: 'psychic', psíquico: 'psychic', inseto: 'bug', pedra: 'rock', fantasma: 'ghost', dragao: 'dragon', dragão: 'dragon', sombrio: 'dark', aco: 'steel', aço: 'steel', fada: 'fairy', normal: 'normal' };
+const RANK_HEAL_COMMANDS = new Set(['curar', 'heal', 'centro', 'centropokemon']);
 const BOX_RARITIES = new Set(['comum', 'incomum', 'raro', 'epico', 'épico', 'ultra_raro', 'lendario', 'lendário', 'lendario_raro', 'lendário_raro', 'mitico', 'mítico']);
 
 function parseBoxArgs(args = []) {
@@ -318,6 +320,9 @@ async function handlePokemonCommand(sock, msg, command, args, userId, groupId, p
   try {
     if (cmd==='modorankeado') return await handleRankModeCommand(sock,msg,args,userId,isOwner,prefix);
     if (['rank','ranked','ranqueado','menurank'].includes(cmd)) return await handleRankCommand(sock,msg,userId,groupId,args,prefix);
+    // Nos grupos com modo ranqueado ativo, a cura comum vira a cura da ranqueada:
+    // sem cooldown e somente para os Pokémon dos times competitivos.
+    if (RANK_HEAL_COMMANDS.has(cmd) && groupId?.endsWith('@g.us') && isRankGroupEnabled(groupId)) return await handleRankCommand(sock,msg,userId,groupId,['curar'],prefix);
     if (await guardRankMutation(sock,msg,userId,cmd,args,prefix)) return;
     if (await guardNpcBattleCommand(sock, msg, cmd, userId, groupId)) return;
     switch (cmd) {

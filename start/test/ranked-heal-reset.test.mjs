@@ -80,6 +80,24 @@ test('ranqueada: menu, tela do time e resultado oferecem CURAR TIME; subcomando 
   assert.match(ui, /\['curar','cura','heal'\]\.includes\(cmd\)/);
 });
 
+test('grupo ranqueado: !pkcurar / !pk curar / !centropokemon usam a cura da ranqueada (sem cooldown)', () => {
+  const handler = readFileSync(new URL('../dados/src/funcs/pokemon/commands/handler.js', import.meta.url), 'utf8');
+  assert.match(handler, /const RANK_HEAL_COMMANDS = new Set\(\['curar', 'heal', 'centro', 'centropokemon'\]\);/);
+  const route = handler.indexOf("RANK_HEAL_COMMANDS.has(cmd) && groupId?.endsWith('@g.us') && isRankGroupEnabled(groupId)) return await handleRankCommand(sock,msg,userId,groupId,['curar'],prefix);");
+  const guard = handler.indexOf('if (await guardRankMutation(sock,msg,userId,cmd,args,prefix)) return;');
+  const normalHeal = handler.indexOf('return await cmdCurar(sock, msg, userId, groupId, prefix);');
+  assert.ok(route > 0 && route < guard && route < normalHeal, 'a rota da cura ranqueada vem antes do Centro Pokémon comum');
+  // Aliases pk* chegam ao handler já normalizados para estes nomes.
+  const router = readFileSync(new URL('../dados/src/domains/pokemon/router.js', import.meta.url), 'utf8');
+  assert.match(router, /\['pkcurar', 'curar'\], \['pkheal', 'heal'\], \['centropokemon', 'centropokemon'\], \['pkcentro', 'centropokemon'\]/);
+});
+
+test('isRankGroupEnabled distingue grupo ranqueado de grupo comum', () => {
+  store.setRankGroup('owner@test', 'rank@g.us', true, 'Rank');
+  assert.equal(store.isRankGroupEnabled('rank@g.us'), true);
+  assert.equal(store.isRankGroupEnabled('comum@g.us'), false);
+});
+
 test('Box: filtro de raridade inclui Ultra Raro, Lendário Raro e Mítico na ordem certa', () => {
   const handler = readFileSync(new URL('../dados/src/funcs/pokemon/commands/handler.js', import.meta.url), 'utf8');
   const list = handler.match(/const rarities = (\[\['comum'.*?\]\]);/)[1];
