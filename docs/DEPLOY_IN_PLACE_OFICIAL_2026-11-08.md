@@ -219,3 +219,30 @@ Usa o mesmo banco (`dados/database`), a mesma sessão (`qr-code`) e o mesmo `con
 - Destravar os PokéPets quando o dono decidir (`pet_decay_paused = '0'`).
 - Rotacionar a `OPENCODE_API_KEY` e as chaves Groq.
 - Publicar um release limpo a partir do `main` atual no próximo deploy.
+
+## 2026-11-09 — deploy do `main` e remoção do código antigo
+
+**Por que os commits novos não chegavam ao servidor:** o entrypoint oficial roda um release fixo (`.gameverse-node-production/current-release`) e não busca o GitHub. O container não tem `ssh`, e o deploy automático por HTTPS com token ainda não foi configurado.
+
+**Deploy de `7341a4c`:** os 13 arquivos alterados desde `b49b46c` foram gravados no release em execução, com sha256 conferido arquivo a arquivo. O commit implantado está em `releases/b49b46c…/DEPLOYED_COMMIT`. Testes locais: 197; 188 passaram, 0 falharam, 9 pulados (só Linux).
+
+Conteúdo dos 4 commits novos:
+- Elite Four (nv. 90–96, HP ×1,8) e Campeão (nv. 100, HP ×2,0) com IA de chefe.
+- `!pokedono resetliga`, que pede confirmação.
+- `start/limpar-chaves.mjs`, script **manual** que apaga as chaves E2EE (sender-key, pre-key, session, app-state). Usar só com o bot parado.
+
+**Sessão WhatsApp:** em 09/11, `qr-code` tinha 823 arquivos (eram 1.695 em 08/11). Alguém usou a limpeza de chaves entre um dia e outro. `creds.json` está intacto (mesmo número). Os avisos `SessionError: No sessions` passam conforme as sessões são renegociadas.
+
+**Código antigo removido (autorizado pelo dono):**
+- Raiz: `bootstrap.js`, `package*.json`, `node_modules/`, `biomapokemon/`, `dadospokeapi/`, `tmp/`, `gameverse.zip`, `hiro_*.cjs`, `restaurar_kyogre_taff.mjs`.
+- `dados/src/`: `.scripts/`, `funcs/`, `menus/`, `utils/`, `connect.js`, `index.js`.
+- Cópia local (sem `config.json` e sem segredos): `C:\Users\erikt\.gameverse-backups\codigo-antigo-20261109\`.
+
+**Mantidos:**
+- `dados/src/config.json` (em uso pelo bot novo, via link do release) e `client_secret`.
+- `dados/database`, `dados/logs`, `dados/media`, `dados/midias`, `dados/archive-2026-11-08T032404Z.tar.gz`.
+- `.gameverse-node-production`, `.gv-backups`, `.gv-maint`, `.npm`, `.cache`.
+
+**Rollback a partir de agora:** `npm start` deixou de existir.
+- Voltar código: apontar `current-release` para outro release em `releases/` e reiniciar.
+- Voltar dados: restaurar os backups (R2 `backups/gameverse-oficial/` ou `.gv-backups/`).
