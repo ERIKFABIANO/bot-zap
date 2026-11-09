@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melhorias do Pokémon</title>
+<style>
+  :root{--bg:#120d0c;--card:#1d1615;--line:#33262a;--tx:#f3ece8;--mut:#b9a9a4;--ac:#ffb454;--ok:#6ee7a8;--warn:#ff8a7a;--bl:#7cc4ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
+  main{max-width:900px;margin:0 auto;padding:32px 16px 80px}
+  h1{font-size:2rem;margin:0 0 6px}
+  h2{margin:44px 0 12px;font-size:1.4rem;color:var(--ac)}
+  p.lead{color:var(--mut);margin:0 0 20px}
+  .note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bl);padding:12px 16px;border-radius:8px;color:var(--mut);margin:16px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+  .card h3{margin:0 0 6px;font-size:1.1rem}
+  .card p{margin:6px 0;color:var(--mut)}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .tag{font-size:.78rem;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+  .t-alta{color:var(--ok);border-color:var(--ok)}
+  .t-med{color:var(--ac);border-color:var(--ac)}
+  .t-baixa{color:var(--warn);border-color:var(--warn)}
+  .t-bug{color:var(--warn);border-color:var(--warn)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.95rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--ac)}
+  .wrap{overflow-x:auto}
+  code{background:#2a1f1e;padding:1px 6px;border-radius:5px;font-size:.9em}
+  @media(max-width:560px){h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Melhorias do Pokémon</h1>
+  <p class="lead">Ideias para o bot, sem mexer em aparições (spawn), que ficam para depois. Nada daqui foi alterado no código.</p>
+
+  <div class="note">
+    Como ler: cada ideia tem <b>impacto</b> (o quanto melhora o jogo) e <b>esforço</b> (o quanto dá trabalho). As marcadas como <b>já visto no código</b> eu confirmei durante nossas conversas. As demais são sugestões minhas, ainda sem checar o código a fundo, então confirmo antes de qualquer implementação.
+  </div>
+
+  <h2>1. Resumo: por onde começar</h2>
+  <div class="wrap">
+  <table>
+    <tr><th>Prioridade</th><th>Melhoria</th><th>Impacto</th><th>Esforço</th></tr>
+    <tr><td>1</td><td>Organizar grupos da ranqueada (listar e desligar em lote)</td><td>Alto</td><td>Baixo</td></tr>
+    <tr><td>2</td><td>Remover o Ovo da Sorte que ainda existe no código</td><td>Médio</td><td>Baixo</td></tr>
+    <tr><td>3</td><td>Comando de dono para ver a distribuição real da Pokédex</td><td>Médio</td><td>Baixo</td></tr>
+    <tr><td>4</td><td>Mega Raid mais completa (recompensas e ranking de dano)</td><td>Alto</td><td>Médio</td></tr>
+    <tr><td>5</td><td>Conquistas com mais itens e recompensas</td><td>Alto</td><td>Médio</td></tr>
+    <tr><td>6</td><td>Mercado: busca por nome e histórico de vendas</td><td>Médio</td><td>Médio</td></tr>
+    <tr><td>7</td><td>Missões diárias e semanais</td><td>Alto</td><td>Médio</td></tr>
+  </table>
+  </div>
+
+  <h2>2. Organização e administração</h2>
+
+  <div class="card">
+    <h3>Gerenciar grupos da ranqueada</h3>
+    <p>Hoje a ranqueada liga e desliga grupo por grupo, rodando <code>!modorankeado on/off</code> dentro de cada um. Você disse que o grupo principal veio ativado e virou bagunça. Dá para ter um comando de dono que lista em quais grupos ela está ativa, desliga todos de uma vez e deixa ligado só o que você escolher.</p>
+    <p>Também vale restringir esse comando só a você e à Kim, como você pediu.</p>
+    <div class="tags"><span class="tag t-alta">Impacto alto</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Relatório do dono: distribuição real da Pokédex</h3>
+    <p>Um comando que mostra quantos Pokémon de cada espécie existem no jogo, quantos jogadores têm cada um e quais espécies ninguém capturou ainda. Ajuda a decidir o que mexer depois, em vez de adivinhar.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Relatório do dono: timers de spawn por grupo</h3>
+    <p>Cada grupo tem o seu tempo de aparição (padrão de 15 minutos, com variação de 20%). Um comando que lista isso por grupo evita ter que olhar no banco. É só leitura e não muda a regra de spawn.</p>
+    <div class="tags"><span class="tag t-baixa">Impacto baixo</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <h2>3. Limpezas e inconsistências</h2>
+
+  <div class="card">
+    <h3>Ovo da Sorte ainda existe <span class="tag t-bug">já visto no código</span></h3>
+    <p>A Kim disse que foi removido, mas ele continua como item de loja, no menu da loja, nas recompensas de caixas (lootbox) e no XP em dobro. Ou ele volta de propósito, ou sai de todos esses lugares. Hoje ele está num meio-termo que confunde.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Código de clima e eventos sem uso <span class="tag t-bug">já visto no código</span></h3>
+    <p>O bônus de clima do spawn (<code>spawnBonus</code>) e as listas de Pokémon especiais de evento não são usados em lugar nenhum. Como aparições ficam para depois, o ideal é anotar isso e decidir lá: ligar ou apagar.</p>
+    <div class="tags"><span class="tag t-baixa">Impacto baixo</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Raridade segue o número da espécie, não a força <span class="tag t-bug">já visto no código</span></h3>
+    <p>A raridade de um Pokémon é definida pelo número da Pokédex, não pelo quanto ele é forte. Isso é parte da regra de spawn, então fica para a etapa de aparições. Anoto aqui só para não perder.</p>
+    <div class="tags"><span class="tag t-baixa">Impacto baixo</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <h2>4. Batalha e raids</h2>
+
+  <div class="card">
+    <h3>Mega Raid: ranking de dano e recompensa por contribuição</h3>
+    <p>A Mega Raid agora começa com 70 mil de HP e sobe por nível. Ao fim, mostrar um ranking de quem causou mais dano e dar recompensa proporcional (moedas, itens, chance de Mega Stone ou item raro) deixa a raid mais competitiva.</p>
+    <div class="tags"><span class="tag t-alta">Impacto alto</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Aviso antes de a raid acabar</h3>
+    <p>Uma mensagem automática quando faltar pouco tempo ou pouco HP do chefe, para chamar o grupo de volta. Combina com a marcação de membros que já fizemos.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Histórico de batalhas</h3>
+    <p>Um comando que mostra as últimas batalhas do jogador (contra quem, resultado, time usado). Ajuda a entender derrotas e a resolver reclamações sobre a ranqueada.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <h2>5. Economia</h2>
+
+  <div class="card">
+    <h3>Mercado: busca por nome e filtros extras</h3>
+    <p>O mercado já lista tudo, com paginação e sem taxa. O próximo passo natural é buscar por nome da espécie e filtrar por faixa de preço, nível ou IV. Com centenas de anúncios, só paginar fica cansativo.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Mercado: histórico de preços</h3>
+    <p>Mostrar o preço médio das últimas vendas de uma espécie ajuda o vendedor a precificar e reduz anúncios absurdos.</p>
+    <div class="tags"><span class="tag t-baixa">Impacto baixo</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Aviso quando o anúncio vende</h3>
+    <p>Notificar o vendedor no grupo quando o Pokémon dele for comprado, com o valor recebido. Como agora ele recebe 100%, vale mostrar isso.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <h2>6. Progressão e engajamento</h2>
+
+  <div class="card">
+    <h3>Mais conquistas e recompensas</h3>
+    <p>As conquistas agora aparecem no perfil no lugar das curtidas (<code>CONQUISTAS x/total</code>). Dá para ampliar a lista (capturas, raids, ranqueada, mercado, trocas) e dar uma recompensa a cada marco, com título exibido no perfil.</p>
+    <div class="tags"><span class="tag t-alta">Impacto alto</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Missões diárias e semanais</h3>
+    <p>Metas simples ("capture 5", "vença 2 batalhas", "participe de uma raid") com recompensa. É a forma mais barata de fazer o jogador voltar todo dia.</p>
+    <div class="tags"><span class="tag t-alta">Impacto alto</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Ranking por categoria</h3>
+    <p>Além do ranking geral, rankings separados de captura, raid, ranqueada e Pokédex. Dá mais chances de cada jogador aparecer em algum lugar.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <h2>7. Qualidade de vida</h2>
+
+  <div class="card">
+    <h3>Ajuda por categoria</h3>
+    <p>Um menu de ajuda do Pokémon dividido em captura, batalha, mercado, ranqueada e conta, em vez de uma lista só. Fica mais fácil para quem entrou agora.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Mensagens de erro mais claras</h3>
+    <p>Quando um comando falha (preço inválido, Pokémon em batalha, time incompleto), explicar o motivo e mostrar o comando certo. Já fizemos isso em alguns pontos, como o mercado.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço baixo</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Mais testes automáticos</h3>
+    <p>Hoje há uma boa base de testes (131 passando na última rodada completa). Cobrir também ranqueada, trocas e conquistas protege contra regressões quando mexermos nessas áreas.</p>
+    <div class="tags"><span class="tag t-med">Impacto médio</span><span class="tag">Esforço médio</span></div>
+  </div>
+
+  <h2>8. Fora do escopo agora</h2>
+  <div class="note">
+    Aparições (spawn): regras de bioma, raridade, Megas e Pokémon de evento, banimento dos deuses e novos Pokémon. Já existe o estudo em <code>estudo-regra-spawn.html</code> e a revisão em <code>pokemon-faltam-spawnar.html</code> para a conversa com a Kim.
+  </div>
+</main>
+</body>
+</html>

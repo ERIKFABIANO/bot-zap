@@ -33,13 +33,13 @@ function getGymPlayerTeamLimit(difficulty) {
 
 // Multiplicador de dificuldade aplicado SOMENTE ao HP máximo/inicial dos Pokémon
 // NPC (ataque, defesa, velocidade, nível, precisão e golpes não mudam).
-// Ginásios 1-3: 1.15 | 4-6: 1.20 | 7: 1.25 | 8 (Giovanni): 1.50 | Elite Four (incl. Lance): 1.50 | Campeão: 1.30.
-const NPC_HP_MULTIPLIER_ELITE = 1.50;
-const NPC_HP_MULTIPLIER_CHAMPION = 1.30;
+// Ginásios 1-3: 1.15 | 4-6: 1.20 | 7: 1.25 | 8 (Giovanni): 1.50 | Elite Four (incl. Lance): 1.80 | Campeão: 2.00.
+const NPC_HP_MULTIPLIER_ELITE = 1.80;
+const NPC_HP_MULTIPLIER_CHAMPION = 2.00;
 
 // Nível dos Pokémon NPC por ginásio (sobrescreve o nível gravado em `gyms.leader_pokemon`,
 // que só é semeado em bancos novos). Ginásio 8 (Giovanni): todos no Nv. 90.
-// Elite Four: nível por treinador direto em ELITE_FOUR (Lorelei 70, Bruno 73, Agatha 76, Lance 80).
+// Elite Four: nível por treinador direto em ELITE_FOUR (Lorelei 90, Bruno 92, Agatha 94, Lance 96).
 const GYM_NPC_LEVEL_OVERRIDES = Object.freeze({ 8: 90 });
 
 function getGymNpcSpecs(gym) {
@@ -88,54 +88,57 @@ const ELITE_FOUR = [
   {
     name: 'Lorelei', type: 'ice',
     pokemon: [
-      { id: 87, name: 'dewgong', level: 70 },
-      { id: 91, name: 'cloyster', level: 70 },
-      { id: 80, name: 'slowbro', level: 70 },
-      { id: 124, name: 'jynx', level: 70 },
-      { id: 131, name: 'lapras', level: 70 }
+      { id: 91, name: 'cloyster', level: 90 },
+      { id: 80, name: 'slowbro', level: 90 },
+      { id: 124, name: 'jynx', level: 90 },
+      { id: 473, name: 'mamoswine', level: 90 },
+      { id: 131, name: 'lapras', level: 90 }
     ]
   },
   {
     name: 'Bruno', type: 'fighting',
     pokemon: [
-      { id: 95, name: 'onix', level: 73 },
-      { id: 107, name: 'hitmonchan', level: 73 },
-      { id: 106, name: 'hitmonlee', level: 73 },
-      { id: 95, name: 'onix', level: 73 },
-      { id: 68, name: 'machamp', level: 73 }
+      { id: 208, name: 'steelix', level: 92 },
+      { id: 107, name: 'hitmonchan', level: 92 },
+      { id: 106, name: 'hitmonlee', level: 92 },
+      { id: 62, name: 'poliwrath', level: 92 },
+      { id: 68, name: 'machamp', level: 92 }
     ]
   },
   {
     name: 'Agatha', type: 'ghost',
     pokemon: [
-      { id: 94, name: 'gengar', level: 76 },
-      { id: 93, name: 'haunter', level: 76 },
-      { id: 94, name: 'gengar', level: 76 },
-      { id: 42, name: 'golbat', level: 76 },
-      { id: 94, name: 'gengar', level: 76 }
+      { id: 169, name: 'crobat', level: 94 },
+      { id: 24, name: 'arbok', level: 94 },
+      { id: 94, name: 'gengar', level: 94 },
+      { id: 94, name: 'gengar', level: 94 },
+      { id: 94, name: 'gengar', level: 94 }
     ]
   },
   {
     name: 'Lance', type: 'dragon',
     pokemon: [
-      { id: 148, name: 'dragonair', level: 80 },
-      { id: 148, name: 'dragonair', level: 80 },
-      { id: 130, name: 'gyarados', level: 80 },
-      { id: 142, name: 'aerodactyl', level: 80 },
-      { id: 149, name: 'dragonite', level: 80 }
+      { id: 130, name: 'gyarados', level: 96 },
+      { id: 142, name: 'aerodactyl', level: 96 },
+      { id: 230, name: 'kingdra', level: 96 },
+      { id: 6, name: 'charizard', level: 96 },
+      { id: 149, name: 'dragonite', level: 96 },
+      { id: 149, name: 'dragonite', level: 96 }
     ]
   }
 ];
 
+// Campeão (Blue): o último desafio da Liga, todos os Pokémon no Nv.100 (o máximo) e o time
+// mais forte da Liga, ás por último e sem teto de nível para o jogador.
 const CHAMPION = {
   name: 'Blue', title: 'Campeão',
   pokemon: [
-    { id: 18, name: 'pidgeot', level: 59 },
-    { id: 103, name: 'exeggutor', level: 59 },
-    { id: 112, name: 'rhydon', level: 61 },
-    { id: 65, name: 'alakazam', level: 65 },
-    { id: 130, name: 'gyarados', level: 63 },
-    { id: 6, name: 'charizard', level: 65 }
+    { id: 65, name: 'alakazam', level: 100 },
+    { id: 248, name: 'tyranitar', level: 100 },
+    { id: 376, name: 'metagross', level: 100 },
+    { id: 445, name: 'garchomp', level: 100 },
+    { id: 149, name: 'dragonite', level: 100 },
+    { id: 6, name: 'charizard', level: 100 }
   ]
 };
 

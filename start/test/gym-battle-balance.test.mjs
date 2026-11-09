@@ -183,14 +183,14 @@ async function runLance(teamStats) {
   }
 }
 
-test('Lance (Nv.80, HP x1.5): equipe realista vence por pouco e equipe mais fraca perde (dificuldade caracterizada, determinístico)', async () => {
+test('Lance (Nv.96, HP x1.8): equipe forte vence por pouco e equipe ~18% mais fraca perde (dificuldade caracterizada, determinístico)', async () => {
   // Estratégia ingênua (sempre o 1º golpe, sem escolher tipo), Math.random fixo.
-  // 300/250/200 (HP/Atk/Def, Nv.90) ~ time realista: vence deixando 1 sobrevivente.
-  const realistic = await runLance({ level: 90, hp: 300, atk: 250, def: 200 });
+  // 440/350/280 (HP/Atk/Def, Nv.90): o mínimo para vencer. Antes da Liga mais difícil, 300/250/200 já bastava.
+  const realistic = await runLance({ level: 90, hp: 440, atk: 350, def: 280 });
   assert.equal(realistic.status, 'victory');
   assert.ok(realistic.playerSnapshot.filter(m => Number(m.current_hp) > 0).length <= 2, 'vitória apertada: Lance continua difícil');
-  // 240/200/160: ~20% abaixo, perde.
-  const weaker = await runLance({ level: 90, hp: 240, atk: 200, def: 160 });
+  // 360/300/240: ~18% abaixo, perde.
+  const weaker = await runLance({ level: 90, hp: 360, atk: 300, def: 240 });
   assert.equal(weaker.status, 'defeat');
 });
 
@@ -696,10 +696,10 @@ test('Campeão para membro comum exige elite_progress >= 4', async () => {
 });
 
 // ─── Multiplicador de HP dos NPCs (só HP; demais stats iguais) ─────────────────
-test('getNpcHpMultiplier: ginásios 1-3 = 1.15, 4-6 = 1.20, 7 = 1.25, 8 = 1.50, Elite Four = 1.50, Campeão = 1.30', () => {
+test('getNpcHpMultiplier: ginásios 1-3 = 1.15, 4-6 = 1.20, 7 = 1.25, 8 = 1.50, Elite Four = 1.80, Campeão = 2.00', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(d => getNpcHpMultiplier('gym', d)), [1.15, 1.15, 1.15, 1.2, 1.2, 1.2, 1.25, 1.5]);
-  assert.equal(getNpcHpMultiplier('elite'), 1.5);
-  assert.equal(getNpcHpMultiplier('champion'), 1.3);
+  assert.equal(getNpcHpMultiplier('elite'), 1.8);
+  assert.equal(getNpcHpMultiplier('champion'), 2);
 });
 
 async function withFixedRandom(fn) {
@@ -759,13 +759,13 @@ test('Ginásio/Elite/Campeão montam o time NPC com o multiplicador da etapa (HP
     }
 
     const elite = await startEliteFourChallenge(ownerId, 'g-hp-elite', { isOwner: true });
-    await check(elite.session, ELITE_FOUR[0].pokemon, 1.5);
+    await check(elite.session, ELITE_FOUR[0].pokemon, 1.8);
     end(elite.session);
 
     db.prepare('UPDATE trainers SET elite_progress = 3 WHERE id = ?').run(ownerId);
     const lance = await startEliteFourChallenge(ownerId, 'g-hp-lance', { isOwner: true });
     assert.equal(lance.session.npc_label, 'Lance');
-    await check(lance.session, ELITE_FOUR[3].pokemon, 1.5);
+    await check(lance.session, ELITE_FOUR[3].pokemon, 1.8);
 
     // Retomada/ataque não reaplica o multiplicador: o HP máximo de todo o time NPC segue o mesmo.
     const maxHpBefore = lance.session.npcTeam.map(m => m.stat_hp);
@@ -775,7 +775,7 @@ test('Ginásio/Elite/Campeão montam o time NPC com o multiplicador da etapa (HP
     end(lance.session);
 
     const champ = await startChampionChallenge(ownerId, 'g-hp-champ', { isOwner: true });
-    await check(champ.session, CHAMPION.pokemon, 1.3);
+    await check(champ.session, CHAMPION.pokemon, 2);
   });
 });
 
@@ -924,7 +924,7 @@ test('Campeão não recebe teto de nível: Pokémon Nv.100 luta como 100 com os 
   assert.ok(!res.levelCap, 'Campeão não tem teto de nível');
 });
 
-test('níveis dos NPCs: Giovanni (ginásio 8) todos Nv.90; Elite 70/73/76/80 uniformes; demais ginásios e Campeão inalterados', async () => {
+test('níveis dos NPCs: Giovanni (ginásio 8) todos Nv.90; Elite 90/92/94/96; Campeão Nv.100; demais ginásios inalterados', async () => {
   const gym8 = gymByDifficulty(8);
   assert.ok(getGymNpcSpecs(gym8).every(spec => spec.level === 90), 'todos os Pokémon do Giovanni no Nv.90');
   assert.equal(getGymNpcSpecs(gym8).length, JSON.parse(gym8.leader_pokemon).length);
@@ -932,10 +932,10 @@ test('níveis dos NPCs: Giovanni (ginásio 8) todos Nv.90; Elite 70/73/76/80 uni
     assert.deepEqual(getGymNpcSpecs(gymByDifficulty(d)), JSON.parse(gymByDifficulty(d).leader_pokemon), `ginásio ${d} inalterado`);
   }
   const eliteLevels = ELITE_FOUR.map(member => [...new Set(member.pokemon.map(p => p.level))]);
-  assert.deepEqual(eliteLevels, [[70], [73], [76], [80]]);
+  assert.deepEqual(eliteLevels, [[90], [92], [94], [96]]);
   assert.deepEqual(ELITE_FOUR.map(m => m.name), ['Lorelei', 'Bruno', 'Agatha', 'Lance']);
-  assert.deepEqual(CHAMPION.pokemon.map(p => p.level), [59, 59, 61, 65, 63, 65]);
-  assert.equal(getNpcHpMultiplier('champion'), 1.3);
+  assert.deepEqual(CHAMPION.pokemon.map(p => p.level), [100, 100, 100, 100, 100, 100]);
+  assert.equal(getNpcHpMultiplier('champion'), 2);
 
   // Na batalha: o time montado realmente usa esses níveis.
   const ownerId = freshOwnerId();
@@ -945,7 +945,7 @@ test('níveis dos NPCs: Giovanni (ginásio 8) todos Nv.90; Elite 70/73/76/80 uni
   assert.ok(giovanni.session.npcTeam.every(m => m.level === 90));
   db.prepare("UPDATE npc_battles SET status = 'fled', snapshot_applied = 1 WHERE id = ?").run(giovanni.session.id);
   const lorelei = await startEliteFourChallenge(ownerId, 'g-lvl-e', { isOwner: true });
-  assert.ok(lorelei.session.npcTeam.every(m => m.level === 70));
+  assert.ok(lorelei.session.npcTeam.every(m => m.level === 90));
 });
 
 test.after(() => {
