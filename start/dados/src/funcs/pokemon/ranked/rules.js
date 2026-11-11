@@ -7,6 +7,8 @@ export const RANKS = [
   ['lider-de-ginasio','Líder de Ginásio',1950,80,44],['elite-dos-quatro','Elite dos Quatro',2450,90,48],
   ['campeao','Campeão',3000,95,52],['mestre-pokemon','Mestre Pokémon',3600,100,56]
 ].map(([id,name,minRP,maxLevel,basePoints],index)=>Object.freeze({id,name,minRP,maxLevel,basePoints,index}));
+/** Trocas voluntárias por jogador em cada partida (troca após desmaio não conta). */
+export const RANK_MAX_SWITCHES = 5;
 export const DEFAULT_RULES = { version:1, ranks:RANKS, teamSize:3, seasonDays:30, challengeMs:300000, turnMs:60000, reconnectMs:120000, bannedForms:['is_mega','is_gigantamax','is_tera'], bannedSpecies:[], allowHeldItems:false };
 export class RankError extends Error { constructor(message,code='RANK_INVALID'){super(message);this.name='RankError';this.code=code;} }
 export const requireRank=(condition,message,code)=>{if(!condition)throw new RankError(message,code);};

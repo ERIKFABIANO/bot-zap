@@ -237,8 +237,15 @@ export function resolveCombatTurn(own,enemy,ownIndex,enemyIndex,move,options={})
   out.nextActor=own[ownIndex].current_hp<=0?'own':'enemy';
   out.winner=alive(own)<0?'enemy':alive(enemy)<0?'own':null;
   out.ownIndex=ownIndex;out.enemyIndex=enemyIndex;
+  // autoSwitch=false (ranqueada, como na Liga): com 2+ reservas vivas o dono do
+  // Pokémon desmaiado escolhe o substituto; com só 1 reserva a troca é automática.
+  const autoSwitch=options.autoSwitch!==false;
   if(!out.winner)for(const [team,key,index] of [[own,'ownIndex',ownIndex],[enemy,'enemyIndex',enemyIndex]]){
-    if(team[index].current_hp<=0){out[key]=alive(team);team[index].stat_stages={};out.messages.push(`🔄 *TROCA AUTOMÁTICA!* *${formatPokemonName(team[out[key]].species_name)}* entrou no campo!`);}
+    if(team[index].current_hp>0)continue;
+    team[index].stat_stages={};
+    const reserves=team.filter((p,i)=>i!==index&&p.current_hp>0).length;
+    if(!autoSwitch&&reserves>1){out.messages.push(`💀 *${formatPokemonName(team[index].species_name)}* desmaiou! Escolha o próximo Pokémon em 🔄 TROCAR.`);continue;}
+    out[key]=alive(team);out.messages.push(`🔄 *TROCA AUTOMÁTICA!* *${formatPokemonName(team[out[key]].species_name)}* entrou no campo!`);
   }
   return out;
 }

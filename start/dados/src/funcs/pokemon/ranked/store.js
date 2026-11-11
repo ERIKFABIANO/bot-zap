@@ -53,6 +53,8 @@ export function rankedDB(){
     db.prepare('UPDATE rank_config SET enabled=EXISTS(SELECT 1 FROM rank_groups WHERE enabled=1) WHERE id=1').run();
   }).immediate();
   resetRankTeamsOnce(db);
+  // Contador de trocas voluntárias de cada lado (limite RANK_MAX_SWITCHES).
+  for(const column of ['switches_a','switches_b'])if(!db.prepare('PRAGMA table_info(rank_matches)').all().some(c=>c.name===column))db.exec(`ALTER TABLE rank_matches ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
   ensureProgressionSchema(db);
   migrateRankPointFloor(db);
   migrateRankProgression(db);
@@ -251,7 +253,7 @@ export function acceptChallenge(id,userId,groupId,preparedTeam,rawTeam,now=Date.
   }).immediate();
 }
 export function persistMatch(m,now=Date.now(),notice=""){
-  rankedDB().prepare('UPDATE rank_matches SET team_a=?,team_b=?,active_a=?,active_b=?,turn_user=?,turn_no=?,version=?,expires_at=?,grace_used=?,log=? WHERE id=? AND status=\'active\'').run(JSON.stringify(m.teamA),JSON.stringify(m.teamB),m.active_a,m.active_b,m.turn_user,m.turn_no,m.version,m.expires_at,m.grace_used,JSON.stringify(m.battleLog.slice(-60)),m.id);
+  rankedDB().prepare('UPDATE rank_matches SET team_a=?,team_b=?,active_a=?,active_b=?,turn_user=?,turn_no=?,version=?,expires_at=?,grace_used=?,log=?,switches_a=?,switches_b=? WHERE id=? AND status=\'active\'').run(JSON.stringify(m.teamA),JSON.stringify(m.teamB),m.active_a,m.active_b,m.turn_user,m.turn_no,m.version,m.expires_at,m.grace_used,JSON.stringify(m.battleLog.slice(-60)),m.switches_a||0,m.switches_b||0,m.id);
   enqueue('turn:'+m.id+':'+m.version,'turn',m.id,m.group_id,{version:m.version,notice});return matchById(m.id);
 }
 export function finishMatch(id,winnerId,reason='victory',now=Date.now()){

@@ -1,7 +1,7 @@
 import {getPokemon,getMove} from '../core/pokeapi.js';
 import {normalizeCombatMove, selectCombatMove, STRUGGLE, resolveCombatMove, resolveCombatTurn, resolveCombatSwitch} from '../battle/combatEngine.js';
 import {rankedDB,matchById,persistMatch,finishMatch,requireNoOtherBattle,loadTeam,createChallenge,acceptChallenge,challengeById,player,gate,cancelChallenges,audit} from './store.js';
-import {requireRank,RankError,matchTerms} from './rules.js';
+import {requireRank,RankError,matchTerms,RANK_MAX_SWITCHES} from './rules.js';
 const clone=value=>JSON.parse(JSON.stringify(value));
 export async function prepareTeam(members){
   return Promise.all(members.map(async mon=>{
@@ -51,6 +51,12 @@ export function performRankAction(userId,groupId,id,version,action,value,now=Dat
     let notice='';
     if(action==='trocar'){
       const index=own.findIndex(p=>String(p.id)===String(value));requireRank(index>=0&&own[index].current_hp>0&&index!==m[ownKey],'Escolha uma reserva viva do seu time competitivo.');
+      // Troca depois de desmaio é obrigatória e não conta; as voluntárias são limitadas.
+      const forced=own[m[ownKey]].current_hp<=0,switchKey=author?'switches_a':'switches_b';
+      if(!forced){
+        requireRank((m[switchKey]||0)<RANK_MAX_SWITCHES,`Você já usou as ${RANK_MAX_SWITCHES} trocas desta partida. Agora só é possível trocar quando um Pokémon desmaiar.`);
+        m[switchKey]=(m[switchKey]||0)+1;
+      }
       audit(userId,'battle_action',m.id,{turn:m.turn_no,version:m.version,action,value},now);
       const switched=resolveCombatSwitch(own,m[ownKey],index);m[ownKey]=switched.index;m.battleLog.push(switched.message);
       notice=switched.message;
@@ -61,7 +67,7 @@ export function performRankAction(userId,groupId,id,version,action,value,now=Dat
       const move=selectCombatMove(attacker,value);
       requireRank(move&&(move===STRUGGLE||move.pp>0),'Golpe inválido ou sem PP.');
       audit(userId,'battle_action',m.id,{turn:m.turn_no,version:m.version,action,value},now);
-      const result=resolveCombatTurn(own,enemy,m[ownKey],m[enemyKey],move);
+      const result=resolveCombatTurn(own,enemy,m[ownKey],m[enemyKey],move,{autoSwitch:false});
       m.battleLog.push(...result.messages);m[ownKey]=result.ownIndex;m[enemyKey]=result.enemyIndex;
       notice=result.messages.join('\n\n');
       if(result.winner){persistMatch(m,now);return finishMatch(m.id,result.winner==='own'?userId:opponent,'victory',now);}
