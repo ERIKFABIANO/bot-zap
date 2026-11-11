@@ -16,7 +16,7 @@ import { spawnPokemon, getActiveSpawn, formatSpawnMessage } from '../core/spawn.
 import { attemptCapture, POKEBALLS, BERRIES, useBerry } from '../core/capture.js';
 import { startPvPBattle, acceptBattle, executeAttack, fleeBattle, getActiveBattle, switchPokemon, useBattleItem, parseBattle } from '../battle/battle.js';
 import { challengeGym, getAllGyms, getGymRequirements, startGymChallenge, startEliteFourChallenge, startChampionChallenge, resolveNpcTeamBattleOutcome, recoverPendingNpcTeamVictories } from '../battle/gym.js';
-import { getActiveNpcTeamBattle, performPlayerMove as performNpcTeamAttack, performSwitch as performNpcTeamSwitch, fleeNpcTeamBattle, computeSurvivorCounts, isAwaitingPlayerSwitch, getSnapshotPokemon } from '../battle/npcBattle.js';
+import { getActiveNpcTeamBattle, performPlayerMove as performNpcTeamAttack, performSwitch as performNpcTeamSwitch, fleeNpcTeamBattle, computeSurvivorCounts, isAwaitingPlayerSwitch, getSnapshotPokemon, useNpcBattleItem, getLeagueItemOptions } from '../battle/npcBattle.js';
 import { announceMegaRaid, createRaid, joinRaid, attackRaidBoss, getActiveRaids, checkRaidCooldown } from '../battle/raid.js';
 import { startNpcBattle, buildNpcPanelMessage, getNpcBattleCooldownStatus } from '../battle/npc.js';
 import { createClan, joinClan, leaveClan, getUserClan, getClanRanking, formatClanInfo } from '../social/clan.js';
@@ -110,6 +110,8 @@ const NPC_BATTLE_LOCKED_COMMANDS = new Set([
   'guardar', 'remover', 'remtime',
   'lider', 'lead',
   'vender', 'sell', 'mercado', 'market', 'comprarpm', 'buypm', 'lance', 'bid', 'cancelar', 'cancel',
+  // Itens da Liga saem do inventário: compre antes de entrar, não no meio da luta.
+  'comprar', 'buy',
   'doar', 'evoluir', 'evolve', 'sintese', 'sintesepokemon', 'fusao', 'fuse',
   'berry', 'berries', 'fruta', 'frutas', 'usar',
   'pet', 'pokepet', 'fazenda', 'farm',
@@ -2558,11 +2560,15 @@ async function cmdFlee(sock, msg, userId, groupId) {
 async function cmdUseItemInBattle(sock, msg, userId, groupId, args, prefix) {
   const npcTeamBattle = getActiveNpcTeamBattle(userId, groupId);
   if (npcTeamBattle) {
-    // Decisão documentada (docs/COMBATE_GINASIO_2_0.md): itens — incluindo
-    // revives — ficam desabilitados DENTRO de batalhas de Ginásio/Elite
-    // Four/Campeão nesta versão, para não trivializar a derrota em um modo
-    // PvE sem permadeath. Cure/revive seu time com !curar entre batalhas.
-    return await reply(sock, msg, '❌ Itens ainda não podem ser usados durante batalhas de Ginásio/Elite Four/Campeão nesta versão. Use *!curar* antes de desafiar novamente.');
+    // Ginásios: sem itens. Elite Four/Campeão: itens de cura do inventário,
+    // limitados por batalha (useNpcBattleItem / PLAYER_LEAGUE_ITEM_LIMIT).
+    const result = await useNpcBattleItem(userId, groupId, args[0]);
+    if (!result.success) return await reply(sock, msg, result.message);
+    if (result.battleEnded) {
+      const outcome = resolveNpcTeamBattleOutcome(result.session);
+      return await reply(sock, msg, `${result.message}\n\n${outcome.message}`);
+    }
+    return await sendNpcTeamBattleScreen(sock, msg, userId, groupId, result.session, result.message, prefix);
   }
 
   const itemKey = args[0]?.toLowerCase();
@@ -2697,20 +2703,22 @@ async function sendNpcTeamBattleScreen(sock, msg, userId, groupId, session, cust
     }
     buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📊 STATUS', id: `${prefix}pk statusbatalha` }) });
     buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📜 HISTÓRICO', id: `${prefix}pk historicobatalha` }) });
+    // Liga (Elite Four/Campeão): itens de cura do inventário, limitados por batalha.
+    // Ginásios comuns continuam sem itens.
+    const league = getLeagueItemOptions(session, userId);
+    let itemRows;
+    if (!league.allowed) {
+      itemRows = [{ header: 'Indisponível nos ginásios', title: 'Use !curar antes da próxima batalha', description: 'Itens só podem ser usados na Elite Four e contra o Campeão.', id: `${prefix}pk curar` }];
+    } else if (league.remaining <= 0) {
+      itemRows = [{ header: `Itens usados: ${league.used}/${league.limit}`, title: 'Limite desta batalha atingido', description: 'Você já usou seu item nesta batalha.', id: `${prefix}pk statusbatalha` }];
+    } else if (!league.items.length) {
+      itemRows = [{ header: `Pode usar ${league.remaining} item nesta batalha`, title: 'Você não tem itens de cura', description: 'Compre Potion, Hyper Potion, Full Restore... na loja antes de desafiar.', id: `${prefix}pk loja` }];
+    } else {
+      itemRows = league.items.slice(0, 10).map(item => ({ header: `Pode usar ${league.remaining} nesta batalha • você tem ${item.count}`, title: `🧪 ${item.name}`, description: item.description, id: `${prefix}pk usaritem ${item.key}` }));
+    }
     buttons.push({
       name: 'single_select',
-      buttonParamsJson: JSON.stringify({
-        title: '🎒 ITENS',
-        sections: [{
-          title: 'Itens em combate',
-          rows: [{
-            header: 'Indisponível nesta versão',
-            title: 'Use !curar antes da próxima batalha',
-            description: 'Itens durante Ginásio/Elite Four/Campeão ainda não foram liberados (decisão documentada em docs/COMBATE_GINASIO_2_0.md)',
-            id: `${prefix}pk curar`
-          }]
-        }]
-      })
+      buttonParamsJson: JSON.stringify({ title: '🎒 ITENS', sections: [{ title: 'Itens em combate', rows: itemRows }] })
     });
     buttons.push({ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏃 DESISTIR', id: `${prefix}pk fugir` }) });
 

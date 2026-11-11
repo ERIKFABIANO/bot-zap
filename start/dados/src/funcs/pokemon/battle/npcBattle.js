@@ -22,6 +22,7 @@ import { getParty, getPokemonById, generateMovesForPokemon } from '../core/train
 import { getPokemon, getMove, calculateStats, generateIVs, generateEVs, getRandomNature, formatPokemonName } from '../core/pokeapi.js';
 import { calculateDamage, getTypeEffectiveness, checkAccuracy, checkCrit } from './battle.js';
 import { addLog, LOG_TYPES } from '../core/logger.js';
+import { SHOP_ITEMS } from '../economy/shop.js';
 
 const MAX_PARTY_SIZE = 6;
 const DEFAULT_TURN_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutos por turno (mesmo padrão do PvE atual)
@@ -931,6 +932,129 @@ export async function performSwitch(userId, groupId, pokemonId) {
     applyFinalSnapshotToDatabase(updated);
   }
 
+  return {
+    success: true,
+    battleEnded: outcome === 'defeat',
+    lost: outcome === 'defeat',
+    awaitingSwitch: outcome === 'active' && isAwaitingPlayerSwitch(updated),
+    session: updated,
+    message: logLines.join('\n\n')
+  };
+}
+
+/**
+ * Itens de cura do jogador na Liga (Elite Four e Campeão). O item sai do
+ * inventário comprado na loja (nada é dado de graça) e há um limite por
+ * batalha, assim como o NPC tem um número fixo de curas. Ginásios comuns
+ * continuam sem itens. Usar o item gasta o turno: o NPC age em seguida.
+ */
+export const PLAYER_LEAGUE_ITEM_LIMIT = 1;
+const LEAGUE_ITEM_MODES = new Set(['elite', 'champion']);
+
+/** Opções do botão ITENS: só na Liga, só itens de cura que o jogador possui. */
+export function getLeagueItemOptions(session, userId) {
+  if (!LEAGUE_ITEM_MODES.has(session?.mode)) return { allowed: false };
+  const used = Number(session.rewardPayload?.playerItemsUsed) || 0;
+  const row = getDB().prepare('SELECT settings FROM trainers WHERE id = ?').get(userId);
+  const medicine = JSON.parse(row?.settings || '{}').medicine || {};
+  const items = Object.entries(medicine)
+    .filter(([key, count]) => Number(count) > 0 && SHOP_ITEMS[key]?.category === 'medicine' && !SHOP_ITEMS[key].revive)
+    .map(([key, count]) => ({ key, count: Number(count), name: SHOP_ITEMS[key].name, description: SHOP_ITEMS[key].description }));
+  return { allowed: true, used, limit: PLAYER_LEAGUE_ITEM_LIMIT, remaining: Math.max(0, PLAYER_LEAGUE_ITEM_LIMIT - used), items };
+}
+
+export async function useNpcBattleItem(userId, groupId, itemKey) {
+  const session = getActiveNpcTeamBattle(userId, groupId);
+  if (!session) return { success: false, message: '❌ Você não está em uma batalha de Ginásio/Liga ativa!' };
+  if (!LEAGUE_ITEM_MODES.has(session.mode)) {
+    return { success: false, message: '❌ Itens não podem ser usados em batalhas de Ginásio. Na Elite Four e contra o Campeão você pode usar 1 item de cura comprado na loja. Use *!curar* antes de desafiar.' };
+  }
+  const used = Number(session.rewardPayload?.playerItemsUsed) || 0;
+  if (used >= PLAYER_LEAGUE_ITEM_LIMIT) {
+    return { success: false, message: `❌ Você já usou ${PLAYER_LEAGUE_ITEM_LIMIT === 1 ? 'o seu item' : `os seus ${PLAYER_LEAGUE_ITEM_LIMIT} itens`} desta batalha.` };
+  }
+  if (isAwaitingPlayerSwitch(session)) return { success: false, message: '❌ Seu Pokémon desmaiou! Escolha um substituto com *!trocar [slot]* antes de usar um item.' };
+
+  const key = String(itemKey || '').toLowerCase();
+  const item = SHOP_ITEMS[key];
+  if (!item || item.category !== 'medicine' || item.revive || !(item.healAmount || item.healFull || item.curesStatus || item.cures)) {
+    return { success: false, message: '❌ Use um item de cura: potion, super_potion, hyper_potion, max_potion, full_restore ou um remédio de status.' };
+  }
+
+  const db = getDB();
+  const trainerRow = db.prepare('SELECT settings FROM trainers WHERE id = ?').get(userId);
+  const settings = JSON.parse(trainerRow?.settings || '{}');
+  if (!(Number(settings.medicine?.[key]) > 0)) {
+    return { success: false, message: `❌ Você não tem *${item.name}* no inventário. Compre na loja (*!pk loja*) antes de desafiar a Liga.` };
+  }
+
+  const snapshot = cloneSnapshot(session.playerSnapshot);
+  const active = snapshot.find(m => String(m.id) === String(session.player_active_id));
+  const name = formatPokemonName(active.species_name);
+  const maxHp = Math.max(1, Number(active.stat_hp));
+  const hp = Number(active.current_hp) || 0;
+  const status = active.status_condition || 'none';
+  const healsHp = (item.healAmount || item.healFull) && hp < maxHp;
+  const curesStatus = status !== 'none' && (item.curesStatus || item.cures === status);
+  if (!healsHp && !curesStatus) return { success: false, message: `⚠️ *${item.name}* não teria efeito em *${name}* agora. Seu item não foi gasto.` };
+
+  let itemMsg = `🧪 Você usou *${item.name}* em *${name}*!`;
+  if (healsHp) {
+    const gain = item.healFull ? maxHp - hp : Math.min(item.healAmount, maxHp - hp);
+    active.current_hp = hp + gain;
+    itemMsg += ` (+${gain} HP → ${active.current_hp}/${maxHp})`;
+  }
+  if (curesStatus) { active.status_condition = 'none'; itemMsg += ' Status curado!'; }
+  itemMsg += ` • Itens nesta batalha: ${used + 1}/${PLAYER_LEAGUE_ITEM_LIMIT}`;
+
+  const npcTeam = session.npcTeam.map(m => ({ ...m }));
+  const ai = getNpcAi(session);
+  const logLines = [itemMsg];
+  let playerFainted = false;
+  if (Number(npcTeam[session.npc_active_index]?.current_hp) > 0) {
+    const npcAction = npcTakeTurn(session, npcTeam, session.npc_active_index, active, active.types || ['normal'], ai);
+    logLines.push(...npcAction.messages);
+    session.npc_active_index = npcAction.activeIdx;
+    playerFainted = npcAction.playerFainted;
+  }
+
+  const aliveOthers = snapshot.filter(p => Number(p.current_hp) > 0 && String(p.id) !== String(active.id));
+  const newLog = appendLog(session, logLines);
+  let outcome = 'active';
+  let nextActiveId = active.id;
+  if (playerFainted) {
+    if (aliveOthers.length === 0) outcome = 'defeat';
+    else if (aliveOthers.length === 1) {
+      nextActiveId = aliveOthers[0].id;
+      newLog.push(`🔄 *TROCA AUTOMÁTICA!* Seu último substituto, *${formatPokemonName(aliveOthers[0].species_name)}*, entrou em campo!`);
+    }
+  }
+
+  // Débito do inventário e estado da batalha na mesma transação.
+  const payload = { ...(session.rewardPayload || {}), playerItemsUsed: used + 1, ...(ai ? { ai: { healsLeft: ai.healsLeft, switches: ai.switches, lastSwitchTurn: ai.lastSwitchTurn } } : {}) };
+  let updated;
+  db.transaction(() => {
+    settings.medicine[key] = Number(settings.medicine[key]) - 1;
+    if (settings.medicine[key] <= 0) delete settings.medicine[key];
+    db.prepare('UPDATE trainers SET settings = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(settings), Date.now(), userId);
+    updated = persistSession(session, {
+      npc_team: JSON.stringify(npcTeam),
+      npc_active_index: session.npc_active_index,
+      player_active_id: nextActiveId,
+      player_snapshot: JSON.stringify(snapshot),
+      status: outcome,
+      turn: (session.turn || 1) + 1,
+      battle_log: JSON.stringify(newLog),
+      last_action: now(),
+      expires_at: now() + DEFAULT_TURN_TIMEOUT_MS,
+      reward_payload: JSON.stringify(payload)
+    });
+  })();
+
+  if (outcome === 'defeat') {
+    addLog(LOG_TYPES.BATTLE, { type: 'npc_team', mode: session.mode, contextId: session.context_id, won: false }, session.group_id, userId);
+    applyFinalSnapshotToDatabase(updated);
+  }
   return {
     success: true,
     battleEnded: outcome === 'defeat',
