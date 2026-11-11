@@ -5,7 +5,8 @@ import { writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join } from 'path';
 import { downloadContentFromMessage } from 'whaileys';
 import { getDB, getSystemSetting, setSystemSetting, resetPokemonDatabase, getGroupChampionshipSettings, updateGroupChampionshipSettings } from '../core/database.js';
-import { getOrCreateTrainer, createPokemon, addCoins, addTrainerExp } from '../core/trainer.js';
+import { getOrCreateTrainer, createPokemon, addCoins, addTrainerExp, adminAdjustPokemon } from '../core/trainer.js';
+import { addLog, LOG_TYPES } from '../core/logger.js';
 import { getPokemon, formatPokemonName } from '../core/pokeapi.js';
 import { spawnPokemon, activateSafariBiome, getCurrentBiomeByTime } from '../core/spawn.js';
 import { announceMegaRaid, cancelRaids, createRaid } from '../battle/raid.js';
@@ -345,6 +346,31 @@ async function handlePokedono(sock, msg, args, userId, isOwner, prefix = '!') {
         { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '⚙️ PAINEL ADMIN', id: `${prefix}pokedono` }) }
       ];
       return await sendInteractiveMessage(sock, msg.key.remoteJid, null, `✅ *${amount.toLocaleString()} PokéCoins* foram adicionados com sucesso para @${targetId.split('@')[0]}!`, 'Painel Admin Pokedono', buttons, msg);
+    }
+
+    case 'ajustarpoke':
+    case 'ajustarpokemon': {
+      // !pokedono ajustarpoke <id> [nivel N] [iv_hp N] [iv_atk N] [iv_def N] [iv_spa N] [iv_spd N] [iv_spe N]
+      const pokemonId = Number.parseInt(args[1], 10);
+      const changes = { ivs: {} };
+      for (let i = 2; i < args.length - 1; i += 2) {
+        const key = String(args[i]).toLowerCase(), value = Number.parseInt(args[i + 1], 10);
+        if (!Number.isInteger(value)) continue;
+        if (key === 'nivel' || key === 'level') changes.level = value;
+        else if (/^iv_(hp|atk|def|spa|spd|spe)$/.test(key)) changes.ivs[key.slice(3)] = value;
+      }
+      if (!Number.isInteger(pokemonId) || (!Number.isInteger(changes.level) && !Object.keys(changes.ivs).length)) {
+        return await reply(sock, msg, `🛠️ *AJUSTAR POKÉMON (dono)*\n\nUse: *${prefix}pokedono ajustarpoke <id> nivel 100 iv_atk 31 iv_hp 28*\nAtributos de IV: iv_hp, iv_atk, iv_def, iv_spa, iv_spd, iv_spe (0–31).\nO ajuste fica registrado no log de administração.`);
+      }
+      let result;
+      try { result = await adminAdjustPokemon(pokemonId, changes); }
+      catch (err) { return await reply(sock, msg, `❌ Não foi possível ajustar: ${err.message}`); }
+      if (!result) return await reply(sock, msg, '❌ Pokémon não encontrado.');
+      const { pokemon, before, after } = result;
+      addLog(LOG_TYPES.ADMIN, { action: 'adjust_pokemon', pokemonId, ownerId: pokemon.owner_id, species: pokemon.species_name, before, after }, msg.key.remoteJid, userId);
+      console.log(`[POKEDONO] ${userId} ajustou o Pokémon #${pokemonId} (${pokemon.species_name}) de ${pokemon.owner_id}: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+      const sum = values => values.reduce((a, b) => a + (Number(b) || 0), 0);
+      return await reply(sock, msg, `✅ *${formatPokemonName(pokemon.species_name)}* #${pokemonId} ajustado!\n\n📈 Nível: ${before.level} → *${after.level}*\n🧬 IVs (HP/Atk/Def/SpA/SpD/Spe): ${before.ivs.join('/')} → *${after.ivs.join('/')}*\n🧬 Soma dos IVs: ${sum(before.ivs)} → *${sum(after.ivs)}*\n📊 Atributos: ${before.stats.join('/')} → *${after.stats.join('/')}*\n\n📝 Registrado no log de administração.`);
     }
 
     case 'darxp':

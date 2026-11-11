@@ -443,6 +443,37 @@ function healPokemon(pokemonId) {
 }
 
 /**
+ * Ajuste administrativo (dono): define nível e/ou IVs (por atributo, 0–31) e
+ * recalcula os atributos pelas regras do jogo. Quem chama deve registrar o
+ * ajuste no log (ver `!pokedono ajustarpoke`). Retorna o antes e o depois.
+ */
+async function adminAdjustPokemon(pokemonId, { level, ivs: ivChanges = {} } = {}) {
+  const db = getDB();
+  const p = getPokemonById(pokemonId);
+  if (!p) return null;
+  const newLevel = Number.isInteger(level) ? Math.max(1, Math.min(100, level)) : p.level;
+  const pokeData = await getPokemon(p.species_id).catch(() => null);
+  if (!pokeData) throw new Error('Não foi possível carregar os dados da espécie.');
+  const keyMap = { hp: 'hp', attack: 'attack', defense: 'defense', 'special-attack': 'special_attack', 'special-defense': 'special_defense', speed: 'speed' };
+  const bsNorm = { hp: 45, attack: 45, defense: 45, special_attack: 45, special_defense: 45, speed: 45 };
+  for (const stat of pokeData.stats) if (keyMap[stat.stat.name]) bsNorm[keyMap[stat.stat.name]] = stat.base_stat;
+  const ivs = { hp: p.iv_hp, atk: p.iv_atk, def: p.iv_def, spa: p.iv_spa, spd: p.iv_spd, spe: p.iv_spe };
+  for (const [stat, value] of Object.entries(ivChanges)) {
+    if (stat in ivs && Number.isInteger(value)) ivs[stat] = Math.max(0, Math.min(31, value));
+  }
+  const evs = { hp: p.ev_hp, atk: p.ev_atk, def: p.ev_def, spa: p.ev_spa, spd: p.ev_spd, spe: p.ev_spe };
+  const stats = calculateStats(bsNorm, ivs, evs, newLevel, p.nature);
+  // Mesma curva do jogo: exp acumulado do nível L = 5 * (L - 1)^3.
+  const exp = newLevel === p.level ? (Number(p.exp) || 0) : 5 * Math.pow(newLevel - 1, 3);
+  db.prepare(`UPDATE pokemon SET level = ?, exp = ?, iv_hp = ?, iv_atk = ?, iv_def = ?, iv_spa = ?, iv_spd = ?, iv_spe = ?,
+    stat_hp = ?, stat_atk = ?, stat_def = ?, stat_spa = ?, stat_spd = ?, stat_spe = ?, current_hp = ? WHERE id = ?`)
+    .run(newLevel, exp, ivs.hp, ivs.atk, ivs.def, ivs.spa, ivs.spd, ivs.spe,
+      stats.hp, stats.atk, stats.def, stats.spa, stats.spd, stats.spe, stats.hp, pokemonId);
+  const pick = x => ({ level: x.level, ivs: [x.iv_hp, x.iv_atk, x.iv_def, x.iv_spa, x.iv_spd, x.iv_spe], stats: [x.stat_hp, x.stat_atk, x.stat_def, x.stat_spa, x.stat_spd, x.stat_spe] });
+  return { pokemon: p, before: pick(p), after: pick(getPokemonById(pokemonId)) };
+}
+
+/**
  * Retorna dados detalhados de XP e próximo nível do Pokémon
  * Fórmula do jogo: level = Math.floor(1 + Math.cbrt(exp / 5))
  * Logo, exp acumulado para o nível L é: 5 * (L - 1)^3
@@ -831,7 +862,7 @@ export {
   createPokemon, preparePokemonCreation, getTrainerPokemon, generateMovesForPokemon,
   getPokemonById, getParty, getBox, getLeadPokemon,
   addToParty, removeFromParty, setLeadPokemon, releasePokemon,
-  updatePokemon, healPokemon, addPokemonExp, getPokemonXpInfo,
+  updatePokemon, healPokemon, addPokemonExp, getPokemonXpInfo, adminAdjustPokemon,
   countPokemon, countBoxPokemon, hasCaughtSpecies, getPokedex, getPokedexCount, getLeaderboard,
   likeProfile, getProfileLikesCount, hasLikedProfile,
   PARTY_LIMIT, BOX_LIMIT
