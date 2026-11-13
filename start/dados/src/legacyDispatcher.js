@@ -106,7 +106,6 @@ import { handleSocialHelpCommand, handleSocialCommand } from './domains/social/i
 import { syncMLBBData, handleMlbbCommand, handleMlbbHelpCommand } from './domains/mlbb/index.js'
 import { handleGameverseTransmissionCommand } from './domains/broadcast/gameverseTransmissionHandler.js';
 import { handlePerfumeDomainCommand } from './domains/utility/perfumeHandler.js';
-import { handleKeyRefreshAllCommand } from './domains/admin/keyRefreshHandler.js';
 import { handleOwnerContactCommand } from './domains/owner/contactHandler.js';
 import { handleOwnerIdentityCommand } from './domains/owner/identityHandler.js';
 import { handleQuickQuizCommand } from './domains/quiz/quickCommandsHandler.js';
@@ -5920,10 +5919,6 @@ Entre em contato com o dono do bot:
       }, {
         quoted: info
       });
-    }
-
-    if (isCmd && await handleKeyRefreshAllCommand(command, { nazu, from, q, reply, isOwner, executarLimpezaChaves })) {
-      return;
     }
 
     if (isCmd && await handlePerfumeDomainCommand(command, { nazu, from, info, q, prefix, reply })) {

@@ -1627,8 +1627,6 @@ async function createBotSocket(authDir) {
                 // Caches, migrações e workers não devem manter o bot mudo por
                 // vários minutos durante um restart.
                 const onlineAt = Date.now();
-                // Socket atual disponível para rotinas que agem depois de uma reconexão (ex.: !limparchaves todos).
-                global.globalSocket = GameverseSock;
                 startGameverseBroadcastCache(GameverseSock);
                 attachMessagesListener();
                 startCacheCleanup(); // Inicia o sistema de limpeza de cache
