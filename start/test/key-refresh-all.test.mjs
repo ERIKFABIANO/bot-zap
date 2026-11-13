@@ -17,7 +17,11 @@ function harness({ groups, failOn = [] }) {
   let job;
   const ctx = { isOwner: true, q: 'todos', from: 'dono@s.whatsapp.net', nazu: oldSock, reply: async t => replies.push(t),
     executarLimpezaChaves: () => { cleaned++; current = newSock; } };
-  const deps = { wait: async ms => waits.push(ms), getSocket: () => current, intervalMs: 4000, onJob: j => { job = j; } };
+  const getGroups = async sock => {
+    if (!sock.groupFetchAllParticipating) throw new Error('sem cache');
+    return sock.groupFetchAllParticipating();
+  };
+  const deps = { getGroups, retryDelays: [15000], wait: async ms => waits.push(ms), getSocket: () => current, intervalMs: 4000, onJob: j => { job = j; } };
   return { ctx, deps, replies, sent, waits, get cleaned() { return cleaned; }, get job() { return job; } };
 }
 
@@ -60,4 +64,23 @@ test('comando vindo de um sub-bot é recusado sem limpar as chaves do principal'
   assert.equal(await handleKeyRefreshAllCommand('limparchaves', { ...h.ctx, nazu: subBot }, h.deps), true);
   assert.equal(h.cleaned, 0);
   assert.match(h.replies[0], /bot principal/);
+});
+
+test('usa a lista de grupos de antes da limpeza; se faltar, tenta de novo quando o WhatsApp limita', async () => {
+  const pre = harness({ groups: [] });
+  pre.ctx.nazu.groupFetchAllParticipating = async () => ({ 'x@g.us': {} });
+  await handleKeyRefreshAllCommand('limparchaves', pre.ctx, pre.deps);
+  assert.deepEqual(await pre.job, { sent: 1, failed: 0, total: 1 });
+  assert.equal(pre.sent[0][0], 'x@g.us');
+
+  const h = harness({ groups: ['a@g.us'] });
+  let calls = 0;
+  const getGroups = async sock => {
+    if (sock === h.ctx.nazu) throw new Error('sem cache');
+    if (calls++ === 0) throw new Error('rate-overlimit');
+    return { 'a@g.us': {} };
+  };
+  await handleKeyRefreshAllCommand('limparchaves', h.ctx, { ...h.deps, getGroups });
+  assert.deepEqual(await h.job, { sent: 1, failed: 0, total: 1 });
+  assert.ok(h.waits.includes(15000), 'esperou antes de tentar de novo');
 });
