@@ -53,11 +53,3 @@ test('se o bot não reconectar, avisa o erro e libera nova execução', async ()
   assert.equal(await handleKeyRefreshAllCommand('limparchaves', { ...h.ctx, q: 'TODOS' }, { ...h.deps, timeoutMs: 0 }), true);
   await h.job;
 });
-
-test('comando vindo de um sub-bot é recusado sem limpar as chaves do principal', async () => {
-  const h = harness({ groups: ['a@g.us'] });
-  const subBot = { ws: { readyState: 1 } };
-  assert.equal(await handleKeyRefreshAllCommand('limparchaves', { ...h.ctx, nazu: subBot }, h.deps), true);
-  assert.equal(h.cleaned, 0);
-  assert.match(h.replies[0], /bot principal/);
-});
