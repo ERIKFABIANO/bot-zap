@@ -283,6 +283,7 @@ function parseBoxArgs(args = []) {
       options.filters.maxLevel = Math.max(min, max);
     } else if (key === 'ordem' && value) options.filters.sort = value;
     else if (['shiny', 'brilhante'].includes(token)) options.filters.shiny = true;
+    else if (['alpha', 'alfa'].includes(token)) options.filters.alpha = true;
     else if (['favorito', 'favoritos', 'fav'].includes(token)) options.filters.favorite = true;
     else if (!['buscar', 'pesquisar', 'search'].includes(key)) searchParts.push(raw);
   }
@@ -296,6 +297,7 @@ function buildBoxArgs(page, search, filters = {}) {
   if (filters.rarity) parts.push(`raridade:${filters.rarity}`);
   if (Number.isFinite(filters.minLevel) && Number.isFinite(filters.maxLevel)) parts.push(`nivel:${filters.minLevel}-${filters.maxLevel}`);
   if (filters.shiny) parts.push('shiny');
+  if (filters.alpha) parts.push('alpha');
   if (filters.favorite) parts.push('favoritos');
   if (filters.sort) parts.push(`ordem:${filters.sort}`);
   if (search) parts.push('buscar', search);
@@ -1275,9 +1277,11 @@ function buildBoxFilterButton(prefix = '!', search = '', filters = {}) {
       row('Qualquer nível',{},['minLevel','maxLevel'],search,!Number.isFinite(filters.minLevel)),
       ...levels.map(([minLevel,maxLevel]) => row(`Nível ${minLevel} a ${maxLevel}`,{minLevel,maxLevel},[],search,filters.minLevel === minLevel && filters.maxLevel === maxLevel))
     ] },
-    { title: 'Shiny e favoritos', rows: [
+    { title: 'Shiny, alpha e favoritos', rows: [
       row('Somente shiny',{shiny:true},[],search,Boolean(filters.shiny)),
       row('Shiny e não shiny',{},['shiny'],search,!filters.shiny),
+      row('Somente alpha',{alpha:true},[],search,Boolean(filters.alpha)),
+      row('Alpha e não alpha',{},['alpha'],search,!filters.alpha),
       row('Somente favoritos',{favorite:true},[],search,Boolean(filters.favorite)),
       row('Favoritos e não favoritos',{},['favorite'],search,!filters.favorite)
     ] },
@@ -1300,6 +1304,7 @@ Combine quantos filtros quiser:
 • *raridade:raro* — comum, incomum, raro, épico, lendário ou mítico
 • *nivel:30-60* — intervalo de nível
 • *shiny* — somente brilhantes
+• *alpha* — somente Alpha
 • *favoritos* — somente protegidos
 • *ordem:nivel* — recente, antigo, nível, nivel_asc, nome ou id
 • *buscar pikachu* — nome ou ID
@@ -1336,7 +1341,7 @@ Use *${prefix}pk box* para limpar a busca ou confira os filtros informados.`);
   const activeFilters = [
     requestedSearch && `busca=${requestedSearch}`, filters.type && `tipo=${filters.type}`,
     filters.rarity && `raridade=${filters.rarity}`,
-    filters.shiny && 'shiny', filters.favorite && 'favoritos',
+    filters.shiny && 'shiny', filters.alpha && 'alpha', filters.favorite && 'favoritos',
     Number.isFinite(filters.minLevel) && `nível=${filters.minLevel}-${filters.maxLevel}`,
     filters.sort && `ordem=${filters.sort}`
   ].filter(Boolean);

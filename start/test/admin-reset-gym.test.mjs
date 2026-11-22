@@ -29,3 +29,13 @@ test('reseta só o progresso de ginásio e Liga desse jogador', () => {
   assert.equal(db.prepare('SELECT badges FROM trainers WHERE id = ?').get('555@lid').badges, '["a"]', 'outros jogadores não mudam');
   assert.equal(resetPlayerGymProgress('nao-existe'), null);
 });
+
+test('filtro alpha da box mostra só Pokémon Alpha', async () => {
+  const { getBox, countBoxPokemon } = await import('../dados/src/funcs/pokemon/core/trainer.js');
+  db.prepare("INSERT OR IGNORE INTO trainers (id, name) VALUES ('box@test', 'Box')").run();
+  const add = alpha => db.prepare(`INSERT INTO pokemon (owner_id, species_id, species_name, level, nature, ability, is_alpha, in_box, moves) VALUES ('box@test', 25, 'pikachu', 10, 'hardy', 'static', ?, 1, '[]')`).run(alpha);
+  add(1); add(0); add(0);
+  assert.equal(countBoxPokemon('box@test', null, '', {}), 3);
+  assert.equal(countBoxPokemon('box@test', null, '', { alpha: true }), 1);
+  assert.equal(getBox('box@test', null, 1, 15, '', { alpha: true }).length, 1);
+});

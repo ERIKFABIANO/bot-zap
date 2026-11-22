@@ -331,6 +331,7 @@ function getBox(ownerId, groupId = null, page = 1, limit = 20, search = '', filt
       params.push(String(filters.rarity).toLowerCase());
     }
     if (filters.shiny) clauses.push('is_shiny = 1');
+    if (filters.alpha) clauses.push('COALESCE(is_alpha, 0) = 1');
     if (filters.favorite) clauses.push('is_favorite = 1');
     if (Number.isFinite(filters.minLevel)) { clauses.push('level >= ?'); params.push(filters.minLevel); }
     if (Number.isFinite(filters.maxLevel)) { clauses.push('level <= ?'); params.push(filters.maxLevel); }
@@ -659,6 +660,7 @@ function countBoxPokemon(ownerId, groupId = null, search = '', filters = {}) {
   if (filters.type) { clauses.push('(LOWER(type1) = ? OR LOWER(type2) = ?)'); params.push(String(filters.type).toLowerCase(), String(filters.type).toLowerCase()); }
   if (filters.rarity) { clauses.push('LOWER(rarity) = ?'); params.push(String(filters.rarity).toLowerCase()); }
   if (filters.shiny) clauses.push('is_shiny = 1');
+  if (filters.alpha) clauses.push('COALESCE(is_alpha, 0) = 1');
   if (filters.favorite) clauses.push('is_favorite = 1');
   if (Number.isFinite(filters.minLevel)) { clauses.push('level >= ?'); params.push(filters.minLevel); }
   if (Number.isFinite(filters.maxLevel)) { clauses.push('level <= ?'); params.push(filters.maxLevel); }
