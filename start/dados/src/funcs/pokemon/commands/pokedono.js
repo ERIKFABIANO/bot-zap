@@ -10,7 +10,7 @@ import { addLog, LOG_TYPES } from '../core/logger.js';
 import { getPokemon, formatPokemonName } from '../core/pokeapi.js';
 import { spawnPokemon, activateSafariBiome, getCurrentBiomeByTime } from '../core/spawn.js';
 import { announceMegaRaid, cancelRaids, createRaid } from '../battle/raid.js';
-import { resetPokemonLeague } from '../battle/gym.js';
+import { resetPokemonLeague, findTrainersForAdmin, resetPlayerGymProgress } from '../battle/gym.js';
 import { sendSpawnMessageWithButtons, sendInteractiveMessage, startAutoSpawn } from './handler.js';
 import { SHOP_ITEMS } from '../economy/shop.js';
 import { POKEBALLS, BERRIES } from '../core/capture.js';
@@ -1138,6 +1138,33 @@ Para aplicar, envie: *${prefix}pokedono resetliga confirmar*`);
 • Cooldowns removidos: *${summary.cooldowns}*
 
 Todos já podem desafiar a Elite Four.`);
+    }
+
+    case 'resetginasio':
+    case 'resetarginasio':
+    case 'resetgym': {
+      // !pokedono resetginasio <nome | número | ID | @jogador> [confirmar]
+      const confirmed = String(args[args.length - 1] || '').toLowerCase() === 'confirmar';
+      const queryArgs = args.slice(1, confirmed ? -1 : undefined);
+      const mentioned = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+      const matches = findTrainersForAdmin(mentioned || queryArgs.join(' '));
+      const describe = t => `• *${t.name || 'Sem nome'}*\n  🆔 ${t.id}\n  🏅 ${t.badges.length}/8 insígnias | Elite: ${t.elite_progress || 0}/4${t.is_champion ? ' | 👑 Campeão' : ''}`;
+      if (!queryArgs.length && !mentioned) {
+        return await reply(sock, msg, `🏟️ *RESETAR GINÁSIO DE UM JOGADOR (dono)*\n\nFunciona de qualquer grupo; o jogador não precisa estar nele.\n\n• Pelo nome: *${prefix}pokedono resetginasio YANG777*\n• Pelo ID: *${prefix}pokedono resetginasio <id>*\n\nZera insígnias, Elite Four, título de campeão e cooldowns. Pokémon, moedas e itens não mudam.`);
+      }
+      if (!matches.length) return await reply(sock, msg, '❌ Nenhum jogador encontrado com esse nome ou ID.');
+      if (matches.length > 1) {
+        return await reply(sock, msg, `🔎 *${matches.length} jogadores encontrados:*\n\n${matches.map(describe).join('\n\n')}\n\nUse o ID: *${prefix}pokedono resetginasio <id>*`);
+      }
+      const target = matches[0];
+      if (!confirmed) {
+        return await reply(sock, msg, `🏟️ *RESETAR GINÁSIO*\n\n${describe(target)}\n\nVai zerar: insígnias, Elite Four, título de campeão e cooldowns de derrota.\nPokémon, moedas e itens não mudam.\n\nPara aplicar: *${prefix}pokedono resetginasio ${target.id} confirmar*`);
+      }
+      const before = resetPlayerGymProgress(target.id);
+      if (!before) return await reply(sock, msg, '❌ Jogador não encontrado.');
+      addLog(LOG_TYPES.ADMIN, { action: 'reset_player_gym', trainerId: target.id, name: target.name, before }, msg.key.remoteJid, userId);
+      console.log(`[POKEDONO] ${userId} resetou o ginásio de ${target.id} (${target.name}): ${JSON.stringify(before)}`);
+      return await reply(sock, msg, `✅ *Ginásio resetado!*\n\n👤 *${target.name || target.id}*\n🏅 Insígnias: ${target.badges.length}/8 → *0/8*\n🏆 Elite Four e título de campeão zerados.\n\nEle já pode desafiar os ginásios do começo.\n📝 Registrado no log de administração.`);
     }
 
     case 'setraidcooldown':

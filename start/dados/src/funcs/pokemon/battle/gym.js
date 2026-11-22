@@ -866,7 +866,32 @@ function resetPokemonLeague({ apply = false } = {}) {
   return summary;
 }
 
+// Busca treinadores pelo nome (ignora espaços e maiúsculas) ou pelo começo do ID.
+function findTrainersForAdmin(query, limit = 10) {
+  const text = String(query || '').trim();
+  if (!text) return [];
+  const compact = text.replace(/\s+/g, '').toLowerCase();
+  const digits = text.replace(/\D/g, '');
+  return getDB().prepare(`SELECT id, name, badges, elite_progress, is_champion FROM trainers
+    WHERE id = ? OR LOWER(REPLACE(COALESCE(name, ''), ' ', '')) LIKE ? OR (? <> '' AND id LIKE ?)
+    ORDER BY updated_at DESC LIMIT ?`)
+    .all(text, `%${compact}%`, digits.length >= 8 ? digits : '', `${digits}%`, limit)
+    .map(row => ({ ...row, badges: JSON.parse(row.badges || '[]') }));
+}
+
+// Reseta só o progresso de ginásio/Liga de um jogador: insígnias, Elite Four,
+// título de campeão e cooldowns de derrota. Pokémon, moedas e itens não mudam.
+function resetPlayerGymProgress(trainerId) {
+  const db = getDB();
+  const before = db.prepare('SELECT id, name, badges, gym_progress, elite_progress, is_champion, last_gym_loss, last_elite_loss FROM trainers WHERE id = ?').get(trainerId);
+  if (!before) return null;
+  db.prepare(`UPDATE trainers SET badges = '[]', gym_progress = 0, elite_progress = 0, is_champion = 0,
+    last_gym_loss = 0, last_elite_loss = 0, updated_at = ? WHERE id = ?`).run(Date.now(), trainerId);
+  return before;
+}
+
 export {
+  findTrainersForAdmin, resetPlayerGymProgress,
   resetPokemonLeague,
   ELITE_FOUR, CHAMPION, getAllGyms, getNextGym, challengeGym,
   simulateGymBattle, challengeEliteFour,
